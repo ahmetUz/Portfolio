@@ -1259,25 +1259,11 @@ function regard(dt) {
         : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
   else if (surv) c = surv.P;
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
-  else {
-    if ((E.chR = (E.chR || 0) - dt) < 0) {
-      E.chR = rr(1.6, 3.6);
-      const g = visibles[(rnd() * 5) | 0];
-      E.rg =
-        rnd() < 0.45 && !L.id
-          ? () => g.P
-          : rnd() < 0.6
-            ? () => [0, 2, 9]
-            : L.id
-              ? L.genre === 'mot'
-                ? () => [E.tt.c[0] - E.tt.h[0] * 0.6, E.tt.top * 0.5, E.tt.c[2] + 1.5]
-                : () => E.fc.map((v, i) => (i === 1 ? v + 1 : v))
-              : () => [rr(-3, 1), 1, 3];
-    }
-    c = E.rg ? E.rg() : [0, 2, 9];
-  }
+  // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
+  else
+    c =
+      VB.mode === 'absente' || VB.mode === 'partie' ? [0, 2, 9] : mond(...pxp(VB.g[0].x.v, VB.g[0].y.v), 3.2);
   frappe -= dt;
-  const o = [...E.lc];
   regarde(c);
   E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
   if (E.f === 'corps') {

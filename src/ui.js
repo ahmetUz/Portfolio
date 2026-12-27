@@ -427,6 +427,10 @@ const surEau = () => {
 };
 let dern = null,
   CHA = [];
+/* la souris sort de la page : il arrête tout de suite de la chercher */
+document.documentElement.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'mouse') vuP = 99;
+});
 addEventListener('pointermove', (e) => {
   ptr = pxp(e.clientX, e.clientY);
   vuP = 0;

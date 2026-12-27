@@ -698,7 +698,7 @@ void main() {
       float bo = length(max(e, 0.))+min(max(e.x, e.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
       fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.35, .80, n.z)*smoothstep(.55, .95, gp);
     }
-    float re = 1.-fa;
+    float re = 1.-fa, aig = 0.;
     if(fo==7&&fg>.4) {
       vec3 g = (P-fc)/fs;
       float a7 = sin(ft*.5)*.34-.10;
@@ -707,10 +707,12 @@ void main() {
       if(length(g.xy)<.575&&g.z>-.02) {
         vec2 d1 = vec2(sin(hr_), cos(hr_)), d2 = vec2(sin(mn_), cos(mn_));
         float l1 = length(g.xy-d1*clamp(dot(g.xy, d1), 0., .30))-.058, l2 = length(g.xy-d2*clamp(dot(g.xy, d2), 0., .46))-.040;
-        re = mix(1., .0, smoothstep(-.004, .012, min(l1, l2)));
+        // le cadran reste blanc ; les aiguilles sont en encre pleine, pour se lire quelle que soit la marbrure
+        re = 0.;
+        aig = smoothstep(.012, -.004, min(l1, l2));
       }
     }
-    a = lait(P, re);
+    a = mix(lait(P, re), enc*.30+.004, aig);
     vern = .62;
     tr = .75;
   }
