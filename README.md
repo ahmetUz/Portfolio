@@ -1,4 +1,4 @@
-# Ahmet Uzun, développeur
+# Ahmet Uzun
 
 Mon portfolio. On arrive dans ma chambre, le soir, devant mon ordinateur allumé. On entre dans l'écran : les accolades deviennent des arches, les caractères deviennent de l'eau, et un géant blanc répond aux questions et montre mes projets.
 
