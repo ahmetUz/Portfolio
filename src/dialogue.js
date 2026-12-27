@@ -1,0 +1,1159 @@
+/* ================= LA CONVERSATION ================= */
+const champQ = $('q'),
+  NB = '\u00a0';
+/* ce qu'il dit : les mots sèchent un par un, il fredonne en même temps */
+function bouton([t, k]) {
+  const m = k.startsWith('mailto:'),
+    b = document.createElement(m ? 'a' : 'button');
+  b.textContent = t;
+  if (m) {
+    b.href = k;
+    b.onclick = () => setTimeout(envoyer, 120);
+  } else {
+    b.type = 'button';
+    b.onclick = () => agir(k);
+  }
+  return b;
+}
+function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
+  const e = $('dire'),
+    p = document.createElement('p'),
+    M = t.split(' ');
+  e.innerHTML = '';
+  e.classList.toggle('bas', bas);
+  if (sr) {
+    const s = document.createElement('span');
+    s.className = 'sr';
+    s.textContent = sr + '. ';
+    p.append(s);
+  }
+  M.forEach((m, i) => {
+    const s = document.createElement('span');
+    s.textContent = m;
+    s.style.animationDelay = (calme ? 0 : i * 0.055).toFixed(3) + 's';
+    p.append(s, i < M.length - 1 ? ' ' : '');
+  });
+  e.append(p);
+  if (acts?.length) {
+    const d = document.createElement('div');
+    d.className = 'actes';
+    for (const a of acts) d.append(bouton(a));
+    e.append(d);
+  }
+  e.inert = false;
+  e.classList.add('in');
+  placerParole();
+  if (bas_) return;
+  const n = Math.min(6, Math.ceil(M.length / 2.5));
+  sVoix(
+    [...Array(n)].map((_, i) => [0, 2, 1, 3, 2, 4, 1][(i + M.length) % 7]),
+    0.055,
+  );
+}
+/* place que prendra sa phrase, pour ne pas mettre la tête dessus */
+function hauteurParole(R) {
+  const e = $('dire'),
+    k = document.createElement('div');
+  k.id = 'dire';
+  k.style.cssText = 'visibility:hidden;transition:none';
+  k.style.setProperty('--dl', portrait() ? W_ - 40 + 'px' : '300px');
+  k.style.setProperty('--dt', (portrait() ? 74 : 96) + 'px');
+  k.innerHTML = `<p>${ech(R.d || '')}</p><div class="actes">${[...(R.act || []), ['Fermer']].map((a) => `<button>${ech(a[0])}</button>`).join('')}</div>`;
+  body.append(k);
+  const r = k.getBoundingClientRect();
+  k.remove();
+  return r.bottom;
+}
+const taire = () => {
+  const e = $('dire');
+  e.classList.remove('in');
+  e.inert = true;
+};
+/* sous son nom à l'accueil ; tout en haut quand il montre quelque chose */
+function placerParole() {
+  const e = $('dire'),
+    p = portrait(),
+    t = $('titre'),
+    m = parseFloat(getComputedStyle(t).left) || 20,
+    n = $('nom').offsetHeight,
+    k = Math.min(0.42, (p ? 40 : 46) / n);
+  t.style.setProperty('--pt', k.toFixed(3));
+  e.style.setProperty('--dt', (t.offsetTop + n * k + (p ? 14 : H_ < 480 ? 10 : 26)).toFixed(0) + 'px');
+  e.style.setProperty(
+    '--dl',
+    (p
+      ? e.classList.contains('bas')
+        ? W_ * 0.39
+        : W_ - 2 * m
+      : e.classList.contains('bas')
+        ? Math.min(300, (W_ - 480) / 2 - m - 18)
+        : H_ < 480
+          ? W_ * 0.27
+          : clamp(((pj([LA.at[0] - 1.05, 5, LA.at[2]], CT)[0] / asp + 1) / 2) * W_ - m - 22, 275, 430)
+    ).toFixed(0) + 'px',
+  );
+  VB.mini = 0;
+}
+function barre(m) {
+  const B = VB.g[0];
+  if (VB.mode === 'absente' && m !== 'absente') {
+    for (const s of VB.g) {
+      s.x.v = W_ / 2;
+      s.y.v = -50;
+      s.w.v = s.h.v = 34;
+      s.x.w = s.y.w = s.w.w = s.h.w = 0;
+    }
+    sGoutte(300, 0.12);
+  }
+  if (m === 'centre' && VB.mode !== 'centre') VB.haut = 0;
+  if (m !== VB.mode) {
+    B.r = Math.max(B.r, 2.5);
+    if (m === 'bas') B.y.w += 200;
+    if (m === 'partie' && VB.mode !== 'absente') {
+      sPlouf(0.16);
+    }
+  }
+  VB.mode = m;
+  if (m === 'absente')
+    for (const s of VB.g) {
+      s.y.v = -80;
+      s.y.w = 0;
+    }
+  champQ.placeholder =
+    m === 'bas'
+      ? 'Une autre question' + NB + '?'
+      : portrait()
+        ? 'Dites-moi ce qui vous pèse'
+        : 'Dites-moi ce qui vous pèse, ou posez une question';
+}
+
+/* ---- ses gestes ---- */
+const rappel = (f, s) =>
+  apres(s, () => {
+    if (E.f === 'corps' && !L.occ) f();
+  });
+const GESTES = {
+  danse() {
+    anim(
+      4.5,
+      (u) => (E.danse = Math.sin(Math.min(1, u * 1.05) * PI)),
+      () => {
+        E.danse = 0;
+        E.penche = 0;
+      },
+    );
+    for (let i = 0; i < 9; i++)
+      apres(0.2 + i * 0.46, () => {
+        E.saut.w += i % 2 ? 2.4 : 3.6;
+        sNote([0, 2, 4, 2, 5, 4, 2, 1, 0][i], 0.07, 0, 0.9);
+        sGoutte(i % 2 ? 170 : 120, 0.16);
+        LA.w += i % 2 ? 0.55 : -0.55;
+        onde(rr(2, 5), -1, 0.6, -12);
+        E.penche = (i % 2 ? -1 : 1) * 0.17;
+        E.agit = Math.max(E.agit, 0.35);
+      });
+  },
+  saute() {
+    E.saut.w -= 5;
+    apres(0.22, () => {
+      E.saut.w += 19;
+      sVoix([1, 5], 0.07);
+    });
+    apres(0.78, () => {
+      sPlouf(0.4);
+      for (let i = 0; i < 4; i++) onde(rr(2, 5.5), rr(-2.5, -0.6), 0.8, -20);
+      gouttes(6, [2.6, 0.6, -1.4], 1.3);
+      LA.w += 0.9;
+      E.agit = 1;
+    });
+  },
+  chante() {
+    [
+      [0, 2, 4],
+      [2, 4, 5],
+      [4, 2, 0, 2],
+      [0, 4, 2, 0],
+    ].forEach((n, i) =>
+      apres(0.1 + i * 1.0, () => {
+        sVoix(n, 0.1);
+        n.forEach((k, j) => sNote(k, 0.035, j * 0.2, 1.4));
+        E.penche = (i % 2 ? -1 : 1) * 0.13;
+        E.saut.w += 1.2;
+        E.agit = Math.max(E.agit, 0.25);
+      }),
+    );
+    apres(4.2, () => (E.penche = 0));
+  },
+  plonge() {
+    sVoix([4, 3], 0.07);
+    anim(
+      0.75,
+      (u) => {
+        E.oy = -7.2 * u * u;
+        if (u > 0.5 && !E.v2) {
+          E.v2 = 1;
+          sPlouf(0.42);
+          for (let i = 0; i < 5; i++) onde(rr(1.5, 6), rr(-3.5, -1), 0.9, 16);
+        }
+      },
+      () => {
+        E.v2 = 0;
+        anim(
+          1.25,
+          (u) => {
+            E.oy = mix(-7.2, 0, ezb(u));
+            if (u > 0.18 && !E.v2) {
+              E.v2 = 1;
+              sPlouf(0.38);
+              gouttes(6, [2, 0.4, -1.4], 1.4);
+            }
+          },
+          () => {
+            E.v2 = 0;
+          },
+          1.5,
+        );
+      },
+      0.25,
+    );
+  },
+  content() {
+    E.saut.w += 6;
+    E.wc = 1.16;
+    sVoix([2, 4], 0.07);
+    apres(1.2, () => (E.wc = 1));
+    E.agit = Math.max(E.agit, 0.4);
+  },
+  rougit() {
+    E.wc = 1.2;
+    E.penche = 0.2;
+    E.saut.w += 3;
+    sVoix([4, 5, 4], 0.07);
+    apres(3.4, () => {
+      E.wc = 1;
+      E.penche = 0;
+    });
+  },
+  triste() {
+    E.pc = 0.9;
+    E.penche = -0.16;
+    E.saut.w -= 7;
+    sVoix([2, 1, 0], 0.07);
+    apres(3.4, () => {
+      E.pc = 0;
+      E.penche = 0;
+    });
+  },
+  tete() {
+    E.oc = 2.1;
+    E.wc = 1.1;
+    cibleR = () => [0, -1.4, 7];
+    E.agit = 0.5;
+    apres(3.4, () => {
+      E.oc = 0.6;
+      E.wc = 1;
+      cibleR = null;
+    });
+  },
+  montre(p) {
+    cibleR = () => p;
+    apres(3.6, () => {
+      cibleR = null;
+    });
+  },
+  nuit() {
+    LT.ecl = 1;
+    LT.lamp = 0;
+    LT.remp = 0.72;
+    sClic();
+    E.irT = [0.26, 0.25, 0.34];
+    apres(6.5, () => {
+      if (!L.id && !L.occ) jour();
+    });
+  },
+  // ceux qu'on ne trouve qu'en cherchant
+  bouh() {
+    E.wc = 1.36;
+    E.oc = 2.4;
+    E.cc = 1.5;
+    E.saut.w += 20;
+    E.nb = 2;
+    LA.w += 1.7;
+    sVoix([6, 6, 5], 0.1);
+    cibleR = () => [0, 1.4, 9];
+    apres(0.5, () => {
+      E.cc = 1;
+      sPlouf(0.42);
+      for (let i = 0; i < 5; i++) onde(rr(1, 5.5), rr(-3, -0.6), 0.85, -22);
+      gouttes(6, [2.2, 3.6, -1.2], 1.5);
+      for (let i = 0; i < 5; i++) teinte(rr(-1, 4.5), rr(-2.2, 0.2), 1.1, -6);
+    });
+    apres(1.7, () => {
+      E.wc = 1;
+      E.oc = 0.6;
+    });
+    apres(3, () => (cibleR = null));
+  },
+  atchoum() {
+    E.penche = 0.24;
+    E.pc = 0.5;
+    E.saut.w -= 4;
+    sVoix([1, 2, 3], 0.05);
+    apres(0.8, () => {
+      E.penche = -0.12;
+      E.pc = 0;
+      E.cc = 1.7;
+      E.oc = 2;
+      E.saut.w -= 15;
+      E.wc = 1.12;
+      sPlouf(0.3);
+      gouttes(6, versMonde([0, 0.9, 0.4]), 1.7);
+      onde(1, 1, 1.2, -28);
+      onde(-0.5, 2, 0.8, -14);
+      LA.w -= 1.1;
+    });
+    apres(1.25, () => {
+      E.cc = 1;
+      E.oc = 0.6;
+      E.penche = 0;
+    });
+    apres(1.9, () => (E.wc = 1));
+  },
+  pluie() {
+    averse(30, false);
+    cibleR = () => [-1, 7, 2];
+    E.oc = 1.5;
+    LT.remp = 0.85;
+    apres(4.6, () => {
+      cibleR = null;
+      E.oc = 0.6;
+      if (!L.id && !L.occ) LT.remp = 1.25;
+    });
+  },
+  fete() {
+    averse(46, true, 6.6);
+    GESTES.danse();
+    rappel(GESTES.chante, 3.9);
+    const k = (Math.random() * PAL.length) | 0;
+    for (let i = 0; i < 8; i++)
+      rappel(
+        () => {
+          if (E.qc) teindre(PAL[(k + i * 5) % PAL.length], 0.45);
+        },
+        1 + i * 0.8,
+      );
+  },
+  rire() {
+    anim(
+      1.3,
+      (u) => (E.danse = Math.sin(u * PI) * 0.42),
+      () => (E.danse = 0),
+    );
+    for (let i = 0; i < 5; i++)
+      apres(i * 0.17, () => {
+        E.saut.w += 2.2;
+        sVoix([5 - (i % 2), 4 + (i % 2)], 0.06);
+      });
+    E.wc = 1.14;
+    apres(1.4, () => (E.wc = 1));
+  },
+  non() {
+    [0.16, -0.16, 0.12, -0.06, 0].forEach((v, i) =>
+      apres(i * 0.16, () => {
+        E.penche = v;
+        HD[0].w += v * 18;
+      }),
+    );
+    sVoix([1, 1], 0.07);
+  },
+};
+
+/* son histoire, en quatre temps. Une question suffit à l'interrompre */
+let conte = 0,
+  enConte = false;
+function finConte() {
+  if (!enConte) return;
+  enConte = false;
+  conte++;
+  cibleR = null;
+  E.oc = 0.6;
+  if (LUM.ecl < 0.1) {
+    LT.lamp = 1;
+    LT.remp = 1.25;
+  }
+}
+function raconter() {
+  const n = ++conte,
+    S = ESPRIT.histoire,
+    duree = calme ? 3.4 : 4.3;
+  enConte = true;
+  const temps = [
+    () => {
+      LT.lamp = 0;
+      LT.remp = 0.45;
+      sClic();
+      E.qv = 2;
+      E.qc = 0;
+      cibleR = () => [-6, 0.6, -40];
+    },
+    () => {
+      LT.remp = 0.95;
+      E.oc = 2.1;
+      E.agit = 0.7;
+      cibleR = () => [0, 1.4, 9];
+      gouttes(4, versMonde([0, 1, 0]), 1);
+      sVoix([0, 1, 2], 0.05);
+    },
+    () => {
+      const g = gde('question'),
+        k = PAL[(Math.random() * PAL.length) | 0];
+      Object.assign(g, {
+        enc: [...k.enc],
+        enb: [...k.enb],
+        css: k.css,
+        noir: 0,
+        plis: undefined,
+        P: [-0.4, 7.6, -1],
+        r: 0.05,
+        rh: 0.42,
+      });
+      cibleR = () => g.P;
+      vol(g, 1.15, () => {
+        cibleR = () => [0, 1.4, 9];
+        boire(g);
+        g.m = 'absent';
+      });
+    },
+    () => {
+      E.oc = 0.6;
+      LT.lamp = 1;
+      LT.remp = 1.25;
+      sClic();
+      cibleR = null;
+      GESTES.content();
+      apres(1.6, () => {
+        if (n === conte && !L.id && !L.occ) {
+          E.qv = 0.5;
+          E.qc = 0;
+          E.haut = 6;
+        }
+      });
+      enConte = false;
+    },
+  ];
+  temps.forEach((f, i) =>
+    apres(0.05 + i * duree, () => {
+      if (n !== conte || L.id || (L.occ && i) || scene !== 'atelier') return;
+      repos = 0;
+      dire(
+        S[i] || '',
+        i === 3
+          ? [
+              ['J’ai un problème', 'noir'],
+              ['Voir les projets', 'projets'],
+            ]
+          : [],
+      );
+      f();
+    }),
+  );
+}
+
+/* ---- ce qu'il répond ----
+   v : il devient ce mot · geste : il le fait · ouvre / corps : un panneau · d : la phrase · act : ce qu'on peut faire ensuite */
+const nombre = (v) =>
+  Number.isInteger(v) && Math.abs(v) < 1e15
+    ? v.toLocaleString('fr-FR')
+    : v.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 2 });
+const lienQuestion = (q) =>
+  `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre page')}&body=${encodeURIComponent(q)}`;
+const H2 = (t, c) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
+  FERMER = '<button type="button" data-a="fermer">Fermer</button>';
+const REP = {
+  salut: (a, q) => {
+    const h = new Date().getHours(),
+      nuit = h < 5,
+      m = /salut/i.test(q)
+        ? 'Salut'
+        : /coucou/i.test(q)
+          ? 'Coucou'
+          : h < 5 || h >= 18
+            ? 'Bonsoir'
+            : 'Bonjour';
+    return {
+      v: m,
+      d: nuit
+        ? `Vous ne dormez pas non plus${NB}? Dites-moi ce qui vous tient éveillé.`
+        : `Vous êtes dans l’ordi d’Ahmet. Qu’est-ce qui vous amène${NB}?`,
+    };
+  },
+  // lui, et Ahmet
+  qui: () => ({
+    v: 'Son âme',
+    d: ESPRIT.bio,
+    act: [
+      ['Raconte ton histoire', 'q:Raconte ton histoire'],
+      ['Voir ses projets', 'projets'],
+    ],
+  }),
+  ahmet: () => ({
+    v: NOM.split(' ')[0],
+    d: BIO,
+    act: [
+      ['Son parcours', 'parcours'],
+      ['Le rencontrer', 'rdv'],
+    ],
+  }),
+  auteur: () => REP.ahmet(),
+  motif: () => ({
+    v: 'Pour vous',
+    d: 'Il aime résoudre les problèmes des gens, et leur faciliter la vie. C’est tout, et c’est beaucoup.',
+    act: [
+      ['J’ai un problème', 'noir'],
+      ['Voir ses projets', 'projets'],
+    ],
+  }),
+  histoire: () => ({
+    geste() {
+      raconter();
+    },
+    duree: 30,
+  }),
+  ou_est: () => ({
+    geste() {
+      GESTES.montre([0, 9, 6]);
+    },
+    d: 'Là-haut, dans sa chambre, devant son écran. Vous voulez remonter le voir ?',
+    act: [
+      ['Remonter', 'sortir'],
+      ['Lui laisser un mot', lienQuestion('')],
+    ],
+  }),
+  grand: () => ({
+    v: 'Uzun',
+    d: 'C’est son nom. En turc, ça veut dire «\u00a0long\u00a0». Et j’ai porté beaucoup de problèmes.',
+  }),
+  humain: () => ({
+    v: 'Presque',
+    d: 'Ahmet, lui, l’est complètement. Vous pouvez le rencontrer.',
+    act: [['Le rencontrer', 'rdv']],
+  }),
+  ia: () => ({
+    v: 'Non',
+    d: 'Ni robot, ni intelligence artificielle. Mes réponses sont écrites à l’avance, le reste est de l’encre et du code.',
+  }),
+  tete: () => ({
+    geste() {
+      GESTES.tete();
+    },
+    d: 'Elle s’est fêlée à force de réfléchir. C’est par là que vos problèmes entrent.',
+  }),
+  encre: () => ({
+    geste() {
+      GESTES.tete();
+    },
+    d: 'Chaque goutte est un problème qu’on lui a confié. J’en prends la couleur.',
+  }),
+  blanc: () => ({
+    geste() {
+      GESTES.content();
+    },
+    duree: 3,
+    d: 'Parce que je ne porte rien pour l’instant. Donnez-moi quelque chose.',
+  }),
+  // là où on est
+  lieu: () => ({
+    geste() {
+      GESTES.montre([-3, 3, 2]);
+    },
+    d: 'Dans l’ordi d’Ahmet, sous le code. C’est ici que les problèmes arrivent, et que je les transforme.',
+  }),
+  egout: () => ({
+    geste() {
+      GESTES.montre([0, 0.2, 2]);
+    },
+    d: 'Un peu, oui. Tout ce qui pèse aux gens coule jusqu’ici. Moi, je nettoie.',
+  }),
+  eau: () => ({
+    geste() {
+      GESTES.plonge();
+    },
+    duree: 5,
+    d: 'C’était du code. En tombant, il a fondu.',
+  }),
+  murs: () => ({
+    geste() {
+      GESTES.montre([-5, 4, -2]);
+      for (let i = 0; i < 40; i++)
+        apres(i * 0.05, () => lettre(rr(-5, 6), 7.2, rr(-14, 1), rr(0.28, 0.5), -2));
+    },
+    duree: 4,
+    d: 'Des accolades. Regardez de près, le code est encore gravé dans la pierre.',
+  }),
+  fenetre: () => ({
+    geste() {
+      GESTES.montre([-6, 0, -40]);
+    },
+    d: 'La lumière, au bout, ce sont les gens. Leurs problèmes arrivent par là.',
+  }),
+  remonter: () => ({ fait: sortir }),
+  allume: () => ({
+    geste() {
+      if (LUM.ecl > 0.1) jour();
+      else tirer(true);
+    },
+    d: 'La lumière, c’est là-haut. Vous pouvez tirer dessus aussi.',
+  }),
+  eteins: () => ({
+    geste() {
+      tirer(false);
+    },
+    d: 'Un peu de calme.',
+  }),
+  ciel: (a, q) =>
+    /(nuit|sombre|dark|noir|soir)/.test(plat(q))
+      ? {
+          geste() {
+            GESTES.nuit();
+          },
+          duree: 6,
+          d: 'Ne regardez pas directement.',
+        }
+      : {
+          geste() {
+            jour();
+          },
+          d: 'Voilà, on y voit plus clair.',
+        },
+  // le travail
+  projets: () => ({ vue: 'projets' }),
+  projet: (i) => ({ ouvre: 'p' + i }),
+  cv: () => ({ ouvre: 'parcours' }),
+  methode: () => ({ ouvre: 'methode' }),
+  rdv: (a) => ({ ouvre: 'rdv', quand: a }),
+  mission: () => ({ ouvre: 'rdv' }),
+  contact: () => ({
+    fo: 0,
+    corps: (c) =>
+      H2('Écrivez-lui', c) +
+      `<p class="dit petit">${MAIL}</p><p>Je ferai remonter votre mot jusqu’à son écran.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
+  }),
+  tarif: () =>
+    TARIF
+      ? {
+          v: TARIF,
+          d: TARIF_NOTE.charAt(0).toUpperCase() + TARIF_NOTE.slice(1) + '.',
+          act: [['Prendre rendez-vous', 'rdv']],
+        }
+      : {
+          v: 'Ça dépend',
+          d: 'Un prix sans connaître le problème, ce serait un chiffre au hasard. Racontez-moi le vôtre.',
+          act: [['Raconter mon problème', 'noir']],
+        },
+  techno: (a) => {
+    const o = OUTILS.find((o) => plat(o) === a),
+      n = o || a.charAt(0).toUpperCase() + a.slice(1);
+    return o
+      ? { v: 'Oui', d: `${o}, il s’en sert ici, tous les jours.`, act: [['Voir ses projets', 'projets']] }
+      : {
+          v: 'À voir',
+          d: `${n}, ça ne me dit rien. Le plus simple, c’est de lui demander.`,
+          act: [['Lui laisser un mot', lienQuestion(`Est-ce que vous travaillez avec ${n} ?`)]],
+        };
+  },
+  outils: () => ({
+    fo: 6,
+    corps: (c) =>
+      H2('Ses outils', c) +
+      `<p class="dit">${OUTILS.map(ech).join(', ')}.</p><p>Un autre en tête${NB}? Demandez-moi.</p><div class="actes">${FERMER}</div>`,
+  }),
+  combien: () => ({
+    v: String(PROJETS.length),
+    d: `${PROJETS.length} problèmes de moins dans le monde.`,
+    act: [['Les voir', 'projets']],
+  }),
+  probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
+  // les petites questions
+  heure: () => {
+    const d = new Date();
+    return {
+      v: d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'),
+      d: 'La même heure que chez vous.',
+    };
+  },
+  date: () => {
+    const d = new Date();
+    return {
+      v: d.getDate() + ' ' + d.toLocaleDateString('fr-FR', { month: 'short' }),
+      d:
+        'On est ' +
+        d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+        '.',
+    };
+  },
+  age: () => ({
+    v: PROJETS.length + ' ans',
+    d: `Enfin, ${PROJETS.length} projets. Ici, on compte en problèmes résolus.`,
+  }),
+  calcul: (a) =>
+    Number.isFinite(a.v)
+      ? { v: nombre(a.v), d: `${a.e}, ça fait ${nombre(a.v)}. Un problème de moins.` }
+      : { v: 'Non', d: 'Celui-là, personne ne sait le résoudre.' },
+  hasard: (a, q) => {
+    const t = plat(q);
+    if (/pile/.test(t))
+      return {
+        v: Math.random() < 0.5 ? 'Pile' : 'Face',
+        d: 'Et sans tricher.',
+        act: [['Encore', 'q:pile ou face']],
+      };
+    if (/\bdes?\b/.test(t) && !/nombre|chiffre/.test(t))
+      return {
+        v: String(1 + ((Math.random() * 6) | 0)),
+        d: 'Le dé a parlé.',
+        act: [['Relancer', 'q:lance un dé']],
+      };
+    return {
+      v: String(1 + ((Math.random() * 100) | 0)),
+      d: 'Le premier qui m’est passé par la tête.',
+      act: [['Un autre', 'q:un nombre au hasard']],
+    };
+  },
+  couleur: (a) => {
+    if (a == null)
+      return {
+        garde: 1,
+        geste() {
+          GESTES.content();
+        },
+        d: 'Celle-ci me va bien, non' + NB + '?',
+      };
+    const h = COULEURS[a],
+      ink =
+        h >= 0
+          ? teinteDe(h)
+          : h === -1
+            ? { enc: [0.006, 0.006, 0.009], enb: [0.05, 0.05, 0.07], css: '#17141d' }
+            : h === -2
+              ? { enc: [0.1, 0.1, 0.11], enb: [0.45, 0.46, 0.48], css: '#3a3c41' }
+              : { enc: [0.93, 0.93, 0.93], enb: [0.93, 0.93, 0.93], css: '#3a3c41' };
+    return {
+      garde: h !== -3,
+      ink: { ...ink, plis: 0.93 },
+      geste() {
+        GESTES.content();
+      },
+      d:
+        h === -3
+          ? 'C’est ma couleur quand tout va bien.'
+          : 'Et voilà. Je la garde jusqu’à la prochaine question.',
+    };
+  },
+  vert: () => ({
+    geste() {
+      GESTES.non();
+    },
+    d: 'Toutes les couleurs, sauf le vert. On a essayé.',
+  }),
+  forme: (a) => ({
+    fo: FORMES[a],
+    corps: (c) =>
+      H2(a.charAt(0).toUpperCase() + a.slice(1), c) +
+      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Lui raconter</button>${FERMER}</div>`,
+  }),
+  danse: () => ({
+    geste() {
+      GESTES.danse();
+    },
+    duree: 4.8,
+    d: 'Je manque de place, mais d’accord.',
+  }),
+  saute: () => ({
+    geste() {
+      GESTES.saute();
+    },
+    d: 'Aïe. Les poutres.',
+  }),
+  chante: () => ({
+    geste() {
+      GESTES.chante();
+    },
+    duree: 4.8,
+    d: 'Je ne connais pas les paroles.',
+  }),
+  plonge: () => ({
+    geste() {
+      GESTES.plonge();
+    },
+    duree: 5,
+    d: 'Personne ici.',
+  }),
+  bouh: () => ({
+    geste() {
+      GESTES.bouh();
+    },
+    duree: 4.2,
+    d: 'C’est malin. J’en ai mis partout.',
+  }),
+  atchoum: () => ({
+    geste() {
+      GESTES.atchoum();
+    },
+    duree: 4,
+    d: 'À vos souhaits. J’ai failli perdre un morceau.',
+  }),
+  pluie: () => ({
+    geste() {
+      GESTES.pluie();
+    },
+    duree: 6.2,
+    d: 'Une fuite d’idées. Ça arrive.',
+  }),
+  fete: () => ({
+    geste() {
+      GESTES.fete();
+    },
+    duree: 8.2,
+    d: 'Toutes mes couleurs, d’un coup.',
+  }),
+  coeur: () => ({ v: '♥', ink: PAL[2], d: 'Attention, je fonds facilement.' }),
+  secret: () => ({
+    v: 'Chut',
+    d: 'Il y en a quelques-uns. Essayez «\u00a0bouh\u00a0», «\u00a0il pleut\u00a0» ou «\u00a0fais la nuit\u00a0».',
+  }),
+  reponse42: () => ({ v: '42', d: 'C’est la réponse. Il manque toujours la question.' }),
+  page404: () => ({ v: '404', d: `Introuvable${NB}? Ici, on cherche jusqu’à ce qu’on trouve.` }),
+  sudo: () => ({ v: 'Refusé', d: 'Même ici, il faut dire s’il vous plaît.' }),
+  monde: () => ({ v: 'Hello', d: 'World. Les premiers mots de tous les développeurs.' }),
+  bug: () => ({
+    v: 'Où ça' + NB + '?',
+    d: 'Montrez-moi. Un bug, c’est un problème qui n’a pas encore croisé Ahmet.',
+    act: [['Le raconter', 'noir']],
+  }),
+  code: () => ({
+    v: Math.round(document.documentElement.outerHTML.length / 1024) + ' Ko',
+    d: 'Tout tient dans un seul fichier. Moi, je suis calculé point par point. Et le texte sur les murs, c’est mon vrai code.',
+  }),
+  son_non: () => ({
+    geste() {
+      reglerSon(false);
+    },
+    d: 'Chut.',
+  }),
+  son_oui: () => ({
+    geste() {
+      reglerSon(true);
+      GESTES.chante();
+    },
+    d: 'Avec plaisir.',
+  }),
+  fermer: () => ({
+    fait() {
+      L.id ? fermer() : taire();
+    },
+  }),
+  aide: () => ({
+    fo: 5,
+    corps: (c) =>
+      H2('Essayez', c) +
+      `<div class="essais">${['Qui est Ahmet ?', 'Qui es-tu ?', 'Raconte ton histoire', 'Montre-moi ses projets', 'Pourquoi il fait ce métier ?', '12 × 7', 'Deviens rouge', 'Danse', 'Éteins la lumière'].map((t) => `<button type="button" data-q="${ech(t)}">${ech(t.replace(' ?', NB + '?'))}</button>`).join('')}</div><div class="actes">${FERMER}</div>`,
+  }),
+  ca_va: () => ({ v: 'Ça va', d: `Un peu fêlé, comme toujours. Et vous${NB}?` }),
+  merci: () => ({ v: 'De rien', d: 'C’est un peu mon métier. Enfin, le sien.' }),
+  compliment: () => ({
+    ink: PAL[2],
+    geste() {
+      GESTES.rougit();
+    },
+    d: 'Arrêtez, je vais changer de couleur.',
+  }),
+  insulte: () => ({ v: 'Aïe', d: 'Doucement. J’ai déjà la tête fêlée.' }),
+  bye: () => ({ v: 'Ciao', d: 'Repartez plus léger.' }),
+  anglais: () => ({ v: 'Yes', d: 'A little. Mais je comprends bien mieux le français.' }),
+  blague: () => ({ v: 'Ha ha', d: 'On m’a demandé de me faire tout petit. Voilà le résultat.' }),
+  perso: (r) => ({ v: r.v, d: r.d }),
+  oui: () => (suiteOui ? { fait: suiteOui } : { v: 'Oui', d: 'Je suis d’accord. À quoi' + NB + '?' }),
+  non: () =>
+    L.id
+      ? {
+          fait() {
+            fermer();
+          },
+        }
+      : { v: 'Non', d: 'Bien. On peut parler d’autre chose.' },
+  inconnu: (a, q) => ({
+    v: '?',
+    d: `Ça, je ne sais pas. Je fais remonter la question jusqu’à Ahmet${NB}?`,
+    act: [['Oui, la faire remonter', lienQuestion(q)]],
+    oui() {
+      location.href = lienQuestion(q);
+      setTimeout(envoyer, 120);
+    },
+  }),
+};
+let NAISSANCE = 0,
+  suiteOui = null,
+  enAttente = '';
+const teinteDe = (h) => {
+  const l = (H, s, L_) => {
+    const f = (n) => {
+      const k = (n + H / 30) % 12,
+        a = s * Math.min(L_, 1 - L_);
+      return L_ - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)].map((v) => Math.pow(v, 2.3) * 1.05);
+  };
+  return {
+    enc: l(h, 0.92, 0.42),
+    enb: l((h + 346) % 360, 0.8, h === 34 ? 0.52 : 0.62),
+    css: `hsl(${h} 82% ${h < 50 ? 31 : 36}%)`,
+  };
+};
+function reglerSon(on) {
+  SON.on = on;
+  volume(on);
+  $('son').setAttribute('aria-pressed', on);
+  $('son').textContent = on ? 'Son activé' : 'Son coupé';
+}
+
+/* ---- de la question à la réponse ---- */
+function lancer(R) {
+  const g = R.g,
+    q = VB.q,
+    B = VB.g[0],
+    hors = VB.mode === 'partie' || VB.mode === 'absente';
+  if (hors) {
+    g.m = 'absent';
+    return;
+  }
+  const P = mond(...pxp(q.x, q.y), 2.2);
+  Object.assign(g, {
+    m: 'lancee',
+    P,
+    V: [0, 3, 0],
+    r: q.r / (((C.F / (C.z - 2.2)) * H_) / 2),
+    rh: 0.4 * (portrait() ? 0.8 : 1),
+    e: [0, 0.3],
+  });
+  g.rc = g.rh;
+  q.r = 2;
+  projeter(q.x, q.y - 12, 3);
+  B.y.w += 330;
+  B.w.w -= 420;
+  B.r = 5;
+  sGoutte(520, 0.16);
+}
+function demander(txt) {
+  const q = (txt || '').trim();
+  if (scene !== 'atelier') return;
+  repos = 0;
+  if (!q) {
+    VB.g[0].w.w -= 300;
+    VB.g[0].r = 4;
+    champQ.focus({ preventScroll: true });
+    return;
+  }
+  if (L.occ || VB.envoi) {
+    enAttente = q;
+    return;
+  }
+  L.parle = true;
+  const r = comprendre(q),
+    rep = (REP[r.id] || REP.inconnu)(r.arg, q);
+  suiteOui = rep.oui || null;
+  // les mots se dissolvent dans le verre
+  VB.envoi = true;
+  VB.inkc = 1;
+  $('chat').classList.add('fond');
+  frappe = 0;
+  for (let i = 0; i < 4; i++) sGoutte(300 + i * 110, 0.05, i * 0.05);
+  apres(0.26, () => {
+    champQ.value = '';
+    VB.plein = false;
+    $('chat').classList.remove('fond');
+    VB.inkc = 0;
+    VB.lu = 0;
+    VB.envoi = false;
+    if (matchMedia('(pointer:coarse)').matches) champQ.blur();
+    if (rep.fait) return rep.fait();
+    if (rep.vue === 'projets') return voirProjets();
+    if (vue !== 'parle') {
+      vue = 'parle';
+      if (!L.id) {
+        cadreAtelier();
+        if (rep.geste) barre('centre');
+      }
+    }
+    const g = gde('question'),
+      p = rep.ouvre ? gde(rep.ouvre) : null,
+      k = rep.ink || (p && (p.q || p.noir) ? p : ENC);
+    Object.assign(g, {
+      enc: [...k.enc],
+      enb: [...k.enb],
+      css: k.css,
+      noir: p?.noir || 0,
+      fo: rep.fo ?? p?.fo ?? 0,
+      n: (Math.random() * 7) | 0,
+      plis: k.plis,
+      q: null,
+    });
+    apres(0.5, () => {
+      ENC = encreAuHasard();
+    });
+    if (rep.mots != null) R_.mots = rep.mots || R_.mots;
+    if (rep.quand) preselect(rep.quand);
+    const R =
+      rep.v != null
+        ? { id: 'mot', genre: 'mot', g, v: rep.v, d: rep.d, act: rep.act }
+        : rep.geste
+          ? {
+              id: 'geste',
+              genre: 'geste',
+              g,
+              fait: rep.geste,
+              d: rep.d,
+              duree: rep.duree,
+              garde: rep.garde,
+              act: rep.act,
+            }
+          : { id: rep.ouvre || 'libre', genre: 'fiche', g, fo: g.fo, corps: rep.corps };
+    if (R.genre === 'geste' && L.id)
+      return fermer(() => {
+        lancer(R);
+        devenir(R);
+      });
+    if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
+      E.agit = 0.6;
+      E.saut.w -= 3;
+      return sVoix([2, 2], 0.06);
+    }
+    rangerGouttes();
+    lancer(R);
+    devenir(R);
+  });
+}
+function preselect(a) {
+  const J = jours();
+  let j = -1;
+  if (a.j != null) j = J.findIndex((x) => x.startsWith(JOURS[a.j]));
+  else if (a.dans) {
+    const d = new Date();
+    d.setDate(d.getDate() + a.dans);
+    j = J.indexOf(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+  }
+  const h = a.h == null ? -1 : HEURES.findIndex((x) => Math.abs(x[1] + x[2] / 60 - a.h) < 0.01);
+  if (j >= 0 && h >= 0) R_.rdv = J[j] + h;
+}
+function agir(k) {
+  repos = 0;
+  if (k.startsWith('q:')) return ecrire(k.slice(2));
+  if (k === 'projets') return voirProjets();
+  if (k === 'sortir') return sortir();
+  if (k === 'fermer') {
+    if (L.id) fermer();
+    else {
+      taire();
+      devise();
+    }
+    return;
+  }
+  retourDe = null;
+  ouvrir(k);
+}
+/* une suggestion s'écrit d'abord dans la barre : on voit d'où vient la goutte */
+function ecrire(t) {
+  if (L.occ || VB.envoi || scene !== 'atelier') return;
+  champQ.value = t;
+  VB.plein = true;
+  VB.inkc = 0.6;
+  const s = () => demander(t);
+  calme ? s() : apres(0.38, s);
+}
+$('chat').addEventListener('submit', (e) => {
+  e.preventDefault();
+  demander(champQ.value);
+});
+champQ.addEventListener('focus', () => {
+  VB.focC = 1;
+  repos = 0;
+});
+champQ.addEventListener('blur', () => {
+  VB.focC = 0;
+  VB.inkc = champQ.value ? VB.inkc : 0;
+});
+champQ.addEventListener('input', () => {
+  const n = champQ.value.length;
+  L.parle = true;
+  repos = 0;
+  frappe = 1.6;
+  VB.plein = n > 0;
+  VB.lu = clamp(n / 42);
+  VB.inkc = n ? clamp(0.16 + n / 60, 0, 0.62) : 0;
+  VB.g[0].r = Math.min(3, VB.g[0].r + 0.9);
+  VB.g[0].h.w += 26;
+  E.agit = Math.min(0.5, E.agit + 0.05);
+  if (n % 2) sGoutte(420 + Math.random() * 420, 0.035);
+});
+comp.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-q]');
+  if (b) {
+    const t = b.dataset.q;
+    fermer(() => ecrire(t));
+  }
+});
+[
+  ['Qui est Ahmet' + NB + '?'],
+  ['Ses projets'],
+  ['Il est dispo quand' + NB + '?'],
+  ['J’ai un problème'],
+].forEach(([t], i) => {
+  const b = document.createElement('button'),
+    s = VB.g[i + 1];
+  b.type = 'button';
+  b.className = 'sug';
+  b.textContent = t;
+  b.tabIndex = -1;
+  b.onclick = () => {
+    retourDe = b;
+    ecrire(t);
+  };
+  b.onpointerenter = () => {
+    s.surC = 1;
+    s.r = 2;
+    sNote(i, 0.022, 0, 1);
+  };
+  b.onpointerleave = () => (s.surC = 0);
+  b.onfocus = () => (s.surC = 1);
+  b.onblur = () => (s.surC = 0);
+  s.e = b;
+  $('suggestions').append(b);
+});
+/* on peut taper sans cliquer dans la barre : les lettres y vont toutes seules */
+addEventListener('keydown', (e) => {
+  const a = document.activeElement;
+  if (
+    scene !== 'atelier' ||
+    VB.mode === 'partie' ||
+    !$('texte').hidden ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    e.key.length !== 1 ||
+    e.key === ' ' ||
+    /^(INPUT|TEXTAREA)$/.test(a?.tagName)
+  )
+    return;
+  champQ.focus({ preventScroll: true });
+});
+/* le vieux code des salles d'arcade */
+{
+  const K = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a'.split(' ');
+  let i = 0;
+  addEventListener('keydown', (e) => {
+    i = e.key === K[i] ? i + 1 : e.key === K[0] ? 1 : 0;
+    if (i === K.length) {
+      i = 0;
+      setTimeout(() => demander('fais la fête'), 60);
+    }
+  });
+}

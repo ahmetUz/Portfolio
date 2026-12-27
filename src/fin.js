@@ -1,0 +1,85 @@
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ s: scene === 'atelier' ? 'atelier' : '', k: L.id, m: R_.mots }));
+let parti = false;
+const partir = (d) => {
+  if (parti) return;
+  parti = true;
+  const go = () => {
+    try {
+      demarrer(d);
+    } catch (e) {
+      console.error(e);
+      perdu();
+    }
+  };
+  (document.fonts?.load
+    ? Promise.race([
+        Promise.all(['500', '700', '800'].map((w) => document.fonts.load(w + ' 20px Syne'))),
+        new Promise((r) => setTimeout(r, 900)),
+      ])
+    : Promise.resolve()
+  ).then(go, go);
+};
+if (hot?.ready) {
+  hot.ready(partir);
+  setTimeout(partir, 1200);
+} else partir(hot?.data);
+window.lui = {
+  get pret() {
+    return lui_;
+  },
+  tenir(v) {
+    tenir = v;
+  },
+  pas(s, d = 1 / 50, n = 12) {
+    for (let i = 0; i < Math.round(s / d); i++) {
+      pas(d);
+      if (!n) dessine();
+    }
+    for (let i = 0; i < (enHaut() ? 1 : n); i++) dessine();
+    etiquettes();
+  },
+  sortir,
+  ouvrir,
+  fermer,
+  confier,
+  envoyer,
+  demander,
+  ecrire,
+  comprendre,
+  VB,
+  MOT,
+  dire,
+  barre,
+  E,
+  L,
+  C,
+  CT,
+  LT,
+  GT,
+  RM,
+  ECR,
+  LUM,
+  GLY,
+  plongerDans,
+  main(x, y) {
+    ptr = [x, y];
+    vuP = 0;
+  },
+  get scene() {
+    return scene;
+  },
+  set qual(v) {
+    qual = v;
+    taille();
+  },
+  get img() {
+    return { cw, ch, iw, ih, nba, fin_, qual, pl: RM.pl };
+  },
+  get etat() {
+    return [scene, E.f, L.id, L.occ, TL.length, qual];
+  },
+  repos(v) {
+    repos = v;
+  },
+};

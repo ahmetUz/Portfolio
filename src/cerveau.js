@@ -1,0 +1,523 @@
+/* ================= CE QU'IL COMPREND =================
+   Pas d'intelligence artificielle ici : des règles, lues dans l'ordre, et un peu de tolérance aux fautes.
+   comprendre('t dispo qand ?') rend {id:'rdv'} */
+const plat = (s) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/œ/g, 'oe')
+    .replace(/[’'`´]/g, ' ')
+    .replace(/[!…;"«»]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+const ABR = {
+  c: 'c est',
+  koi: 'quoi',
+  kwa: 'quoi',
+  kel: 'quel',
+  kelle: 'quelle',
+  ki: 'qui',
+  pk: 'pourquoi',
+  pq: 'pourquoi',
+  pkoi: 'pourquoi',
+  pourkoi: 'pourquoi',
+  slt: 'salut',
+  bjr: 'bonjour',
+  bsr: 'bonsoir',
+  cc: 'coucou',
+  mrc: 'merci',
+  rdv: 'rendez vous',
+  dispo: 'disponible',
+  dispos: 'disponible',
+  g: 'j ai',
+  jai: 'j ai',
+  ya: 'y a',
+  kan: 'quand',
+  qd: 'quand',
+  kand: 'quand',
+  ds: 'dans',
+  stp: '',
+  svp: '',
+  cb: 'combien',
+  cmb: 'combien',
+  cmt: 'comment',
+  tel: 'telephone',
+  tu: 'tu',
+  pb: 'probleme',
+  bcp: 'beaucoup',
+  site: 'site',
+  tkt: '',
+  ptdr: '',
+  mdr: '',
+  lol: '',
+};
+const COULEURS = {
+  rouge: 350,
+  rose: 325,
+  fuchsia: 315,
+  magenta: 315,
+  violet: 272,
+  mauve: 275,
+  bleu: 232,
+  indigo: 250,
+  orange: 20,
+  jaune: 34,
+  dore: 34,
+  or: 34,
+  noir: -1,
+  gris: -2,
+  blanc: -3,
+};
+const FORMES = {
+  maison: 1,
+  boutique: 1,
+  oiseau: 2,
+  avion: 2,
+  arbre: 3,
+  plante: 3,
+  planete: 4,
+  saturne: 4,
+  escalier: 5,
+  graphique: 5,
+  galet: 6,
+  galets: 6,
+  cairn: 6,
+  horloge: 7,
+  montre: 0,
+};
+const TECHNOS =
+  'javascript typescript react vue angular svelte next nuxt node python django flask php laravel symfony wordpress shopify java kotlin swift flutter ruby rails go rust docker aws azure sql mysql postgres mongodb graphql figma photoshop three threejs webgl html css sass tailwind bootstrap unity c++ c# gcp firebase electron arduino'.split(
+    ' ',
+  );
+/* calcul, sans eval : une petite grammaire suffit */
+function calcul(t) {
+  let s = ' ' + t.replace(/(\d),(\d)/g, '$1.$2').replace(/(\d) (?=\d{3}\b)/g, '$1') + ' ';
+  s = s
+    .replace(/racine (carree )?(de )?(\d+(\.\d+)?)/g, ' ($3)^0.5 ')
+    .replace(/(\d+(\.\d+)?) ?(%|pour ?cents?) de (\d+(\.\d+)?)/g, ' $1/100*$4 ')
+    .replace(/(\d) ?(fois|x|×|multiplie par) ?(?=[\d(])/g, '$1*')
+    .replace(/ (divise par|sur|÷) /g, '/')
+    .replace(/(\d) ?: ?(?=\d)/g, '$1/')
+    .replace(/ plus /g, '+')
+    .replace(/ moins /g, '-')
+    .replace(/ au carre/g, '^2')
+    .replace(/ au cube/g, '^3')
+    .replace(/ (puissance|exposant) /g, '^')
+    .replace(
+      /\b(combien|font|fait|fais|ca|calcule|calculer|c est|quoi|egal|egale|est|le resultat de|resultat|tu peux|peux tu|et|donc)\b/g,
+      ' ',
+    )
+    .replace(/[=?]/g, ' ')
+    .replace(/\s+/g, '');
+  if (!/^[\d.+\-*/()^]+$/.test(s) || !/\d[)]?[+\-*/^][(\-]?\d/.test(s)) return null;
+  let i = 0;
+  const n = () => {
+      if (s[i] === '(') {
+        i++;
+        const v = a();
+        if (s[i++] !== ')') throw 0;
+        return v;
+      }
+      if (s[i] === '-') {
+        i++;
+        return -n();
+      }
+      const m = /^\d+(\.\d+)?/.exec(s.slice(i));
+      if (!m) throw 0;
+      i += m[0].length;
+      return +m[0];
+    },
+    p = () => {
+      const b = n();
+      if (s[i] === '^') {
+        i++;
+        return Math.pow(b, p());
+      }
+      return b;
+    },
+    m = () => {
+      let v = p();
+      while (s[i] === '*' || s[i] === '/') {
+        const o = s[i++],
+          w = p();
+        v = o === '*' ? v * w : v / w;
+      }
+      return v;
+    },
+    a = () => {
+      let v = m();
+      while (s[i] === '+' || s[i] === '-') {
+        const o = s[i++],
+          w = m();
+        v = o === '+' ? v + w : v - w;
+      }
+      return v;
+    };
+  try {
+    const v = a();
+    if (i < s.length) return null;
+    const mm = /(\d+(?:[.,]\d+)?) ?(?:%|pour ?cents?) de (\d+(?:[.,]\d+)?)/.exec(t),
+      rq = /^\D*racine (?:carree )?(?:de )?(\d+(?:[.,]\d+)?)\D*$/.exec(t);
+    if (mm) return { v, e: mm[1] + ' % de ' + mm[2] };
+    if (rq) return { v, e: '√' + rq[1] };
+    return {
+      v,
+      e: s
+        .replace(/\^0\.5/g, '^½')
+        .replace(/\*/g, ' × ')
+        .replace(/\//g, ' ÷ ')
+        .replace(/\+/g, ' + ')
+        .replace(/(\d|\))-/g, '$1 − ')
+        .replace(/\^2/g, '²')
+        .replace(/\^3/g, '³')
+        .replace(/\./g, ','),
+    };
+  } catch (e) {
+    return null;
+  }
+}
+/* distance d'édition, lettres inversées comprises */
+function ecart(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return 9;
+  let p = [],
+    q = [...Array(b.length + 1).keys()],
+    r;
+  for (let i = 1; i <= a.length; i++) {
+    r = [i];
+    for (let j = 1; j <= b.length; j++) {
+      r[j] = Math.min(q[j] + 1, r[j - 1] + 1, q[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        r[j] = Math.min(r[j], p[j - 2] + 1);
+    }
+    p = q;
+    q = r;
+  }
+  return q[b.length];
+}
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const quand = (t) => {
+  const h = /\b(\d{1,2}) ?h ?(\d\d)?\b/.exec(t),
+    j = JOURS.findIndex((d) => t.includes(d));
+  return {
+    h: h ? +h[1] + (h[2] ? h[2] / 60 : 0) : null,
+    j: j < 0 ? null : j,
+    dans: /apres demain/.test(t) ? 2 : /demain/.test(t) ? 1 : null,
+  };
+};
+/* les règles, de la plus précise à la plus large */
+const REGLES = [
+  ['bouh', /^ (bou+h*|boo+|surprise) $/],
+  ['atchoum', /\b(atchou+m|atchoo+|eternue[rsz]?|enrhumee?)\b/],
+  ['pluie', /\b(pleut|pleuvoir|pluie|averse|orage|meteo|quel temps)\b/],
+  [
+    'ciel',
+    /\b(mode (clair|jour|light|blanc|sombre|dark|noir|nuit|auto)|light mode|dark mode|theme (clair|sombre|noir|blanc)|fais (qu il fasse |le |la )?(jour|nuit|matin|soir)|(qu il fasse|passe a|mets) (la |le )?(jour|nuit|matin|soir)|leve le soleil|couche le soleil|coucher de soleil|lever de soleil)\b/,
+  ],
+  [
+    'ahmet',
+    /\b((c est|qui est|c est qui|parles?z?( moi)? (d|de)|presente( moi)?|connais tu) (qui )?ahmet|qui est il|ahmet( uzun)? (c est qui|est qui|c est quoi)|parle moi de lui|a propos( de lui| d ahmet)?|(c est qui|qui est) (le dev|le developpeur|ce mec|ce gars))\b|^ (ahmet|ahmet uzun) $/,
+  ],
+  [
+    'motif',
+    /\bpourquoi\b.*\b(metiers?|travail|boulot|develop[a-z]*|dev|codes?|coder|site|ca)\b|\b(passions?|motivations?|motive|vocation|raison d etre|(il|tu|vous) (aime|aimes|aimez) (quoi|son metier|ton metier|ce metier))\b/,
+  ],
+  [
+    'grand',
+    /\b(tu es|t es|il est|es tu|est il|pourquoi|si|trop|aussi)\b.*\b(grande?|geante?|enorme|immense|grosse?|gros|courbe|voute|penche)\b|\buzun\b|\b(tu|il) (mesures?|fait|fais|pese|peses) combien\b/,
+  ],
+  [
+    'humain',
+    /\b(es tu|tu es|t es|vous etes|etes vous) (un |une |vraiment |bien )?(humaine?|vivante?|reel|vrai|vraie|une personne|quelqu un)\b/,
+  ],
+  [
+    'ou_est',
+    /\b(ou (est|es|se trouve|se cache) (il|ahmet|passe|le dev|le developpeur|le patron)|(il|ahmet) est ou|ahmet est (la|ici)|(t|tu|es) (es |tu )?ou ahmet|est ce qu (il|ahmet) est la|personne ici|tu es (tout )?seul|t es (tout )?seul)\b/,
+  ],
+  [
+    'remonter',
+    /\b(remonter?|remonte|la haut|sa chambre|son bureau|la chambre|le bureau|voir ahmet|ressortir|sors moi)\b/,
+  ],
+  ['eau', /\b(eau|flaques?|riviere|mouille|inonde)\b/],
+  ['egout', /\b(egouts?|tuyaux?|canalisations?)\b/],
+  ['murs', /\b(murs?|arches?|anneaux|accolades?|lettres|caracteres|symboles?|gravures?|pluie de lettres)\b/],
+  [
+    'coeur',
+    /\b(je (t|vous) (aime|adore|kiffe)|coeurs?|love you|bisous?|calins?|epouse moi|amoureux|amoureuse)\b/,
+  ],
+  ['reponse42', /^ 42 $|\bsens de la vie\b/],
+  ['page404', /^ ((erreur|error|page) )?404 $/],
+  ['sudo', /\b(sudo|rm rf|chmod)\b/],
+  ['monde', /^ (le monde|monde|world) $/],
+  ['fete', /\b(fete|party|disco)\b/],
+  ['secret', /\b(easter|eggs?|oeufs? de paques|secrets?|trucs? caches?|choses? cachees?)\b/],
+  ['hasard', /\b(pile ou face|au hasard|aleatoire|lances?( |r )?(moi )?(un|le|les|des) des?\b|jette un de)/],
+  [
+    'rdv',
+    /\b(rendez vous|disponibles?|disponibilites?|creneaux?|agenda|calendrier|planning|visio|se (voir|parler|rencontrer|capter|call))\b/,
+  ],
+  ['heure', /\b(quelle heure|l heure|heure (est il|il est))\b/],
+  ['date', /\b(quel jour|quelle date|la date|on est (le )?combien|on est quel)\b/],
+  [
+    'age',
+    /\b(quel age|ton age|votre age|tu as quel age|t as quel age|es tu ne quand|ne quand|date de naissance|anniversaire)\b/,
+  ],
+  [
+    'histoire',
+    /\b(raconte[szr]?( moi)?( une| ton| ta| votre| l| la)? ?(histoire|legende|vie)|(une|ton|son|votre|l|quelle est l) histoire|(ton|votre|son) origine|il etait une fois|d ou (tu |vous |il |elle |ca |c est )?(que tu )?(viens|venez|vient|sors|sortez|sort)|(tu|vous|il|elle|ca) (viens|venez|vient|sors|sortez|sort) d ou|(tu es|t es|es tu|il est|vous etes) ne|ta naissance)\b/,
+  ],
+  [
+    'ia',
+    /\b(es tu|tu es|t es|c est|vous etes|etes vous) (un |une |vraiment |bien )?(ia|robot|bot|chatbot|intelligence|gpt|claude|chatgpt)\b|\b(chatgpt|gpt|intelligence artificielle)\b/,
+  ],
+  ['vert', /\b(verte?s?|green)\b/],
+  [
+    'son_non',
+    /\b((coupe|couper|arrete|enleve|stoppe|eteins|baisse)s? (moi )?(le |la |ce |cette )?(son|musique|bruit|volume)|silence|mute|tais toi|chut)\b/,
+  ],
+  [
+    'son_oui',
+    /\b((mets?|remets?|active|allume|rallume)s? (moi )?(le |la |du |de la )?(son|musique|bruit|volume))\b/,
+  ],
+  ['fenetre', /\b(soleil|lune|fenetres?|verriere|dehors|(lumiere|blanc|truc) au fond|au bout)\b/],
+  ['eteins', /\b(eteins?|eteindre|eteint|coupe la (lumiere|lampe)|trop de lumiere)\b/],
+  ['allume', /\b(allumes?|allumer|rallume|lumiere|lampe|il fait (trop )?(noir|sombre))\b/],
+  [
+    'danse',
+    /\b(danses?|danser|bouge|remue|dance|fais (un truc|quelque chose|le fou|la fete)|amuse moi|surprends moi|etonne moi|epate moi)\b/,
+  ],
+  ['saute', /\b(sautes?|sauter|saut|jump|hop)\b/],
+  ['chante', /\b(chantes?|chanter|chanson|chantonne|fredonne|siffle|dis quelque chose|parle)\b/],
+  ['plonge', /\b(plonges?|plonger|cache toi|disparais|nage|nager|va te cacher)\b/],
+  ['remonter', /\b(accueil|quitter?|sortir|retour|au debut|revenir|recommence)\b/],
+  ['fermer', /^(ferme|fermer|ferme ca|ferme le|stop|annule|efface)$/],
+  ['tete', /\b(tete|crane|visage|fissure|fele|felure|casse|cassee|brisee?|petales?|couronne|yeux)\b/],
+  [
+    'lieu',
+    /\b(ou (on est|sommes nous|suis je|es tu|tu es|est on|vis tu|tu vis|tu habites|habites tu)|(on est|tu es|t es|tu vis|tu habites|c est) ou|cet endroit|tunnel|decor|ce lieu|grotte|univers)\b/,
+  ],
+  ['encre', /\b(encre|gouttes?)\b/],
+  ['blanc', /\bpourquoi\b.*\bblanc\b/],
+  [
+    'auteur',
+    /\b(qui (a|t a|vous a|as) (fait|cree|code|developpe|dessine|construit|invente|imagine)|(ton|votre) (createur|patron|maitre|chef|boss|papa|pere|auteur|inventeur)|l auteur|(le|la|du|ce|un) (developpeur|developpeuse|dev|createur)|a propos|qui est derriere|c est le site de qui|a qui est ce site)\b/,
+  ],
+  [
+    'combien',
+    /\bcombien (de |d |y a |il y a |as tu |tu as |t as |a )?.*\b(projets?|sites?|applis?|realisations?|clients?)\b/,
+  ],
+  [
+    'tarif',
+    /\b(tarifs?|prix|couts?|coutes?|couter|coutent|budget|devis|tjm|factures?|cher|chere|payer|paie)\b|\bcombien (ca|tu|vous|pour|il|prends|prend|demande)\b/,
+  ],
+  [
+    'cv',
+    /\b(parcours|cv|curriculum|experiences?|etudes?|formations?|diplomes?|carriere|depuis (quand|combien)|annees d)\b/,
+  ],
+  [
+    'aide',
+    /\b(aide|aider|help|que (sais|peux|peut|sait) tu|(tu|vous) (sais|peux|savez|pouvez) (faire )?quoi|qu est ce que (tu|vous) (sais|peux|savez|pouvez)|je (dis|demande|tape|fais|mets) quoi|quoi (faire|demander|dire|te demander)|comment (ca|tu|vous) (marche|marches|fonctionne|fonctionnes|fonctionnez)|ca (marche|sert) (comment|a quoi)|tu sers a quoi|a quoi (tu sers|sers tu|ca sert)|ca sert a|je te demande quoi|te (poser|demander) quoi)\b/,
+  ],
+  [
+    'code',
+    /\b(code source|le code|ton code|ce code|github du site|comment (c est|tu es|t es|est|ca a ete|as tu ete|tu as ete) (fait|fabrique|code|cree|construit|developpe)|(c est|tu es|t es) (fait|code|developpe|programme) (en|avec|comment|sur)|fait (avec|en|comment) ?(quoi|quel|quelle)?|quelle taille|combien (tu )?peses?|poids|moteur|animation)\b/,
+  ],
+  [
+    'methode',
+    /\b(methodes?|process|processus|etapes|comment (tu |vous |il |on |elle |ca )?(travaille|travailles|travaillez|bosse|bosses|procede|procedes|se passe|se deroule)|ca se passe comment|deroule|facon de travailler|maniere de travailler)\b/,
+  ],
+];
+const FLOUES = [
+  [
+    'contact',
+    /\b(mail|mails|email|e mail|contact|contacts|contacter|joindre|adresse|telephone|numero|linkedin|github|reseaux?|instagram|ecrire|message)\b/,
+  ],
+  [
+    'outils',
+    /\b(technos?|technologies?|stack|langages?|frameworks?|outils?|competences?|maitrises?|connais|connait|connaissez|sais (tu )?(coder|faire du|utiliser)|sait (il )?(coder|faire)|utilises?)\b/,
+  ],
+  [
+    'projets',
+    /\b(projets?|realisations?|travaux|boulot|creations?|portfolio|sites?|applis?|applications?|oeuvres?|exemples?|references?|qu as tu (fait|cree)|t as fait quoi|tu as fait quoi|montre)\b/,
+  ],
+  ['rdv', /\b(quand|horaires?|appel|appeler|rencontrer|demain|lundi|mardi|mercredi|jeudi|vendredi)\b/],
+  [
+    'mission',
+    /\b(recrut[a-z]*|embauch[a-z]*|freelance|mission|poste|cdi|cdd|stage|alternance|travailler (avec|ensemble)|collaborer|collaboration|dispo(nible)? pour)\b/,
+  ],
+  ['blague', /\b(blagues?|drole|fais moi rire|humour|rigole)\b/],
+  [
+    'qui',
+    /\b((tu|vous) (fais|faites) quoi|que (fais tu|faites vous)|qu est ce que (tu es|c est|vous etes)|qui (es|est|etes|tu|vous|suis)|(tu es|t es|tes|c est|vous etes|es) (qui|quoi)|quoi ca|ton nom|votre nom|t appelles?|vous appelez|ton prenom|(ton|son|l) histoire|d ou|tu viens|tu sors|es tu|bonhommes?|personnages?|creature|monstre|fantome|animal|bestiole|esprit|ame|toi)\b/,
+  ],
+  ['ca_va', /\b(ca va|cava|comment (tu )?vas|la forme|bien ou bien|quoi de neuf)\b/],
+  ['merci', /\b(merci|thanks|thank you|sympa|gentil)\b/],
+  [
+    'compliment',
+    /\b(bravo|beau|belle|mignon|mignonne|magnifique|genial|geniale|incroyable|j aime|j adore|joli|jolie|super|top|cool|stylee?|trop bien|excellent|wow|waouh|fort)\b/,
+  ],
+  ['bug', /\b(bugs?|bugue|bugge|bogue)\b/],
+  [
+    'insulte',
+    /\b(nul|nulle|moche|bete|idiot|con|connard|merde|debile|stupide|degage|laid|pourri|chiant|bouffon|ta gueule|tg)\b/,
+  ],
+  ['bye', /\b(au revoir|a bientot|bye|ciao|adieu|bonne (journee|soiree|nuit)|a plus|tchao)\b/],
+  ['anglais', /\b(english|anglais|anglaise|do you|what|who|hello how|speak)\b/],
+];
+const BESOIN =
+  /\b(j ai (un |des |une |plein |trop |du |enormement )?(d )?(projets?|problemes?|besoin|soucis?|idees?|mal|envie)|je (cherche|voudrais|souhaite|souhaiterais|aimerais|dois|galere|perds|passe|reve|recopie|vends|gere|lance|monte|n arrive|ne (trouve|sais|peux|vois|comprends)|n ai)|je veux (un|une|que|creer|faire|lancer|refaire|avoir|automatiser)|il (me|nous) faut|on (a besoin|cherche|veut|voudrait|aimerait|perd|galere|n arrive|passe|recopie)|nous (avons|cherchons|voulons|perdons|sommes|voudrions)|mon (site|appli|application|client|equipe|entreprise|projet|probleme|commerce|magasin|restaurant|association|chef|stock)|ma (boite|boutique|societe|startup|page|clientele|compta)|mes (clients|ventes|equipes|mails|commandes|employes|factures|stocks|chiffres|donnees)|notre|nos|personne ne|plus personne|impossible de|problemes?|bloquee?|besoins?|soucis?)\b/;
+const VOCAB = [
+    ...new Set(
+      (
+        REGLES.concat(FLOUES)
+          .map((r) => r[1].source)
+          .join(' ') +
+        ' ' +
+        Object.keys(COULEURS).join(' ') +
+        ' ' +
+        Object.keys(FORMES).join(' ') +
+        ' ' +
+        TECHNOS.join(' ')
+      )
+        .replace(/\\b|\\/g, ' ')
+        .replace(/([a-z]+)([a-z])\?/g, '$1 $1$2 ')
+        .match(/[a-z]{4,}/g),
+    ),
+  ],
+  CONNUS = new Set([
+    ...VOCAB,
+    ...'avec sans pour dans plus moins faire fait cette votre notre leur leurs elle nous vous mais tres bien tout tous toute toutes autre autres entre quel quelle quels quelles sont etre avoir peut peux veux veut dire dois doit rien chez comme alors donc aussi encore jamais toujours beaucoup petit petite grand grande gros grosse avant apres sous vers mettre mets prendre prends donne donner change changer deviens devient passe transforme temps jour jours fois chose choses gens gros bonne suis'.split(
+      ' ',
+    ),
+  ]);
+const corriger = (t) =>
+  t
+    .split(' ')
+    .map((m) => {
+      if (m.length < 4 || CONNUS.has(m) || /\d/.test(m)) return m;
+      const max = m.length > 7 ? 2 : 1;
+      let b = m,
+        e = max + 1;
+      for (const v of VOCAB) {
+        const d = ecart(m, v, max);
+        if (d < e) {
+          e = d;
+          b = v;
+        }
+      }
+      return b;
+    })
+    .join(' ');
+function regles(t, brut) {
+  const n = t.split(' ').length,
+    q =
+      /\?/.test(brut) ||
+      /^(qui|que|quoi|quel|quelle|quels|quelles|ou|quand|comment|combien|pourquoi|est ce|qu est|c est (quoi|qui)|tu|t|vous|es tu|peux|sais|montre|as tu|a quoi|d ou|il est)\b/.test(
+        t,
+      );
+  const c = calcul(t);
+  if (c) return { id: 'calcul', arg: c };
+  const u =
+    ' ' +
+    t
+      .replace(/[^a-z0-9+# ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() +
+    ' ';
+  for (const r of REPONSES)
+    if (r.mots.some((m) => u.includes(' ' + m + ' ')) && n < 9) return { id: 'perso', arg: r };
+  const recit = !q && n >= 5 && BESOIN.test(u);
+  // une couleur ou une forme demandée
+  const vc =
+    /\b(deviens?|devient|mets|passe|change|couleurs?|colore|transforme|fais|sois|prends|dessine|montre|en)\b/.test(
+      u,
+    );
+  if (/\b(verte?s?|green)\b/.test(u) && (vc || n < 4)) return { id: 'vert' };
+  if (vc || n < 3) {
+    for (const k in COULEURS)
+      if (new RegExp('\\b' + k + 'e?s?\\b').test(u) && !(k === 'noir' && /il fait/.test(u)))
+        return { id: 'couleur', arg: k };
+    if (/\b(couleurs?|colore)\b/.test(u)) return { id: 'couleur', arg: null };
+  }
+  if (!recit && (vc || n < 4))
+    for (const k in FORMES)
+      if (FORMES[k] && new RegExp('\\b' + k + 's?\\b').test(u)) return { id: 'forme', arg: k };
+  // le nom d'un projet
+  const p = PROJETS.findIndex((p) => {
+    const w = plat(p.t)
+      .split(' ')
+      .filter((m) => m.length > 3);
+    return (
+      w.length && w.every((m) => u.split(' ').some((x) => x === m || (x.length > 4 && ecart(x, m, 1) <= 1)))
+    );
+  });
+  if (p >= 0) return { id: 'projet', arg: p };
+  for (const [id, r] of REGLES)
+    if (r.test(u)) {
+      if (
+        recit &&
+        !(
+          ['rdv', 'heure', 'date'].includes(id) ||
+          (id === 'tarif' && /\b(tarifs?|devis|tjm|combien)\b/.test(u))
+        )
+      )
+        break;
+      return { id, arg: id === 'rdv' ? quand(t) : null };
+    }
+  const tk = u
+    .trim()
+    .split(' ')
+    .find((m) => TECHNOS.includes(m) || OUTILS.some((o) => plat(o) === m));
+  if (tk && !recit) return { id: 'techno', arg: tk };
+  if (BESOIN.test(u) && !(q && /\b(tes|ton|vos|votre|ta)\b/.test(u))) return { id: 'probleme' };
+  for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };
+  return null;
+}
+function comprendre(brut) {
+  let t = plat(brut)
+    .split(/([^a-z0-9]+)/)
+    .map((m) => ABR[m] ?? m)
+    .join('')
+    .replace(/\bc est est\b/g, 'c est')
+    .replace(/\bj ai ai\b/g, 'j ai')
+    .replace(/\bt (es|as|a|appelles?)\b/g, 't $1')
+    .replace(/\bt (disponible|qui|ou|quoi)\b/g, 't es $1')
+    .replace(/-/g, (m, i, s) => (/\d ?$/.test(s.slice(0, i)) ? '-' : ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/[a-z0-9]/.test(t))
+    return /[❤♥💕💖💘🥰😘]/u.test(brut)
+      ? { id: 'coeur' }
+      : /[😍👏🔥]/u.test(brut)
+        ? { id: 'compliment' }
+        : /[🌧☔🌦]/u.test(brut)
+          ? { id: 'pluie' }
+          : /👋/u.test(brut)
+            ? { id: 'salut' }
+            : /\?/.test(brut)
+              ? { id: 'aide' }
+              : { id: 'vide' };
+  if (/^(oui|ouais|ok|okay|yes|vas y|d accord|volontiers|go|carrement|bien sur)\W*$/.test(t))
+    return { id: 'oui' };
+  if (/^(non|nan|nope|no|laisse|pas maintenant)\W*$/.test(t)) return { id: 'non' };
+  const s = /^(bonjour|bonsoir|salut|hello|hey|hi|coucou|yo|wesh|allo)\b[ ,.!]*/.exec(t);
+  if (s) {
+    const r = t.slice(s[0].length).replace(/^(ahmet|toi|a toi|tout le monde)\b[ ,.!]*/, '');
+    if (!/[a-z0-9]{2}/.test(r) || (/^(ca va|cava)?\W*$/.test(r) && !r)) return { id: 'salut' };
+    t = r;
+  }
+  let r = regles(t, brut);
+  const n = t.split(' ').length;
+  if (!r && n < 9)
+    r = regles(
+      corriger(
+        t
+          .replace(/[?.,!]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      ),
+      brut,
+    );
+  if (r) return r;
+  return !/\?/.test(brut) && n >= 6 ? { id: 'probleme' } : { id: 'inconnu' };
+}

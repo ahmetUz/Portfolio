@@ -1,0 +1,1742 @@
+/* ================= MISE EN SCÈNE ================= */
+/* l'heure qu'il est chez le visiteur teinte la fenêtre de la chambre */
+const CIEL = [
+  [0, 0.3, 0.38, 0.86, 0.3],
+  [5.5, 0.38, 0.42, 0.86, 0.38],
+  [7, 1, 0.7, 0.6, 0.7],
+  [9, 1, 0.94, 0.88, 0.85],
+  [16.5, 1, 0.92, 0.8, 0.85],
+  [18.3, 1, 0.66, 0.44, 0.76],
+  [19.6, 0.66, 0.52, 0.72, 0.48],
+  [21, 0.36, 0.42, 0.84, 0.36],
+  [24, 0.3, 0.38, 0.86, 0.3],
+];
+const cielA = (h) => {
+    let i = 0;
+    while (i < CIEL.length - 2 && h >= CIEL[i + 1][0]) i++;
+    const a = CIEL[i],
+      b = CIEL[i + 1],
+      t = ss(a[0], b[0], h);
+    return [1, 2, 3].map((k) => mix(a[k], b[k], t) * mix(a[4], b[4], t));
+  },
+  heureLa = () => {
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60;
+  };
+const LUM = {
+    code: 0,
+    eauC: 0,
+    gra: 0.13,
+    pt: [0, 0, 0, 0],
+    sol: [1, 0.985, 0.955],
+    bru: [0.05, 0.053, 0.06],
+    soi: 1,
+    ecl: 0,
+    meca: 0,
+    lamp: 0,
+    remp: 0.75,
+    nacre: 0,
+    large: 0,
+  },
+  LT = { ecl: 0, meca: 0, lamp: 0, remp: 0.75, nacre: 0, large: 0 },
+  LV = {};
+const C = { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: 0.4 },
+  CT = { ...C },
+  CV = {};
+let CK = 2.2;
+const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5 },
+  CORDE = () => {
+    const c = Math.cos(LA.a),
+      s = Math.sin(LA.a),
+      x = -0.3,
+      y = -LA.l - 1.88;
+    return [LA.at[0] + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
+  };
+const L = { id: '', genre: '', R: null, dim: [500, 380], occ: false, r: null };
+const X0 = () => 0,
+  vous = (y) => [0, y, 9];
+/* la chambre : m grossit quand on s'approche de l'écran */
+const SCR = [0.1545, 0, 0.1576, 0.0909],
+  RM = { m: 1, m0: 1, c0: [0, 0], fl: 0, rip: [0, 9, 0], lamp: 1, al: 1, voile: 0, ciel: null };
+let vue = 'parle',
+  scene = 'haut',
+  T = 0,
+  vite = 1,
+  ptr = [0, 0],
+  vuP = 99,
+  repos = 0,
+  seuls = 0,
+  cibleR = null,
+  fois = 0;
+/* le temps de la scène : tout passe par ici */
+let TL = [];
+const anim = (d, f, e, r = 0) => {
+    const a = { t: -r, d, f, e };
+    TL.push(a);
+    return a;
+  },
+  apres = (s, e) => anim(0, null, e, s);
+function avance(dt) {
+  for (const a of [...TL]) {
+    if (!TL.includes(a)) continue;
+    a.t += dt;
+    if (a.t < 0) continue;
+    a.f?.(a.d ? clamp(a.t / a.d) : 1);
+    if (a.t >= a.d) {
+      const i = TL.indexOf(a);
+      if (i >= 0) TL.splice(i, 1);
+      a.e?.();
+    }
+  }
+}
+const suivre = (o, c, v, k, w, dt) => {
+    const x = o[k] - c[k],
+      b = v[k] || 0,
+      n = (b + w * x) * dt,
+      e = Math.exp(-w * dt);
+    v[k] = (b - w * n) * e;
+    o[k] = c[k] + (x + n) * e;
+  },
+  ezc = (u) => 1 - Math.pow(1 - u, 3),
+  ezi = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2),
+  ezb = (u) => {
+    const c = 1.4;
+    return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+  };
+const pj = (p, k = C) => {
+    const d = k.z - p[2];
+    return [((p[0] - k.x) * k.F) / d - k.shx, ((p[1] - k.y) * k.F) / d - k.sh, d];
+  },
+  mond = (x, y, z, k = C) => {
+    const d = (k.z - z) / k.F;
+    return [(x + k.shx) * d + k.x, (y + k.sh) * d + k.y, z];
+  },
+  pxp = (x, y) => [((x / W_) * 2 - 1) * asp, 1 - (2 * y) / H_];
+const portrait = () => asp < 0.95;
+function etat(s) {
+  scene = s;
+  document.body.dataset.s = s;
+}
+
+/* ---- où regarder ---- */
+function cadreAtelier() {
+  LT.large = 0;
+  const p = portrait();
+  Object.assign(CT, {
+    x: p ? 0.42 : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
+    y: 1.3,
+    z: p ? 10.6 : 10,
+    F: 2.4,
+    shx: 0,
+    sh: vue === 'parle' ? 0.3 : p ? 0.38 : 0.4,
+  });
+  if (!p && asp < 1.3) CT.z = 10.6;
+  if (p && vue === 'parle') {
+    const Y = 74 + W_ * 0.24;
+    CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, 0.62);
+  }
+}
+function cadreEau() {
+  Object.assign(CT, { x: 0, y: 1.05, z: 9.4, F: 2.4, shx: 0, sh: portrait() ? 0.02 : 0.1 });
+}
+/* le composant est dessiné en pixels, puis lui se met exactement derrière */
+function cadreComp() {
+  const p = portrait(),
+    F = 2.4,
+    zp = -3,
+    d = 13 - 0.28,
+    ppu = ((F / 13) * H_) / 2,
+    k = { x: 0, y: p ? 4.9 : 1.3, z: 10, F, shx: 0, sh: 0 };
+  let [w, h] = L.dim,
+    gx,
+    bas;
+  if (p) {
+    gx = (W_ - w) / 2;
+    bas = basDe();
+  } else {
+    gx = W_ - Math.max(24, W_ * 0.052) - w;
+    bas = basDe();
+  }
+  k.sh = -(1 - (2 * (bas + (p ? 10 : H_ * 0.028))) / H_) - (k.y * F) / 13;
+  const top = bas - h,
+    R = { gx, top, w, h };
+  if (!p) {
+    const sx = pxp(gx * 0.5, 0)[0];
+    k.shx = -sx * 0.94;
+  }
+  Object.assign(CT, k);
+  L.r = R;
+  const c = mond(...pxp(gx + w / 2, top + h / 2), zp + 0.28, k);
+  E.bcT = [c[0], c[1], zp];
+  E.bhT = [((w / H_) * d) / F, ((h / H_) * d) / F, 0.28];
+  LT.large = p ? 0 : clamp(E.bcT[0] + E.bhT[0] - 5.4, 0, 5) * 1.25; // les anneaux de devant s'écartent pour lui faire de la place
+
+  if (p) {
+    const f = mond(...pxp(gx + w * 0.755, top), zp, k),
+      H = Math.min(top * 0.6, 170);
+    E.fcT = [f[0], f[1] - 0.16, zp - 0.06];
+    E.fsT = H / (2.05 * ppu);
+    E.hpos = [-0.46, 0];
+  } else {
+    const f = mond(pxp(gx * 0.5, 0)[0], 0, zp, k),
+      H = Math.min(H_ * 0.52, gx * 0.86);
+    E.fcT = [f[0], 0, zp];
+    E.fsT = H / (2.12 * ppu);
+    E.hpos = [-0.6, 0];
+  }
+  E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, 1.26);
+}
+/* le mot tient debout sur le plancher, la tête posée sur ses lettres */
+function cadreMot(t, parole = 0) {
+  const p = portrait(),
+    m = graver(t),
+    F = 2.4,
+    zp = -3,
+    d = 13,
+    ppu = ((F / d) * H_) / 2,
+    k = { x: 0, y: 1.3, z: 10, F, shx: 0, sh: 0 },
+    eau = p ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - 112),
+    lw = m.w - 2 * m.B,
+    u = Math.min(
+      (p ? W_ - 44 : Math.min(W_ * (H_ < 480 ? 0.54 : 0.66), 1100)) / ppu / lw,
+      (p ? H_ * (m.n > 1 ? 0.25 : 0.2) : H_ * 0.325) / ppu / m.A,
+    );
+  k.sh = -(1 - (2 * eau) / H_) - (k.y * F) / d;
+  Object.assign(CT, k);
+  LT.large = 0;
+  const ds = DESSINS[t],
+    hx = (m.w * u) / 2,
+    hy = (m.h * u) / 2,
+    x = mond(p ? 0 : pxp(W_ * (H_ < 480 ? 0.67 : 0.53), 0)[0], 0, zp, k)[0],
+    R = ds ? clamp(34 * u, 0.2, 0.95) : clamp(13 * u, 0.09, 0.46),
+    vise = ds ? m.w / 2 : m.w * (lw / m.A > 5 ? 0.8 : p ? 0.6 : 0.66),
+    col = (c) => m.top[clamp(Math.round(c), 0, m.w - 1)] || 0,
+    haut = (c, r) => {
+      let h = 0;
+      for (let i = -r; i <= r; i += 2) h = Math.max(h, col(c + i));
+      return h;
+    };
+  // une boule qui roule sur le mot : on garde l'endroit où elle tient, sans couvrir un point ni un accent
+  let K = Math.min(1.26, 0.6 + ((0.31 * m.A) / m.n) * u) / u,
+    b = -1e9,
+    bx = vise,
+    ht = 0;
+  const appui = (c) => {
+    let h = 0;
+    for (let i = -0.96; i < 0.97; i += 0.08) {
+      const y = col(c + i * K);
+      if (y) h = Math.max(h, y - K * (1 - Math.sqrt(1 - i * i)));
+    }
+    return h;
+  };
+  for (let c = ds ? vise : m.B + 4; c < (ds ? vise + 1 : m.w - m.B - 4); c += 3) {
+    const h = appui(c),
+      v = Math.max(0, h - haut(c, K * 0.3));
+    let n = 0;
+    for (let i = -0.6; i < 0.61; i += 0.08) n += col(c + i * K) > h - 0.2 * K ? 1 / 16 : 0;
+    const s = (-Math.abs(c - vise) / m.w) * 2.4 - (1 - Math.min(1, n)) * 1.3 - (v / K) * 3 + (h / m.A) * 0.35;
+    if (s > b) {
+      b = s;
+      bx = c;
+      ht = h;
+    }
+  }
+  const e_ = clamp(((m.A / m.n) * u) / 2.1, 0.28, 1),
+    sol = 0.34 * mix(0.42, 1, e_);
+  E.tt = {
+    c: [x, sol + hy - (m.B + m.b) * u, zp],
+    h: [hx, hy],
+    u,
+    R,
+    top: sol + ht * u,
+    px: (bx - m.w / 2) * u,
+  };
+  E.hkT = Math.min(
+    clamp((eau - E.tt.top * ppu - (p ? Math.max(110, parole + 14) : 18)) / (2.72 * ppu), 0.5, 1.26),
+    0.6 + ((0.31 * m.A) / m.n) * u,
+  );
+  E.tt.e = e_;
+  E.tt.pose = ds ? 0.96 : mix(1.04, 0.86, ss(1.1, 2.3, m.A * u));
+  K = E.hkT / u;
+  E.tt.br = [-1, 1].map((s) => {
+    const a = haut(bx + s * 0.84 * K, 4),
+      c = haut(bx + s * 1.1 * K, 4);
+    return {
+      a: (a - ht) * u,
+      b: (c - ht) * u,
+      ok: Math.min(a - ht, c - ht) > -0.42 * K && Math.max(a - ht, c - ht) < 0.62 * K,
+    };
+  });
+}
+function placer(d = 0) {
+  const a = { bc: [...E.bc], bh: [...E.bh], fc: [...E.fc] },
+    f = (u) => {
+      const e = ezi(u);
+      for (let i = 0; i < 3; i++) {
+        E.bc[i] = mix(a.bc[i], E.bcT[i], e);
+        E.bh[i] = mix(a.bh[i], E.bhT[i], e);
+        E.fc[i] = mix(a.fc[i], E.fcT[i], e);
+      }
+    };
+  E.fsc = E.fsT;
+  E.hkc = E.hkT;
+  d ? anim(d, f) : f(1);
+}
+
+/* ---- les gouttes d'encre ---- */
+const NOIR = { enc: [0.004, 0.004, 0.006], enb: [0.03, 0.016, 0.05] },
+  GRIS = { enc: [0.03, 0.032, 0.04], enb: [0.35, 0.36, 0.38] },
+  OCRE = { enc: [0.62, 0.33, 0.04], enb: [0.05, 0.03, 0.02] },
+  NUIT = { enc: [0.1, 0.008, 0.3], enb: [0.95, 0.2, 0.1] };
+const GT = [
+  ...PROJETS.map((p, i) => ({ id: 'p' + i, nom: p.t, ...p })),
+  { id: 'noir', nom: 'Votre problème', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
+  { id: 'parcours', nom: 'Parcours', ...GRIS, fo: 5, css: '#2a2c31', n: 1 },
+  { id: 'methode', nom: 'Méthode', ...OCRE, fo: 6, css: '#7d4e00', n: 6 },
+  { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
+  { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
+];
+GT.forEach((g, i) =>
+  Object.assign(g, {
+    P: [0, 9, -1],
+    V: [0, 0, 0],
+    r: 0,
+    rc: 0,
+    h: [0, 9, -1],
+    m: 'absent',
+    ph: i * 1.7,
+    sur: 0,
+    e: [0, 0],
+  }),
+);
+const gde = (i) => GT.find((g) => g.id === i),
+  visibles = GT.slice(0, 5);
+function maisons() {
+  const p = portrait(),
+    Q = p
+      ? [
+          [-0.295, 0.71],
+          [-0.115, 0.81],
+          [0.115, 0.81],
+          [0.33, 0.71],
+          [-0.17, -0.17],
+        ]
+      : [
+          [-1.22, 0.33],
+          [-0.83, 0.02],
+          [-1.24, -0.2],
+          [-0.76, -0.31],
+          [-0.115, -0.17],
+        ],
+    k = p ? 1 : clamp(asp / 1.62, 0.62, 1.12);
+  visibles.forEach((g, i) => {
+    let [x, y] = Q[i];
+    if (!p) x *= i === 4 ? 1 : k;
+    g.h = mond(x, y, -1, CT);
+    g.rh = (i === 4 ? 0.5 : 0.35) * (p ? 0.8 : 1);
+  });
+  for (const g of GT.slice(5)) {
+    g.h = [LA.at[0] + 1.2, 9, -1];
+    g.rh = 0.35;
+  }
+}
+function vol(g, d, e) {
+  const a = [...g.P],
+    h = () => versMonde([0.02, 1.55, 0.12]),
+    b = () => versMonde([0, 0.62, 0.05]);
+  g.m = 'vol';
+  g.rc = g.rh;
+  anim(
+    d * 0.66,
+    (u) => {
+      const q = h(),
+        v = ezi(u);
+      for (let i = 0; i < 3; i++) {
+        const n = mix(a[i], q[i], v) + (i === 1 ? Math.sin(u * PI) * 0.55 : 0);
+        g.V[i] = (n - g.P[i]) * 30;
+        g.P[i] = n;
+      }
+    },
+    () => {
+      const s = [...g.P];
+      anim(
+        d * 0.34,
+        (u) => {
+          const q = b(),
+            v = u * u;
+          for (let i = 0; i < 3; i++) {
+            const n = mix(s[i], q[i], v);
+            g.V[i] = (n - g.P[i]) * 30;
+            g.P[i] = n;
+          }
+        },
+        () => {
+          g.m = 'dedans';
+          g.r = 0;
+          g.rc = 0;
+          e();
+        },
+      );
+    },
+  );
+}
+function rendre(g) {
+  g.P = versMonde([0, 0.8, 0.1]);
+  g.V = [-1.5, 5.5, 1];
+  g.r = 0.02;
+  g.rc = g.rh;
+  g.m = visibles.includes(g) ? 'libre' : 'part';
+}
+
+/* ---- lui, quand on lui confie quelque chose ---- */
+function boire(g) {
+  if (E.quan > 0.5 && E.f === 'corps') teindre(g, 0.5);
+  else {
+    E.enc = [...g.enc];
+    E.enb = [...g.enb];
+    E.sepa = g.noir ? 0.35 : 0.5;
+    E.plis = g.noir ? 0.95 : 0.38;
+  }
+  E.qv = 0.95;
+  E.qc = 1;
+  E.haut = HD[1].v + 1;
+  E.agit = Math.max(E.agit, 0.8);
+  E.saut.w -= 4.2;
+  E.wc = 1.16;
+  gouttes(3, versMonde([0, 0.9, 0]), 0.7);
+  sGoutte(420, 0.2);
+  [0, 2, 4].forEach((k, i) => sNote(g.n + k, 0.055, 0.12 + i * 0.13));
+  apres(0.9, () => (E.wc = 1));
+  if (g.noir) assombrir();
+}
+function assombrir() {
+  LT.nacre = 1;
+  LT.ecl = 1;
+  LT.lamp = 0;
+  LT.remp = 0.72;
+  sClic();
+  E.irT = [0.26, 0.25, 0.34];
+}
+function fondre() {
+  E.f = 'flaque';
+  E.agit = 1;
+  LT.meca += 1;
+  sPlouf(0.26);
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.3;
+    onde(E.x + 2 + Math.cos(a) * 1.8, E.z + Math.sin(a) * 1.2, 0.7, 9);
+  }
+  const s = E.quan > 0.5 ? -1 : 1;
+  teinte(E.x + 1.6, E.z + 0.6, 1.7, 5 * s);
+  teinte(E.x - 1, E.z + 0.9, 1.1, 4 * s);
+  teinte(E.x + 3.4, E.z + 0.4, 1.2, 3);
+}
+function teindre(g, d) {
+  const a = [...E.enc],
+    b = [...E.enb],
+    s = E.sepa,
+    p = E.plis,
+    q = g.plis ?? (g.noir ? 0.95 : 0.38);
+  anim(d, (u) => {
+    for (let i = 0; i < 3; i++) {
+      E.enc[i] = mix(a[i], g.enc[i], u);
+      E.enb[i] = mix(b[i], g.enb[i], u);
+    }
+    E.sepa = mix(s, g.noir ? 0.35 : 0.5, u);
+    E.plis = mix(p, q, u);
+  });
+}
+function jour() {
+  LT.ecl = 0;
+  LT.lamp = 1;
+  LT.remp = 1.25;
+  LT.nacre = 0;
+  E.irT = null;
+  sClic();
+}
+/* un seul chemin pour tout ce qu'il devient.
+   R = {id, genre:'fiche' (un panneau) | 'mot' (des lettres géantes) | 'geste', g : la goutte qu'il boit, v, d, fo, act...} */
+function devenir(R) {
+  if (scene !== 'atelier' || L.occ || (L.id && L.id === R.id && R.genre === 'fiche' && !R.corps))
+    return false;
+  repos = 0;
+  finConte();
+  const av = L.id ? L.genre : '',
+    g = R.g,
+    v = calme ? 0.2 : fois++ ? 0.8 : 1;
+  L.occ = true;
+  indice('');
+  taire();
+  if (av) {
+    cacher();
+    E.fgc = 0;
+    E.tgc = 0;
+    if (!g.noir && LUM.ecl > 0.1) jour();
+    const o = L.R?.g;
+    if (o && o !== g) {
+      o.m = 'absent';
+      o.r = 0;
+    }
+  }
+  L.id = R.id;
+  L.genre = R.genre;
+  L.R = R;
+  marque();
+  if (R.genre !== 'geste') barre(R.genre === 'fiche' && H_ < 480 && !portrait() ? 'partie' : 'bas');
+  if (g.m !== 'libre' && g.m !== 'tenue') {
+    if (g.m !== 'lancee') {
+      g.P = av ? [HD[0].v - 1.2, Math.min(HD[1].v + 4, 8.4), -1] : [LA.at[0] + 1.3, 8.2, -1];
+      g.r = 0.05;
+    }
+  }
+  E.oc = 1.5;
+  cibleR = () => g.P;
+  sNote(g.n, 0.06);
+  vol(g, (av ? 0.72 : 0.95) * v, () => arriver(R, av, v));
+  return true;
+}
+function arriver(R, av, v) {
+  const g = R.g;
+  cibleR = null;
+  E.oc = 0.6;
+  if (R.genre === 'geste') {
+    boire(g);
+    if (g.plis != null) E.plis = g.plis;
+    apres(0.42, () => {
+      R.fait?.();
+      if (R.d) dire(R.d, R.act);
+    });
+    apres(0.95, () => {
+      if (L.R === R) {
+        L.id = '';
+        L.genre = '';
+        L.R = null;
+        L.occ = false;
+        marque();
+      }
+    });
+    g.m = 'absent';
+    if (!R.garde)
+      apres(R.duree || 4.6, () => {
+        if (!L.id && !L.occ && E.qc && dernier === R) {
+          E.qv = 0.7;
+          E.qc = 0;
+          E.haut = 6;
+        }
+      });
+    dernier = R;
+    return;
+  }
+  if (!av) {
+    boire(g);
+    apres(0.62 * v, () => {
+      fondre();
+      cadrer(R);
+      compo(true);
+    });
+    apres(1.16 * v, () => {
+      lever(R, 0);
+      E.agit = 0.8;
+      gouttes(4, [R.genre === 'mot' ? E.tt.c[0] : E.bc[0], 1, -3], 1);
+      sPlouf(0.14);
+    });
+    apres(1.16 * v + 0.86, () => {
+      montrer(R);
+      L.occ = false;
+    });
+  } else {
+    E.agit = 1;
+    E.saut.w -= 2.5;
+    sGoutte(420, 0.18);
+    [0, 2].forEach((k, i) => sNote(g.n + k, 0.05, 0.1 + i * 0.12));
+    if (g.noir) assombrir();
+    else LT.nacre = 0;
+    teindre(g, 0.5);
+    teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
+    cadrer(R);
+    if (av !== R.genre) {
+      fondre();
+      if (R.genre === 'mot') E.gpc = 0;
+    }
+    apres(av !== R.genre ? 0.42 : 0.22, () => {
+      lever(R, av === R.genre ? 0.45 : 0);
+      E.agit = 0.7;
+    });
+    apres(av !== R.genre ? 1.32 : 1.02, () => {
+      montrer(R);
+      L.occ = false;
+    });
+  }
+}
+let dernier = null;
+function cadrer(R) {
+  if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
+  else {
+    L.dim = mesure(R);
+    cadreComp();
+  }
+}
+function lever(R, d) {
+  if (R.genre === 'mot') {
+    const a = E.plis;
+    anim(0.5, (u) => (E.plis = mix(a, 0.86, u)));
+    E.f = 'mot';
+    E.gpc = 0;
+    E.fgc = 0;
+    E.hkc = E.hkT;
+    apres(0.08, () => {
+      E.tgc = 1;
+      sNote(R.g.n + 2, 0.05);
+    });
+  } else {
+    const a = E.plis,
+      b = R.g.noir ? 0.95 : 0.38;
+    anim(0.5, (u) => (E.plis = mix(a, b, u)));
+    placer(d);
+    E.f = 'panneau';
+    E.tgc = 0;
+    apres(d ? 0 : 0.16, () => {
+      E.gpc = 1;
+    });
+    apres(d ? 0.12 : 0.44, () => {
+      E.fo = R.fo ?? R.g.fo;
+      E.fgc = 1;
+      sNote(R.g.n + 2, 0.05);
+      if (E.fo === 7) regler(10, 10);
+    });
+  }
+}
+const ouvrir = (id) => devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+function fermer(suite) {
+  if (!L.id || L.occ) return;
+  L.occ = true;
+  repos = 0;
+  const R = L.R,
+    g = R.g;
+  cacher();
+  taire();
+  E.fgc = 0;
+  E.tgc = 0;
+  apres(0.12, () => {
+    E.gpc = 0;
+    E.agit = 1;
+  });
+  apres(0.34, () => {
+    fondre();
+    cadreAtelier();
+    E.hkc = 1.26;
+    if (LUM.ecl > 0.1) jour();
+  });
+  apres(0.95, () => {
+    E.f = 'corps';
+    E.agit = 0.6;
+    gouttes(3, [1, 1, E.z], 1);
+    barre(vue === 'projets' ? 'bas' : 'centre');
+  });
+  apres(1.4, () => {
+    E.qv = 1.15;
+    E.qc = 0;
+    E.oc = 1.5;
+    E.haut = 6;
+  });
+  apres(1.95, () => {
+    E.oc = 0.6;
+    rendre(g);
+    sGoutte(640, 0.14);
+    sVoix([2, 0], 0.05);
+    L.id = '';
+    L.genre = '';
+    L.R = null;
+    L.occ = false;
+    marque();
+    compo(false);
+    apres(1.1, retour_);
+    if (typeof suite === 'function') suite();
+    else if (g.q && vue === 'projets' && !E.invite) {
+      E.invite = 1;
+      apres(1.2, () => {
+        if (!L.id && scene === 'atelier')
+          dire('À votre tour\u00a0: la goutte noire, c’est votre problème.', [], true);
+      });
+    } else devise();
+  });
+}
+/* la demande est prête : les lettres remontent vers Ahmet, là-haut */
+function envoyer() {
+  if (L.occ) return;
+  const p = L.genre === 'fiche' ? [E.bc[0], E.bc[1], E.bc[2] + 0.8] : [HD[0].v, HD[1].v + 1, HD[2].v + 0.6],
+    go = () => {
+      sVoix([0, 1, 3], 0.07);
+      cibleR = () => [p[0], 8, 2];
+      ECR.msg = true;
+      for (let i = 0; i < 46; i++)
+        apres(i * 0.03, () => {
+          lettre(
+            p[0] + rr(-1.6, 1.6),
+            p[1] + rr(-1, 1),
+            p[2] + rr(-0.3, 0.6),
+            rr(0.26, 0.46),
+            rr(3.5, 8.5),
+            1,
+            -1,
+          );
+          if (i % 6 === 0) sNote((i / 6) | 0, 0.05);
+        });
+      apres(2.2, () => {
+        cibleR = null;
+      });
+      apres(0.9, () => dire('Envoyez le mail qui vient de s’ouvrir. Il remonte jusqu’à Ahmet.'));
+    };
+  if (L.id) fermer(go);
+  else go();
+}
+/* les gouttes ne descendent que si l'on demande les projets */
+function rangerGouttes() {
+  const v = vue === 'projets' && !L.id;
+  for (const g of visibles) {
+    if (v) {
+      if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7)) {
+        Object.assign(g, {
+          m: 'libre',
+          P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
+          V: [0, -2, 0],
+          r: 0.05,
+          rc: g.rh,
+        });
+      }
+      g.cache = false;
+    } else if (g.m === 'libre') g.cache = true;
+  }
+}
+function compo(v) {
+  document.body.classList.toggle('compo', v);
+  rangerGouttes();
+}
+function voirProjets() {
+  if (scene !== 'atelier' || L.occ) return;
+  finConte();
+  if (L.id) return fermer(voirProjets);
+  repos = 0;
+  vue = 'projets';
+  cadreAtelier();
+  barre('bas');
+  maisons();
+  rangerGouttes();
+  visibles.forEach((g, i) => sNote(i, 0.045, i * 0.12));
+  marque();
+  sVoix([0, 2], 0.05);
+  dire(PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en un.', [], true);
+}
+
+/* ---- son bureau, d'abord ---- */
+let monde = false,
+  attend = null,
+  court = false,
+  apresPlongee = null;
+/* sur un téléphone, l'écran prend presque toute la largeur et se glisse entre le texte et le bouton : son code reste entier et lisible */
+const cadreChambre = () => {
+    const p = portrait();
+    RM.vb = -9;
+    if (!p) {
+      RM.c0 = [asp < 1.3 ? 0.05 : 0, 0];
+      RM.m0 = 1;
+      return;
+    }
+    const t = $('titre').offsetTop,
+      h = $('phrase'),
+      y0 = t + h.offsetTop + h.offsetHeight,
+      y1 = t + $('entrer').offsetTop,
+      w = Math.min(W_ * 0.88, (y1 - y0 - 34) * 1.72, 620),
+      k = w / (2 * SCR[2] * 1.2 * H_),
+      l = (w * SCR[3]) / SCR[2],
+      Y = clamp(H_ * 0.47, y0 + 18 + l / 2, Math.max(y0 + 18 + l / 2, y1 - 26 - l / 2)),
+      v = 1 / (2.4 * k);
+    RM.m0 = k;
+    RM.c0 = [SCR[0], clamp(SCR[1] - (1 - (2 * Y) / H_) * v, -0.403 + v, Math.max(0.473 - v, -0.403 + v))];
+    RM.vb = 1 - (2 * y0) / H_;
+  },
+  centreVue = () => {
+    const k = Math.pow(RM.m / RM.m0, 1.3);
+    return [SCR[0] + (RM.c0[0] - SCR[0]) / k, SCR[1] + (RM.c0[1] - SCR[1]) / k];
+  },
+  dansVue = (x, y) => {
+    const c = centreVue();
+    return [(x - c[0]) * 2.4 * RM.m, (y - c[1]) * 2.4 * RM.m];
+  };
+function bureau() {
+  etat('haut');
+  cadreChambre();
+  RM.m = RM.m0 * 1.1;
+  RM.voile = 0.62;
+  anim(calme ? 0.01 : 2.6, (u) => {
+    if (scene === 'haut' && !RM.part) RM.m = RM.m0 * mix(1.1, 1, ezc(u));
+  });
+}
+/* on entre : l'écran ondule comme de l'eau, puis on passe au travers */
+function plongerDans(suite) {
+  if (scene !== 'haut' || RM.part) return;
+  reveiller();
+  if (suite) apresPlongee = suite;
+  if (!monde) {
+    attend = true;
+    body.classList.add('attente');
+    return;
+  }
+  attend = null;
+  body.classList.remove('attente');
+  RM.part = true;
+  ECR.yc = 0;
+  sPlouf(0.25);
+  [0, 2, 4].forEach((n, i) => sNote(n, 0.06, i * 0.09));
+  RM.rip = [1, 0, 0];
+  anim(2.6, (u) => (RM.rip = [1 - ss(0.35, 1, u), u * 2.6, 0]));
+  if (calme) {
+    RM.part = false;
+    return direct();
+  }
+  apres(0.3, () => plonger(dejaVu));
+}
+let dejaVu = false;
+/* on traverse l'écran */
+function plonger(c) {
+  court = c;
+  etat('chambre');
+  const v0 = RM.voile,
+    m0 = RM.m;
+  body.classList.add('dedans');
+  bruit(180, 1500, 0.16, 1.7, 0.7, 'bandpass');
+  jouer((c, t) => {
+    const o = c.createOscillator(),
+      g = env(c, t, 0.22, 1.1, 1.1);
+    o.frequency.setValueAtTime(46, t);
+    o.frequency.exponentialRampToValueAtTime(150, t + 1.5);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 2.3);
+  });
+  let av = m0;
+  anim(
+    1.65,
+    (u) => {
+      const e = Math.pow(u, 2.1);
+      RM.m = m0 * Math.exp(Math.log(5.2 / m0) * e);
+      RM.voile = v0 * (1 - ss(0, 0.4, u));
+      RM.fl = clamp((1 - av / RM.m) * 3.2, 0, 0.3);
+      av = RM.m;
+    },
+    () => {
+      RM.fl = 0;
+      voler();
+    },
+  );
+}
+/* le code : on vole entre les accolades ; elles deviennent des arches, les lettres tombent et deviennent l'eau */
+const VOL = (() => {
+  const N = 240,
+    D = 5.3,
+    S = [0];
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * D,
+      v = t < 0.62 ? 1.1 + 7 * t * t : Math.max(0.02, (3.8 + 32 * ss(0.62, 1.6, t)) * (1 - ss(1.7, D, t)));
+    S.push(S[i] + (v * D) / N);
+  }
+  return { N, D, S, L: S[N] };
+})();
+function voler() {
+  etat('plongee');
+  nba = 0;
+  const Z = 10 + VOL.L,
+    D0 = 2.2;
+  Object.assign(LUM, { code: 1, eauC: 1, gra: 0, lamp: 0, soi: 0.45, ecl: 0 });
+  LT.ecl = 0;
+  LT.lamp = 0;
+  LT.remp = 0.75;
+  LT.nacre = 0;
+  Object.assign(E, {
+    f: 'nage',
+    x: -0.5,
+    z: -19,
+    oy: -9,
+    hk: 1.26,
+    hkc: 1.26,
+    cc: 0,
+    cour: 0,
+    oc: 0.12,
+    ouv: 0.12,
+    quan: 0,
+    qc: 0,
+    wc: 1,
+    penche: 0,
+  });
+  neuf = true;
+  const ky = 2.4 / (D0 * 2 * 2.4 * 5.2 * SCR[3]),
+    a = { x: 0, y: 3.25, F: 2.4, shx: 0 };
+  Object.assign(CT, { ...a, z: Z, sh: 0 });
+  Object.assign(C, CT);
+  for (const q in CV) CV[q] = 0;
+  const V_ = court ? 1.5 : 1;
+  LUM.pt = [Z - D0, ky, 1, 1];
+  anim(
+    VOL.D / V_,
+    (u) => {
+      const i = u * VOL.N,
+        j = Math.min(VOL.N - 1, i | 0),
+        d = mix(VOL.S[j], VOL.S[j + 1], i - j),
+        t = u * VOL.D,
+        z = Z - d,
+        fin = ss(0.7, 1, u);
+      Object.assign(CT, {
+        x: 0,
+        y: mix(3.25, 1.05, ss(0.42, 0.95, u)),
+        z: mix(z, z - 0.6, fin),
+        F: 2.4,
+        shx: 0.1 * Math.sin(t * 0.9) * ss(0.8, 1.8, t) * (1 - fin),
+        sh: mix(0, portrait() ? 0.02 : 0.1, ss(0.1, 0.5, u)),
+      });
+      Object.assign(C, CT);
+      for (const q in CV) CV[q] = 0;
+      LUM.pt = [Z - D0, ky, d < D0 + 0.2 ? 1 : 0, 1 - ss(0, 0.45, t)];
+      LUM.code = 1 - ss(0.4, 0.8, u);
+      LUM.eauC = 1 - ss(0.5, 0.92, u);
+      LUM.gra = 0.13 * ss(0.55, 0.95, u);
+      LUM.soi = mix(0.45, 1, ss(0.35, 0.95, u));
+      if (t > 1.3 && u < 0.86) {
+        const n = t > 2.2 ? 2 : 1;
+        for (let i = 0; i < n; i++)
+          if (Math.random() < 0.75) {
+            const zz = C.z - rr(6.5, 27);
+            if (zz > -27)
+              lettre(
+                rr(-1, 1) * Math.min(6.2, (C.z - zz) * 0.62),
+                rr(5.4, 8.2),
+                zz,
+                rr(0.28, 0.62),
+                -rr(1, 5),
+                1,
+              );
+          }
+      }
+    },
+    () => {
+      LUM.code = LUM.eauC = 0;
+      LUM.gra = 0.13;
+      LUM.soi = 1;
+      LUM.pt = [0, 0, 0, 0];
+      CK = 2.2;
+      cadreEau();
+      etat('eau');
+      NAISSANCE = Date.now();
+      RM.part = false;
+      if (court) grandir();
+      else rencontre();
+    },
+  );
+  for (let i = 0; i < 9; i++)
+    apres((0.5 + i * 0.42) / V_, () => sNote([0, 2, 4, 5, 4, 2, 0, 3, 1][i], 0.05, 0, 1.4));
+  apres(1.0 / V_, () => bruit(700, 240, 0.13, 2.6, 0.6, 'lowpass'));
+  apres((VOL.D * 0.62) / V_, () => bruit(300, 900, 0.1, 2.2, 0.5, 'lowpass'));
+  if (!court)
+    apres(1.2, () => {
+      if (scene === 'plongee') dire(ESPRIT.recit[0]);
+    });
+}
+/* quelqu'un vit là-dessous */
+function rencontre() {
+  dejaVu = true;
+  E.oy = -2.6;
+  neuf = true;
+  cibleR = () => [0, 1.2, 8];
+  apres(0.15, () => {
+    anim(0.9, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
+    onde(-0.5, -16.5, 0.8, 10);
+    sGoutte(300, 0.1);
+    E.oc = 0.12;
+    E.cc = 0;
+  });
+  apres(1.1, () => {
+    E.nb = 0;
+    sVoix([0, 2], 0.05);
+  });
+  anim(
+    1.9,
+    (u) => {
+      const e = ezi(u);
+      E.z = mix(-19, -4.6, e);
+      E.x = mix(-0.5, portrait() ? 0.9 : 1.5, e) + Math.sin(u * PI) * (portrait() ? 0.2 : 0.5);
+    },
+    null,
+    0.75,
+  );
+  apres(1.5, () => dire(ESPRIT.recit[1]));
+  apres(2.6, () => {
+    E.penche = 0.24;
+  });
+  apres(3.0, () => {
+    E.penche = -0.2;
+    E.nb = 0;
+  });
+  apres(3.5, () => (E.penche = 0.06));
+  apres(4.6, () => {
+    E.penche = 0;
+    anim(0.55, (u) => (E.oy = mix(0, -3, u * u)), grandir);
+    onde(E.x, -4.6, 0.8, 12);
+    sGoutte(220, 0.16);
+  });
+}
+/* puis il se lève, immense */
+function grandir() {
+  Object.assign(E, { f: 'corps', x: 0, z: -3, oy: -7.0, cc: 1, oc: 0.6, hk: 1.26, hkc: 1.26 });
+  neuf = true;
+  cibleR = null;
+  CK = 1.55;
+  cadreAtelier();
+  LT.meca += 1;
+  LT.remp = 0.85;
+  sPlouf(0.1);
+  jouer((c, t) => {
+    const o = c.createOscillator(),
+      g = env(c, t, 0.32, 0.9, 1.6);
+    o.frequency.setValueAtTime(38, t);
+    o.frequency.linearRampToValueAtTime(62, t + 1.9);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 2.7);
+  });
+  anim(
+    2.05,
+    (u) => {
+      E.oy = mix(-7.0, 0, ezb(u));
+      E.agit = Math.max(E.agit, 0.75 * (1 - u));
+      if (u < 0.75 && rnd() < 0.5) {
+        const a = rnd() * 6.28;
+        onde(3.2 + Math.cos(a) * 2.2, -3 + Math.sin(a) * 1.7, 0.5, (1 - u) * 13);
+      }
+      if (u > 0.1 && !E.v1) {
+        E.v1 = 1;
+        sPlouf(0.4);
+        gouttes(6, [0.3, 0.3, -1.8], 1.4);
+        teinte(3, -2, 1.8, 4);
+        teinte(0.5, -2, 1, 4);
+      }
+    },
+    () => {
+      E.v1 = 0;
+      CK = 2.2;
+      apres(0.35, () => tirer(true, () => apres(0.25, ouvert)));
+    },
+  );
+}
+/* il tire sur la lampe */
+function tirer(on, fin) {
+  cibleR = () => CORDE();
+  const B = { i: 0, p: CORDE(), m: 1, r: 0.19 };
+  apres(0.15, () => {
+    E.bras = [B];
+    anim(
+      0.85,
+      (u) => {
+        const q = CORDE();
+        const e = ezi(u);
+        B.p = [mix(0.7, q[0], e), mix(0.9, q[1], e) - Math.sin(u * PI) * 0.4, mix(-1.4, q[2] + 0.1, e)];
+      },
+      () => {
+        anim(
+          0.22,
+          (u) => {
+            const q = CORDE();
+            B.p = [q[0], q[1] - 0.38 * Math.sin(u * PI), q[2] + 0.1];
+            LA.tire = Math.sin(u * PI) * 0.16;
+          },
+          () => {
+            LA.tire = 0;
+            LA.w = 0.62;
+            sClic();
+            LT.remp = on ? 1.25 : 0.55;
+            if (on) LUM.lamp = Math.max(LUM.lamp, 0.7);
+            LT.lamp = on ? 1 : 0;
+            E.bras = null;
+            cibleR = null;
+            E.nb = 0;
+            E.agit = 0.5;
+            fin?.();
+          },
+        );
+      },
+    );
+  });
+}
+/* la parole est à vous */
+function ouvert() {
+  etat('atelier');
+  vite = 1;
+  CK = 3.3;
+  repos = 0;
+  vue = 'parle';
+  VB.sug = false;
+  maisons();
+  rangerGouttes();
+  marque();
+  body.classList.remove('compo');
+  body.classList.add('dedans');
+  const libre = () => !L.id && !L.occ && scene === 'atelier' && !L.parle;
+  L.parle = false;
+  if (apresPlongee) {
+    const f = apresPlongee;
+    apresPlongee = null;
+    apres(0.4, f);
+    apres(0.2, () => barre('bas'));
+    VB.sug = true;
+    return;
+  }
+  apres(calme ? 0.2 : 0.5, () => barre('centre'));
+  apres(calme ? 0.5 : 1.5, () => {
+    VB.sug = true;
+    sGoutte(700, 0.08);
+  });
+  if (court) return devise();
+  apres(0.5, () => {
+    if (libre()) {
+      dire(ESPRIT.recit[2]);
+      E.agit = Math.max(E.agit, 0.3);
+      E.saut.w += 3;
+    }
+  });
+  apres(calme ? 4 : 5.0, () => {
+    if (libre()) dire(ESPRIT.recit[3]);
+  });
+}
+/* ce qui reste écrit quand personne ne parle */
+function devise() {
+  apres(1.4, () => {
+    if (
+      !L.id &&
+      !L.occ &&
+      scene === 'atelier' &&
+      vue === 'parle' &&
+      !enConte &&
+      !$('dire').classList.contains('in')
+    )
+      dire(ESPRIT.repos, [], false, '', true);
+  });
+}
+/* sans animation : on arrive directement devant lui */
+function direct() {
+  scene = 'atelier';
+  dejaVu = true;
+  RM.part = false;
+  nba = 0;
+  Object.assign(LUM, { code: 0, eauC: 0, gra: 0.13, soi: 1, pt: [0, 0, 0, 0] });
+  Object.assign(E, { f: 'corps', x: 0, z: -3, oy: 0, cc: 1, cour: 1, oc: 0.6, hk: 1.26, hkc: 1.26 });
+  neuf = true;
+  cadreAtelier();
+  Object.assign(C, CT);
+  LUM.lamp = LT.lamp = 1;
+  LUM.remp = LT.remp = 1.25;
+  ouvert();
+}
+/* remonter : on ressort par l'écran, dans la chambre */
+function sortir() {
+  if (scene !== 'atelier' || L.occ) return;
+  finConte();
+  if (L.id) return fermer(() => apres(0.1, sortir));
+  etat('remonte');
+  vue = 'parle';
+  apresPlongee = null;
+  taire();
+  barre('partie');
+  for (const g of GT) {
+    g.cache = true;
+    g.m = 'absent';
+    g.r = 0;
+  }
+  TL = [];
+  AV = [];
+  E.bras = null;
+  E.danse = 0;
+  E.saut.w = 0;
+  E.qv = 1.6;
+  E.qc = 0;
+  cibleR = () => [0, 2, 9];
+  bruit(900, 200, 0.12, 1.4, 0.6, 'bandpass');
+  const haut = () => {
+    Object.assign(LUM, { code: 0, eauC: 0 });
+    cadreChambre();
+    etat('haut');
+    body.classList.remove('dedans', 'compo');
+    ECR.yc = 0;
+    RM.voile = 0;
+    RM.rip = [0, 9, 0];
+    if (calme) {
+      RM.m = RM.m0;
+      RM.voile = 0.62;
+      ECR.yc = 1;
+      return;
+    }
+    anim(
+      1.5,
+      (u) => {
+        RM.m = RM.m0 * Math.exp(Math.log(5.2 / RM.m0) * (1 - ezc(u)));
+        RM.voile = 0.62 * ss(0.4, 1, u);
+        RM.fl = 0.2 * (1 - ss(0, 0.5, u));
+      },
+      () => {
+        RM.m = RM.m0;
+        RM.fl = 0;
+      },
+    );
+    RM.rip = [0.8, 0, 0];
+    anim(2.2, (u) => (RM.rip = [0.8 * (1 - u), u * 2.2, 0]));
+    apres(1.3, () => (ECR.yc = 1));
+  };
+  if (calme) return haut();
+  const z = C.z;
+  CK = 9;
+  anim(
+    1.25,
+    (u) => {
+      const e = u * u;
+      CT.z = mix(z, z + 30, e * u);
+      CT.sh = mix(C.sh, 0, u * 0.2);
+      LUM.code = ss(0.15, 0.75, u);
+      LUM.eauC = ss(0.05, 0.6, u);
+      LUM.pt = [0, 0, 0, 0];
+    },
+    haut,
+  );
+}
+
+/* ---- chaque image ---- */
+function vieDesGouttes(dt) {
+  const s = portrait() ? 0.8 : 1;
+  for (const g of GT) {
+    if (g.m === 'absent' || g.m === 'dedans') {
+      g.r = 0;
+      continue;
+    }
+    g.sur += ((g === surv ? 1 : 0) - g.sur) * (1 - Math.exp(-dt * 9));
+    if (g.m === 'libre') {
+      const h = g.cache
+          ? [g.h[0] * 1.1, ((1.32 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]
+          : [g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07, g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1, -1],
+        k = g.cache ? 9 : 15;
+      for (let i = 0; i < 3; i++) {
+        g.V[i] += ((h[i] - g.P[i]) * k - g.V[i] * 4.6) * dt;
+        g.P[i] += g.V[i] * dt;
+      }
+    } else if (g.m === 'tenue') {
+      const h = mond(ptr[0], ptr[1], -1);
+      for (let i = 0; i < 3; i++) {
+        g.V[i] += ((h[i] - g.P[i]) * 150 - g.V[i] * 17) * dt;
+        g.P[i] += g.V[i] * dt;
+      }
+    } else if (g.m === 'part') {
+      g.V[1] += 6 * dt;
+      for (let i = 0; i < 3; i++) g.P[i] += g.V[i] * dt;
+      if (g.P[1] > 9.5) {
+        g.m = 'absent';
+        g.r = 0;
+      }
+    }
+    g.r += ((g.rc || g.rh) * (1 + 0.22 * g.sur) - g.r) * (1 - Math.exp(-dt * 7));
+    const d = C.z - g.P[2],
+      m = g.m === 'vol' ? 0.05 : g.cache ? 0.03 : 0.1;
+    for (let i = 0; i < 2; i++)
+      g.e[i] += (clamp(g.V[i] * m, -0.75, 0.75) - g.e[i]) * (1 - Math.exp(-dt * 14));
+  }
+}
+function regard(dt) {
+  let c;
+  if (cibleR) c = cibleR();
+  else if (frappe > 0)
+    c =
+      L.id === 'noir'
+        ? [E.bc[0], E.bc[1], 2]
+        : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+  else if (surv) c = surv.P;
+  else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
+  else {
+    if ((E.chR = (E.chR || 0) - dt) < 0) {
+      E.chR = rr(1.6, 3.6);
+      const g = visibles[(rnd() * 5) | 0];
+      E.rg =
+        rnd() < 0.45 && !L.id
+          ? () => g.P
+          : rnd() < 0.6
+            ? () => [0, 2, 9]
+            : L.id
+              ? L.genre === 'mot'
+                ? () => [E.tt.c[0] - E.tt.h[0] * 0.6, E.tt.top * 0.5, E.tt.c[2] + 1.5]
+                : () => E.fc.map((v, i) => (i === 1 ? v + 1 : v))
+              : () => [rr(-3, 1), 1, 3];
+    }
+    c = E.rg ? E.rg() : [0, 2, 9];
+  }
+  frappe -= dt;
+  const o = [...E.lc];
+  regarde(c);
+  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  if (E.f === 'corps') {
+    E.rc[1] = Math.min(0.52, E.rc[1] + 0.2);
+    E.lc[1] = Math.min(1, E.lc[1] + 0.35);
+  }
+}
+let surv = null,
+  frappe = 0,
+  acc = 0;
+function pas(dt, eauAussi = true) {
+  T += dt;
+  vuP += dt;
+  avance(dt);
+  if (enHaut()) {
+    ecranD_Ahmet(dt);
+    if (scene === 'haut' && !RM.part) {
+      const v = vuP < 5 ? ptr : [0, 0],
+        q = dansVue(SCR[0] + 0.09, SCR[1] - 0.07);
+      ECR.rg = [clamp((v[0] - q[0]) * 1.6, -1, 1), clamp(-(v[1] - q[1]) * 1.6, -1, 1)];
+    }
+    RM.lampe = (RM.lampe ?? 1) + (RM.lamp - (RM.lampe ?? 1)) * (1 - Math.exp(-dt * 9));
+    return;
+  }
+  if (scene === 'plongee' || scene === 'eau' || scene === 'atelier' || scene === 'remonte')
+    lettresQuiTombent(dt);
+  for (const k in CT) suivre(C, CT, CV, k, CK, dt);
+  const f = (k) => 1 - Math.exp(-k * dt);
+  LUM.ecl += clamp(LT.ecl - LUM.ecl, -dt * 0.62, dt * 0.5);
+  LUM.lamp += (LT.lamp - LUM.lamp) * f(9);
+  LUM.remp += (LT.remp - LUM.remp) * f(2.4);
+  LUM.nacre += (LT.nacre - LUM.nacre) * f(3);
+  LUM.large += (LT.large - LUM.large) * f(3.2);
+  {
+    const v = LV.m || 0;
+    LV.m = v + ((LT.meca - LUM.meca) * 16 - v * 5.4) * dt;
+    LUM.meca += LV.m * dt;
+  }
+  LA.w += ((-9.8 / 2.3) * Math.sin(LA.a) - LA.w * 0.42) * dt;
+  LA.a += LA.w * dt;
+  E.hk += ((E.hkc ?? E.hk) - E.hk) * f(5);
+  {
+    const i = E.irT || [0.03, 0.035, 0.05];
+    for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
+  }
+  regard(dt);
+  const n = dt > 0.02 ? 3 : 2;
+  for (let i = 0; i < n; i++) vivre(dt / n, T);
+  vieDesGouttes(dt);
+  tombe(dt);
+  if (E.f === 'nage' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.12) {
+    E.sil = 0;
+    onde(HD[0].v, HD[2].v + 0.7, 0.6, 1.2 + Math.min(4, Math.hypot(HD[0].w, HD[2].w) * 1.1));
+  }
+  if (E.f === 'corps' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.5) {
+    E.sil = 0;
+    onde(rr(1.2, 6), -1.2, 0.6, 0.8);
+    onde(AB[0][3][0].v, AB[0][3][2].v, 0.4, 1);
+  }
+  if (scene === 'atelier' && !L.id && !L.occ && !document.hidden) {
+    repos += dt;
+    if (repos > (seuls ? 26 : 20) && !calme && !$('q').value) {
+      repos = 0;
+      seul();
+    }
+  } else if (scene === 'atelier' && L.genre === 'mot' && !L.occ && !document.hidden) {
+    repos += dt;
+    if (repos > 32 && !$('q').value) {
+      repos = 0;
+      fermer();
+    }
+  }
+  vieDuVerre(Math.min(dt, 0.02));
+  if (dt > 0.02) vieDuVerre(dt - 0.02);
+  for (let i = 0; i < V.nP; i++) {
+    const d = V.dP,
+      o = i * 4;
+    d[o] += Math.sin(T * 0.3 + i) * 0.05 * dt;
+    d[o + 1] += (0.03 + 0.03 * Math.sin(i)) * dt;
+    d[o + 2] += Math.cos(T * 0.2 + i * 2) * 0.05 * dt;
+    if (d[o + 1] > 6.8) d[o + 1] = 0.2;
+  }
+  acc += dt;
+  if (eauAussi && acc > 1 / 70) {
+    pasEau(Math.min(acc, 1 / 24), T);
+    acc = 0;
+  }
+}
+/* seul un moment, il se sert lui-même : un projet descend, il l'attrape */
+function seul() {
+  const g = visibles[seuls++ % 4];
+  if (L.id || L.occ) return;
+  taire();
+  if (g.m !== 'libre' || g.cache)
+    (Object.assign(g, {
+      m: 'libre',
+      cache: false,
+      h: mond(portrait() ? -0.3 : -0.7, portrait() ? -0.5 : -0.1, -1, CT),
+      r: 0.05,
+      rc: g.rh,
+    }),
+      (g.P = [g.h[0], ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]),
+      (g.V = [0, -2, 0]));
+  cibleR = () => g.P;
+  sVoix([1, 2], 0.05);
+  apres(0.9, () => {
+    if (L.id || L.occ || g.m !== 'libre') {
+      cibleR = null;
+      return;
+    }
+    const B = { i: 0, p: [0.7, 0.6, -1.4], m: 1, r: 0.21 };
+    E.bras = [B];
+    anim(
+      0.95,
+      (u) => {
+        const e = ezi(u);
+        B.p = [
+          mix(0.7, g.P[0] + 0.12, e),
+          mix(0.6, g.P[1] - 0.3, e) - Math.sin(u * PI) * 0.4,
+          mix(-1.4, -1.15, e),
+        ];
+      },
+      () => {
+        if (L.id || L.occ || g.m !== 'libre') {
+          E.bras = null;
+          cibleR = null;
+          return;
+        }
+        ouvrir(g.id);
+        anim(
+          0.62,
+          (u) => {
+            B.p = [g.P[0] + 0.12, g.P[1] - 0.3, g.P[2] - 0.15];
+          },
+          () => {
+            E.bras = null;
+          },
+        );
+      },
+    );
+  });
+}
+
+/* ---- dessin ---- */
+function boite(lo, hi, mir) {
+  let a = [9, 9],
+    b = [-9, -9];
+  for (let i = 0; i < 8; i++) {
+    const p = [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]];
+    if (mir) p[1] = -p[1];
+    const q = pj([p[0], p[1], Math.min(p[2], C.z - 0.3)]);
+    a = [Math.min(a[0], q[0]), Math.min(a[1], q[1])];
+    b = [Math.max(b[0], q[0]), Math.max(b[1], q[1])];
+  }
+  return [Math.max(a[0], -asp), Math.max(a[1], -1), Math.min(b[0], asp), Math.min(b[1], 1)];
+}
+/* une averse : des gouttes légères, qui jouent une note en touchant l'eau */
+let AV = [];
+const averse = (n, toutes, d = 4.4) => {
+  for (let i = 0; i < n; i++)
+    apres(0.15 + (i * d) / n + rr(0, 0.1), () => {
+      const k = toutes ? PAL[(Math.random() * PAL.length) | 0] : E,
+        z = rr(-7, 1.4),
+        l = ((C.z - z) / C.F) * asp * 0.95;
+      AV.push({
+        P: [C.x + (C.shx * (C.z - z)) / C.F + rr(-l, l), ((1.2 + C.sh) * (C.z - z)) / C.F + C.y, z],
+        V: [0, -3, 0],
+        r: rr(0.09, 0.19),
+        enc: [...k.enc],
+        enb: [...k.enb],
+        ph: rnd() * 9,
+        e: [0, 0],
+        m: 'pluie',
+      });
+    });
+};
+function tombe(dt) {
+  if (!AV.length) return;
+  for (const g of AV) {
+    g.V[1] -= 9.2 * dt;
+    g.P[1] += g.V[1] * dt;
+    g.e[1] = clamp(g.V[1] * 0.055, -0.62, 0);
+    if (g.P[1] < 0) {
+      g.fin = 1;
+      onde(g.P[0], g.P[2], 0.34, -17);
+      teinte(g.P[0], g.P[2], 0.55, -5);
+      sGoutte(320 + rnd() * 520, 0.08);
+      if (rnd() < 0.6) sNote((rnd() * 7) | 0, 0.04);
+    }
+  }
+  AV = AV.filter((g) => !g.fin);
+}
+const enHaut = () => scene === 'chambre' || scene === 'haut';
+const plein = (k) => {
+    gl.bindVertexArray(V[k]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  },
+  carre = (k) => {
+    gl.bindVertexArray(V[k]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+function dessine() {
+  gl.colorMask(true, true, true, true);
+  if (enHaut()) {
+    const J = RM.ciel || cielA(heureLa()),
+      lpo = [-3.2, 3.2, 5.5],
+      U0 = { cam: [C.x, C.y, C.z], F: 2.4, asp, sh: [C.shx, C.sh], mir: 0, time: T % 600, A: [asp, 1] };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, cw, ch);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    RM.pl = (asp < 0.7 && PLQ.pf) || !PLQ.af ? 'p' : 'a';
+    uni('chb', U0, {
+      AF: PLQ[RM.pl + 'f'],
+      AL: PLQ[RM.pl + 'l'],
+      AE: PLQ[RM.pl + 'e'],
+      BF: PLQ.bf,
+      BL: PLQ.bl,
+      BE: PLQ.be,
+      TS: ECR.t,
+      vb: RM.vb ?? -9,
+      za: RM.pl === 'p' ? [-0.045, -0.405, 1 / 0.4, 1 / 0.88] : [-1, -0.52, 1 / 2, 1 / 1.12],
+      zb: [-0.86, -0.54, 1 / 1.72, 1 / 1.08],
+      ec: SCR,
+      ce: centreVue(),
+      m: RM.m,
+      mz: Math.max(1, RM.m0),
+      jour: J,
+      lamp: RM.lampe ?? 1,
+      ecr: 1,
+      rip: RM.rip,
+      flou_: RM.fl,
+      voile_: RM.voile,
+      al: 1,
+    });
+    plein('chb');
+    return;
+  }
+  // un léger décalage, différent à chaque image
+  nim = (nim % 16) + 1;
+  const jx = halton(nim, 2) - 0.5,
+    jy = halton(nim, 3) - 0.5,
+    C0 = [C.shx, C.sh],
+    JM = [((2 * jx) / iw) * asp, (2 * jy) / ih],
+    JR = [((2 * jx) / T_.r.w) * asp, (2 * jy) / T_.r.h];
+  C.shx += JM[0];
+  C.sh += JM[1];
+  const cam = [C.x, C.y, C.z],
+    la = LA.a,
+    l = LA.l + (LA.tire || 0),
+    lpo = [LA.at[0] + Math.sin(la) * (l + 0.42), LA.at[1] - Math.cos(la) * (l + 0.42), LA.at[2]],
+    ldi = [Math.sin(la), -Math.cos(la), 0],
+    tr = C.F / (C.z + 62),
+    U0 = {
+      cam,
+      F: C.F,
+      asp,
+      sh: [C.shx, C.sh],
+      mir: 0,
+      time: T,
+      A: [asp, 1],
+      sol: LUM.sol,
+      bru: LUM.bru,
+      lpo,
+      ldi,
+      soi: LUM.soi,
+      ecl: LUM.ecl,
+      meca: LUM.meca,
+      lamp: LUM.lamp,
+      remp: LUM.remp,
+      large: LUM.large,
+      code: LUM.code,
+      gra: LUM.gra * (1 - 0.55 * LUM.ecl),
+      eauC: LUM.eauC,
+      TK: V.tk,
+      TS: ECR.t || V.tk,
+      pt: LUM.pt,
+    },
+    so = LUM.soi * (1 - 0.86 * LUM.ecl);
+  const f = forme_(),
+    lx = Math.sin(la) * (l + 2.1),
+    llo = [LA.at[0] + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
+    lhi = [LA.at[0] + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
+    UE = {
+      ...f,
+      llo,
+      lhi,
+      lat: LA.at,
+      la,
+      lgr: l,
+      TV: MOT.tex || V.vide,
+      ft: T,
+      zero: 0,
+      amb: 1,
+      nuit: LUM.ecl,
+      nacre: LUM.nacre,
+      soi: so,
+    },
+    R = (m) => {
+      const a = boite(f.lo, f.hi, m),
+        b = boite(llo, lhi, m);
+      return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+    };
+  const lettres = (mir) => {
+      if (!V.nL) return;
+      if (!mir) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, V.bG);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, V.dG, 0, V.nL * 8);
+      }
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      uni('gly', U0, { mir, TG: V.tg });
+      gl.bindVertexArray(V.gly);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, V.nL);
+    },
+    encres = (mir, h) => {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const g of AV.length ? GT.concat(AV) : GT)
+        if (g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans') {
+          const c = g.noir ? [0.006, 0.005, 0.009] : g.enc.map((v, i) => mix(v, g.enb[i], 0.22) * 1.25);
+          uni('bil', U0, {
+            mir,
+            bil: [...g.P, g.r],
+            col: c,
+            noir: g.noir ? 1 : 0.1,
+            ldl: [lpo[0] - g.P[0], lpo[1] - g.P[1], lpo[2] - g.P[2] + 3],
+            ph: g.ph,
+            al: 1,
+            pxl: 2 / h,
+            eti: g.e,
+            soi: so,
+          });
+          carre('bil');
+        }
+    };
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.depthFunc(gl.LEQUAL);
+  // 1. ce que l'eau reflète
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T_.r.f);
+  gl.viewport(0, 0, T_.r.w, T_.r.h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  U0.sh = [C0[0] + JR[0], C0[1] + JR[1]];
+  uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (T_.r.h * C.F), cad: R(1), TC: T_.c.t });
+  carre('etr');
+  encres(1, T_.r.h);
+  gl.depthMask(false);
+  lettres(1);
+  gl.depthMask(true);
+  U0.sh = [C.shx, C.sh];
+  jeter(gl.DEPTH_ATTACHMENT);
+  // 2. un premier lancer grossier, pour aller vite ensuite
+  gl.disable(gl.BLEND);
+  if (flott) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
+    gl.viewport(0, 0, T_.c.w, T_.c.h);
+    gl.clearColor(1e4, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    uni('etr', U0, UE, {
+      passe: 1,
+      precone: 0,
+      px: 2 / (ih * C.F),
+      cone: (2 / (T_.c.h * C.F)) * 1.1,
+      cad: [-asp, -1, asp, 1],
+      TC: T_.r.t,
+    });
+    carre('etr');
+  }
+  // 3. le lieu et l'eau, puis lui, puis l'encre et les lettres
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T_.s.f);
+  gl.viewport(0, 0, iw, ih);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  const q = pj(lpo),
+    le = [q[0], q[1]];
+  uni('lieu', U0, {
+    tw_: TX,
+    enc: E.enc,
+    enb: E.enb,
+    sepa: E.sepa,
+    amb: 1,
+    voile: 0,
+    dom: DOM,
+    TW: eau[0].t,
+    TR: T_.r.t,
+    dr_: [(JM[0] - JR[0]) / (2 * asp), (JM[1] - JR[1]) / 2],
+    lec: le,
+    ldc: [ldi[0], ldi[1]],
+    lk: C.F / q[2],
+  });
+  plein('lieu');
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t });
+  carre('etr');
+  gl.depthMask(false);
+  encres(0, ih);
+  lettres(0);
+  // 4. poussière et halo
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.bindBuffer(gl.ARRAY_BUFFER, V.bP);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, V.dP);
+  uni('pou', U0, {
+    hau: ih,
+    tei: [0.16 * (0.25 + LUM.lamp), 0.155 * (0.25 + LUM.lamp), 0.15 * (0.25 + LUM.lamp)],
+  });
+  gl.bindVertexArray(V.pou);
+  gl.drawArrays(gl.POINTS, 0, V.nP);
+  gl.disable(gl.DEPTH_TEST);
+  uni('voi', U0, { so: [-C.x * tr - C.shx, (1.5 - C.y) * tr - C.sh], lec: le, lk: 1 });
+  plein('voi');
+  gl.depthMask(true);
+  [C.shx, C.sh] = C0;
+  rassembler([jx / iw, jy / ih]);
+  dessinerVerre();
+}
+
+/* pendant que la page s'affiche : trois images d'essai du tunnel pour régler la finesse à la machine */
+function etalonner() {
+  if (location.hash === '#net') return;
+  const sv = { scene, C: { ...C }, CT: { ...CT } },
+    px = new Uint8Array(4);
+  let ms = 0;
+  try {
+    scene = 'atelier';
+    neuf = true;
+    E.f = 'corps';
+    E.x = 0;
+    E.z = -3;
+    E.oy = 0;
+    cadreAtelier();
+    Object.assign(C, CT);
+    LUM.lamp = 1;
+    vivre(1 / 60, 0);
+    taille(1);
+    for (let i = 0; i < 4; i++) {
+      const a = performance.now();
+      dessine();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const b = performance.now() - a;
+      if (i > 1) ms += b / 2;
+      if (b > 900) break;
+    }
+  } finally {
+    scene = sv.scene;
+    Object.assign(C, sv.C);
+    Object.assign(CT, sv.CT);
+    LUM.lamp = 0;
+    neuf = true;
+    nba = 0;
+    if (ms > 0) {
+      qual = Math.sqrt(11 / ms);
+      if (qual < qmin() * 1.25 && fin_ > 2) {
+        fin_ = 2;
+        qual *= 1.25;
+      }
+    }
+    taille();
+  }
+}

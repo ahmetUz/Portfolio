@@ -1,0 +1,494 @@
+/* ================= LUI : porcelaine fendue, lait vivant ================= */
+const nb = (v = 0) => ({ v, w: 0 }),
+  res = (o, c, k, d, dt) => {
+    o.w += ((c - o.v) * k - o.w * d) * dt;
+    o.v += o.w * dt;
+  };
+const E = {
+  x: 0,
+  z: -3,
+  oy: 0,
+  f: 'corps',
+  hk: 1.26,
+  rot: [0, 0, 0],
+  rc: [0, 0, 0],
+  look: [0, 0],
+  lc: [0, 0],
+  blink: 0,
+  nb: 2,
+  wide: 1,
+  wc: 1,
+  pen: 0,
+  pc: 0,
+  ouv: 0.35,
+  oc: 0.35,
+  cour: 0,
+  cc: 0,
+  quan: 0,
+  qc: 0,
+  qv: 0.8,
+  haut: 5.6,
+  sepa: 0,
+  plis: 0.35,
+  enc: [0.02, 0.02, 0.03],
+  enb: [0.02, 0.02, 0.03],
+  iris: [0.03, 0.035, 0.05],
+  agit: 0,
+  tou: [0, 0, 0, 0],
+  fo: 0,
+  fg: nb(),
+  fgc: 0,
+  fs: nb(1.5),
+  fsc: 1.5,
+  fc: [0, 0, 0],
+  gp: nb(),
+  gpc: 0,
+  bc: [2, 3, -3],
+  bh: [2.6, 2.2, 0.26],
+  br: 0.34,
+  bras: null,
+  heure: [0, 0],
+  saut: nb(),
+  resp: 1,
+  tg: nb(),
+  tgc: 0,
+  tt: { c: [0, 1, -3], h: [1, 1], u: 0.02, R: 0.3, top: 1, px: 0 },
+  gh: 2,
+  danse: 0,
+};
+const EL = [...Array(4)].map(() => [...Array(6)].map(() => nb())),
+  AB = [...Array(3)].map(() => [...Array(4)].map(() => [...Array(4)].map(() => nb()))),
+  HD = [nb(), nb(), nb()],
+  GO = [...Array(6)].map(() => ({ p: [0, 0, 0], v: [0, 0, 0], r: 0 }));
+let MR = [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  neuf = true; // MR : tête -> monde, en colonnes
+const versMonde = (q) => [
+  HD[0].v + E.hk * (MR[0] * q[0] + MR[3] * q[1] + MR[6] * q[2]),
+  HD[1].v + E.hk * (MR[1] * q[0] + MR[4] * q[1] + MR[7] * q[2]),
+  HD[2].v + E.hk * (MR[2] * q[0] + MR[5] * q[1] + MR[8] * q[2]),
+];
+/* les états d'une même matière. Tout est relatif à (x,oy,z). */
+function etats(t) {
+  const o = calme ? 0 : 1,
+    b = Math.sin(t * 1.15) * 0.03 * o * E.resp,
+    b2 = Math.sin(t * 1.15 - 0.7) * 0.03 * o * E.resp,
+    da = E.danse || 0,
+    sw = Math.sin(t * 0.53) * 0.07 * o + Math.sin(t * 5.2) * 0.42 * da * o,
+    r = {};
+  if (E.f === 'corps') {
+    r.el = [
+      [4.05, 0.3, -0.2, 2.55, 1.0 + b * 0.4, 2.0],
+      [3.85 + sw * 0.2, 2.35 + b * 0.6, -0.3, 2.25 * (1 - b * 0.5), 2.15 * (1 + b), 1.8],
+      [3.0 + sw * 0.6, 4.45 + b, -0.25, 1.85 * (1 + b2), 1.55, 1.45],
+      [1.6 + sw, 5.1 + b, 0.02, 1.2, 0.92, 1.0],
+    ];
+    r.hd = [0.22 + sw * 1.25, 4.38 + b * 1.5 + Math.sin(t * 0.9) * 0.03 * o, 0.8];
+    const g = Math.sin(t * 0.7) * 0.1 * o,
+      d = Math.sin(t * 0.6 + 1.7) * 0.09 * o;
+    r.ab = [
+      [
+        [2.25, 3.8 + b, 0.4, 0.66],
+        [1.34 + g * 0.4, 2.95, 0.95, 0.42],
+        [0.8 + g, 1.6, 1.35, 0.3],
+        [0.6 + g * 0.6, 0.02, 1.5, 0.4],
+      ],
+      [
+        [3.6, 3.4 + b, 0.1, 0.6],
+        [3.7, 2.8, 0.2, 0.6],
+        [3.8, 2.2, 0.2, 0.6],
+        [3.9, 1.6, 0.2, 0.6],
+      ],
+      [
+        [3.2, 1.2, -0.4, 0.3],
+        [3.3, 1.2, -0.4, 0.3],
+        [3.4, 1.2, -0.4, 0.3],
+        [3.5, 1.2, -0.4, 0.3],
+      ],
+    ];
+    r.k = 62;
+    r.d = 8.2;
+  } else if (E.f === 'flaque') {
+    const w = Math.sin(t * 3) * 0.05 * o;
+    r.el = [
+      [0, 0.05, 0, 2.7, 0.42 + w, 2.0],
+      [-1.3 + w, 0.02, 0.35, 1.7, 0.3, 1.25],
+      [1.35, 0.02, 0.25, 1.7, 0.32 - w, 1.25],
+      [0, 0.18, -0.1, 1.35, 0.52, 1.15],
+    ];
+    r.hd = [Math.sin(t * 2) * 0.1 * o, 0.62 * E.hk + w, 0.15];
+    r.ab = [
+      [
+        [-0.9, 0.1, 0.2, 0.3],
+        [-1.7, 0.06, 0.5, 0.26],
+        [-2.5, 0.02, 0.8, 0.22],
+        [-3.2, 0, 1.1, 0.18],
+      ],
+      [
+        [0.9, 0.1, 0.2, 0.3],
+        [1.7, 0.06, 0.5, 0.26],
+        [2.5, 0.02, 0.8, 0.22],
+        [3.2, 0, 1.1, 0.18],
+      ],
+      [
+        [0, 0.1, -0.3, 0.3],
+        [0.3, 0.1, -0.6, 0.26],
+        [0.2, 0.05, -1, 0.24],
+        [0.4, 0, -1.4, 0.2],
+      ],
+    ];
+    r.k = 74;
+    r.d = 9;
+  } else if (E.f === 'nage') {
+    const w = Math.sin(t * 1.6) * 0.05 * o,
+      q = E.hk / 1.26;
+    r.el = [
+      [0, -1.5, 0, 1.4, 0.9, 1.2],
+      [0, (-0.42 + w) * q, 0, 1.15 * q, 0.55 * q, 1.05 * q],
+      [0, -1.2, 0, 0.9, 0.6, 0.8],
+      [0, (-0.12 + w) * q, -0.05, 0.98 * q, 0.42 * q, 0.92 * q],
+    ];
+    r.hd = [0, 0.66 * E.hk + w, 0];
+    r.ab = [
+      [
+        [-0.5, -1, 0, 0.2],
+        [-0.6, -1.2, 0, 0.2],
+        [-0.7, -1.4, 0, 0.2],
+        [-0.8, -1.6, 0, 0.2],
+      ],
+      [
+        [0.5, -1, 0, 0.2],
+        [0.6, -1.2, 0, 0.2],
+        [0.7, -1.4, 0, 0.2],
+        [0.8, -1.6, 0, 0.2],
+      ],
+      [
+        [0, -1, 0, 0.2],
+        [0, -1.2, 0, 0.2],
+        [0, -1.4, 0, 0.2],
+        [0, -1.6, 0, 0.2],
+      ],
+    ];
+    r.k = 70;
+    r.d = 9;
+  } else if (E.f === 'mot') {
+    // il est devenu un mot : la tête est posée sur les lettres
+    const X = E.tt.c[0] - E.x,
+      Z = E.tt.c[2] - E.z,
+      hx = Math.max(0.6, E.tt.h[0] - 30 * E.tt.u),
+      g = clamp(E.tg.v, 0, 1.1),
+      y = Math.max(0.2, E.tt.top * g),
+      a = X + E.tt.px,
+      b = Math.sin(t * 1.2) * 0.02 * o;
+    const fl = mix(0.42, 1, E.tt.e || 1);
+    r.el = [
+      [X, 0.02 * fl, Z - 0.1, hx + 0.62 * fl, 0.27 * fl, 0.95],
+      [X - hx * 0.55, 0, Z + 0.34, hx * 0.5 + 0.38 * fl, 0.17 * fl, 0.8],
+      [X + hx * 0.55, 0, Z + 0.2, hx * 0.5 + 0.38 * fl, 0.18 * fl, 0.85],
+      [X, 0.05 * fl, Z - 0.45, hx * 0.6, 0.22 * fl, 0.5],
+    ];
+    r.hd = [
+      a,
+      y + E.hk * mix(0.55, E.tt.pose || 0.82, Math.min(1, g)) + b * 2,
+      Z - mix(0.88, 0.36, ss(0.3, 1, E.tt.e || 1)) * E.hk,
+    ];
+    const q = E.tt.e || 1,
+      k = E.hk,
+      z = Z + E.tt.R,
+      bras = (s) => {
+        const B = E.tt.br?.[s > 0 ? 1 : 0],
+          n = [a + s * 0.3, 0.02, Z - 0.2, 0.14];
+        return B?.ok
+          ? [
+              [a + s * 0.4 * k, y + 0.02, Z - 0.1, 0.26 * q],
+              [a + s * 0.84 * k, y + B.a * g + 0.07 * q, Z + 0.04, 0.2 * q],
+              [a + s * 1.1 * k, y + B.b * g + 0.06 * q, mix(Z, z, 0.8), 0.155 * q],
+              [a + s * 1.13 * k, y + B.b * g - (0.18 + s * b * 3) * q, z + 0.05 * q, 0.12 * q],
+            ]
+          : [n, n, n, n];
+      };
+    r.ab = [
+      bras(-1),
+      bras(1),
+      [
+        [a, 0.02, Z - 0.2, 0.2],
+        [a, 0.02, Z - 0.2, 0.2],
+        [a, 0.02, Z - 0.2, 0.2],
+        [a, 0.02, Z - 0.2, 0.2],
+      ],
+    ];
+    r.k = 70;
+    r.d = 9.2;
+  } else {
+    // panneau : il tient le composant, la sculpture pousse à côté
+    const X = E.bc[0] - E.x,
+      Y = E.bc[1] - E.oy,
+      Z = E.bc[2] - E.z,
+      hx = E.bh[0],
+      hy = E.bh[1],
+      fx = E.fc[0] - E.x,
+      fz = E.fc[2] - E.z,
+      h = E.hpos || [-0.6, 0],
+      b = Math.sin(t * 1.2) * 0.02 * o,
+      g = clamp(E.gp.v, 0, 1.12),
+      bas = Y - hy,
+      haut = Math.max(0.35, Y + hy * (2.02 * g - 1.02)),
+      y = (f) => Math.max(0.12, bas + (haut - bas) * f);
+    // tout monte avec le panneau : la tête est posée dessus, les bras l'entourent
+    r.el = [
+      [X, 0.06, Z - 0.1, hx * 0.86 + 0.4, 0.46, 1.0],
+      [fx, 0.1, fz, 1.0 * E.fsc * 0.62 + 0.35, 0.42, 1.0 * E.fsc * 0.45 + 0.35],
+      [(X + fx) / 2, 0.05, (Z + fz) / 2 + 0.1, Math.abs(X - fx) * 0.42 + 0.4, 0.26, 0.85],
+      [X, Math.max(0.3, bas * 0.6), Z - 0.12, hx * 0.55, Math.max(0.4, bas + 0.25), 0.34],
+    ];
+    const cx = X + h[0] * hx;
+    r.hd = [cx, haut + E.hk * mix(0.62, 0.8, Math.min(1, g)) + h[1] + b * 2, Z + 0.05];
+    r.ab = [
+      [
+        [cx - 0.45, y(1) + 0.02, Z - 0.3, 0.42],
+        [X - hx - 0.06, y(0.9), Z - 0.16, 0.36],
+        [X - hx - 0.16, y(0.61), Z + 0.06, 0.29],
+        [X - hx + 0.02, y(0.35) + b * 3, Z + 0.26, 0.27],
+      ],
+      [
+        [cx + 0.55, y(1) + 0.02, Z - 0.28, 0.36],
+        [X + hx * 0.72, y(1) + 0.04, Z - 0.16, 0.28],
+        [X + hx + 0.02, y(0.9), Z - 0.04, 0.25],
+        [X + hx + 0.05, y(0.63) - b * 3, Z + 0.1, 0.15],
+      ],
+      [
+        [cx, y(0.95), Z - 0.3, 0.4],
+        [cx, y(0.8), Z - 0.34, 0.38],
+        [X, y(0.3), Z - 0.34, 0.38],
+        [X, 0.3, Z - 0.3, 0.5],
+      ],
+    ];
+    r.k = 66;
+    r.d = 9.4;
+  }
+  if (E.bras)
+    for (const B of E.bras) {
+      const a = r.ab[B.i],
+        s = a[0],
+        p = [B.p[0] - E.x, B.p[1] - E.oy, B.p[2] - E.z],
+        m = B.m ?? 1,
+        f = clamp(3.4 / Math.hypot(p[0] - s[0], p[1] - s[1], p[2] - s[2]), 0.55, 1),
+        q = [0, 1, 2].map((i) => mix(s[i], p[i], 0.36)),
+        u = [0, 1, 2].map((i) => mix(s[i], p[i], 0.74));
+      const cr = B.c ?? -1.3 - 0.5 * Math.max(0, p[1] + E.oy - 2.6);
+      q[1] += cr;
+      u[1] += cr * 0.62;
+      s[1] -= 0.35 * m;
+      a[1] = [...q, 0.4 * f];
+      a[2] = [...u, 0.29 * f];
+      a[3] = [...p, (B.r ?? 0.2) * mix(1, f, 0.5)];
+    }
+  return r;
+}
+function vivre(dt, t) {
+  const r = etats(t),
+    ox = E.x,
+    oy = E.oy + E.saut.v,
+    oz = E.z,
+    O = [ox, oy, oz];
+  res(E.saut, 0, 120, 9, dt);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 6; j++) {
+      const c = r.el[i][j] + (j < 3 ? O[j] : 0),
+        o = EL[i][j];
+      if (neuf) {
+        o.v = c;
+        o.w = 0;
+      } else res(o, c, j < 3 ? r.k * (1 - i * 0.1) : r.k * 0.9, j < 3 ? r.d * 0.92 : r.d * 0.72, dt);
+      if (j > 2) o.v = Math.max(o.v, 0.06);
+    }
+  for (let a = 0; a < 3; a++)
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        const c = r.ab[a][i][j] + (j < 3 ? O[j] : 0),
+          o = AB[a][i][j];
+        if (neuf) {
+          o.v = c;
+          o.w = 0;
+        } else
+          res(
+            o,
+            c,
+            j < 3 ? r.k * (0.95 - i * 0.14) * (E.bras && a === 0 ? 2.3 : 1) : r.k,
+            j < 3 ? r.d * (0.88 - i * 0.05) * (E.bras && a === 0 ? 1.75 : 1) : r.d,
+            dt,
+          );
+        if (j > 2) o.v = Math.max(o.v, 0.05);
+      }
+  for (let j = 0; j < 3; j++) {
+    const c = r.hd[j] + O[j];
+    if (neuf) {
+      HD[j].v = c;
+      HD[j].w = 0;
+    } else res(HD[j], c, r.k * 0.92, r.d * 0.95, dt);
+  }
+  res(E.gp, E.gpc, 54, 8.6, dt);
+  res(E.fg, E.fgc, 46, 7.0, dt);
+  res(E.fs, E.fsc, 60, 8, dt);
+  res(E.tg, E.tgc, 52, 7.6, dt);
+  const f = (k, v) => 1 - Math.exp(-k * dt);
+  for (let i = 0; i < 3; i++) E.rot[i] += (E.rc[i] - E.rot[i]) * f(5.5);
+  for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
+  E.wide += (E.wc - E.wide) * f(9);
+  E.pen += (E.pc - E.pen) * f(6);
+  E.ouv += (E.oc - E.ouv) * f(4.5);
+  E.cour += (E.cc - E.cour) * f(3.2);
+  E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
+  E.agit *= Math.exp(-dt * 2.1);
+  E.tou[3] *= Math.exp(-dt * 2.6);
+  E.nb -= dt;
+  if (E.nb < 0) {
+    E.blink = Math.sin(clamp(-E.nb / 0.2) * PI);
+    if (E.nb < -0.2) {
+      E.blink = 0;
+      E.nb = rnd() < 0.18 ? 0.16 : 2.2 + rnd() * 3.8;
+    }
+  }
+  // rotation de la tête : lacet, tangage, roulis, plus un peu d'inertie
+  const y = E.rot[0] + HD[0].w * 0.05,
+    x = E.rot[1] - HD[1].w * 0.03,
+    z = E.rot[2] - HD[0].w * 0.07,
+    cy = Math.cos(y),
+    sy = Math.sin(y),
+    cx = Math.cos(x),
+    sx = Math.sin(x),
+    cz = Math.cos(z),
+    sz = Math.sin(z);
+  MR = [
+    cy * cz + sy * sx * sz,
+    cx * sz,
+    -sy * cz + cy * sx * sz,
+    -cy * sz + sy * sx * cz,
+    cx * cz,
+    sy * sz + cy * sx * cz,
+    sy * cx,
+    -sx,
+    cy * cx,
+  ];
+  for (const g of GO)
+    if (g.r > 0.002) {
+      g.v[1] -= 9.2 * dt;
+      for (let j = 0; j < 3; j++) g.p[j] += g.v[j] * dt;
+      if (g.p[1] < 0) {
+        onde(g.p[0], g.p[2], 0.28, ((14 * g.r) / 0.12) * 0.5);
+        teinte(g.p[0], g.p[2], 0.35, E.quan > 0.5 ? -5 : 5);
+        g.r = 0;
+      }
+    }
+  neuf = false;
+}
+function gouttes(n, o, f = 1) {
+  let k = 0;
+  for (const g of GO)
+    if (g.r < 0.003 && k < n) {
+      const a = rnd() * 2 * PI;
+      g.p = [o[0] + Math.cos(a) * 0.5, o[1] + rnd() * 0.4, o[2] + Math.sin(a) * 0.4 + 0.3];
+      g.v = [Math.cos(a) * rr(1, 2.4) * f, rr(2.2, 4.6) * f, Math.sin(a) * 1.2 * f + 0.6];
+      g.r = rr(0.07, 0.16);
+      k++;
+    }
+}
+const regarde = (p, d = 1) => {
+  const x = p[0] - HD[0].v,
+    y = p[1] - HD[1].v,
+    z = Math.max(p[2] - HD[2].v, 1.2);
+  E.rc[0] = clamp(Math.atan2(x, z) * 0.62, -0.62, 0.62) * d;
+  E.rc[1] = clamp(-Math.atan2(y, Math.hypot(x, z)) * 0.55, -0.4, 0.42) * d;
+  E.lc[0] = clamp(x / 6, -1, 1);
+  E.lc[1] = clamp(y / 5, -1, 1);
+};
+/* boîte englobante et uniformes */
+function forme_() {
+  const lo = [1e3, 0, 1e3],
+    hi = [-1e3, -1e3, -1e3],
+    g = (x, y, z, r, ry = r, rz = r) => {
+      lo[0] = Math.min(lo[0], x - r);
+      lo[2] = Math.min(lo[2], z - rz);
+      hi[0] = Math.max(hi[0], x + r);
+      hi[1] = Math.max(hi[1], y + ry);
+      hi[2] = Math.max(hi[2], z + rz);
+    };
+  const ec = [],
+    er = [],
+    ab = [],
+    gb = [],
+    dr = [];
+  for (const e of EL) {
+    ec.push(e[0].v, e[1].v, e[2].v);
+    er.push(e[3].v, e[4].v, e[5].v);
+    g(e[0].v, e[1].v, e[2].v, e[3].v + 0.55, e[4].v + 0.35, e[5].v + 0.55);
+  }
+  for (const a of AB) {
+    let c = [0, 0, 0],
+      R = 0;
+    for (const p of a) {
+      ab.push(p[0].v, p[1].v, p[2].v, p[3].v);
+      g(p[0].v, p[1].v, p[2].v, p[3].v + 0.25);
+      for (let j = 0; j < 3; j++) c[j] += p[j].v / 4;
+    }
+    for (const p of a) R = Math.max(R, Math.hypot(p[0].v - c[0], p[1].v - c[1], p[2].v - c[2]) + p[3].v);
+    gb.push(...c, R + 0.1);
+  }
+  for (const d of GO) {
+    dr.push(...d.p, d.r);
+    if (d.r > 0.003) g(...d.p, d.r + 0.1);
+  }
+  const k = E.hk * (1.45 + 0.55 * E.cour);
+  g(HD[0].v, HD[1].v, HD[2].v, k);
+  const gp = clamp(E.gp.v, 0, 1.3),
+    bh = [Math.max(0.05, E.bh[0] * mix(0.25, 1, gp)), Math.max(0.05, E.bh[1] * gp), E.bh[2]],
+    bc = [E.bc[0], E.bc[1] - (1 - gp) * E.bh[1] * 1.02, E.bc[2]];
+  if (gp > 0.01) g(...bc, bh[0] + 0.3, bh[1] + 0.3, bh[2] + 0.3);
+  const fg = clamp(E.fg.v, 0, 1.4),
+    fs = Math.max(0.02, E.fs.v * (0.25 + 0.75 * fg)),
+    fc = [E.fc[0], E.fc[1] - (1 - Math.min(fg, 1)) * 1.2 * E.fsc, E.fc[2]];
+  if (fg > 0.02) g(fc[0], fc[1] + fs, fc[2], fs * 1.2 + 0.2, fs * 1.6 + 0.2);
+  const tg = clamp(E.tg.v, 0, 1.12),
+    tt = E.tt;
+  if (tg > 0.02) g(tt.c[0], tt.c[1], tt.c[2], tt.h[0] + 0.2, tt.h[1] + 0.3, tt.R + 0.35);
+  return {
+    tc: [...tt.c, tg],
+    tv: [...tt.h, tt.u, tt.R],
+    ec,
+    er,
+    ab,
+    gb,
+    dr,
+    lo,
+    hi,
+    bc,
+    bh,
+    gp,
+    fg,
+    fs,
+    fc,
+    br: Math.min(E.br, Math.min(...bh) * 0.98),
+    hc: [HD[0].v, HD[1].v, HD[2].v],
+    M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
+    tou: E.tou,
+    kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5,
+    amp: 0.014 + E.agit * 0.11,
+    hk: E.hk,
+    ouv: E.ouv,
+    cour: E.cour,
+    fo: E.fo,
+    mn_: E.heure[1],
+    hr_: E.heure[0],
+    pos: [E.x, 0, E.z],
+    enc: E.enc,
+    enb: E.enb,
+    iris: E.iris,
+    quan: E.quan,
+    sepa: E.sepa,
+    haut: E.haut,
+    blink: clamp(E.blink),
+    wide: E.wide,
+    plis: E.plis,
+    pen: E.pen,
+    look: E.look,
+  };
+}
