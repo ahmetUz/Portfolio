@@ -113,7 +113,30 @@ const PROG = [
   '',
   'aider(vous);',
 ];
-const ECR = { k: null, x: null, t: null, n: 0, der: -1, yeux: 0, yc: 1, cli: 0, nb: 2, rg: [0, 0] };
+// charge : où en est le chargement, de 0 à 1 ; vue : la même chose, adoucie
+const ECR = {
+  k: null,
+  x: null,
+  t: null,
+  n: 0,
+  der: -1,
+  yeux: 0,
+  yc: 1,
+  cli: 0,
+  nb: 2,
+  rg: [0, 0],
+  charge: 0,
+  vue: 0,
+};
+function versEcran(E_) {
+  if (E_.t) {
+    gl.bindTexture(gl.TEXTURE_2D, E_.t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, E_.k);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  } else E_.t = texCode(E_.k, false);
+}
 function ecranD_Ahmet(dt) {
   const E_ = ECR;
   if (!E_.k) {
@@ -122,12 +145,17 @@ function ecranD_Ahmet(dt) {
     E_.k.height = 692;
     E_.x = E_.k.getContext('2d');
   }
-  E_.n = Math.min(E_.n + dt * 38, 2000);
-  E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
+  E_.vue += (E_.charge - E_.vue) * (1 - Math.exp(-dt * 7));
+  const allume = monde && E_.vue > 0.985;
+  if (allume) {
+    E_.n = Math.min(E_.n + dt * 38, 2000);
+    E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
+  }
   E_.nb -= dt;
   E_.cli = E_.nb < 0 ? Math.sin(clamp(-E_.nb / 0.2) * PI) : 0;
   if (E_.nb < -0.2) E_.nb = 1.6 + Math.random() * 3;
   const cle =
+    (allume ? 'a' : E_.vue.toFixed(3)) +
     (E_.n | 0) +
     '/' +
     (E_.def || 0).toFixed(1) +
@@ -153,8 +181,23 @@ function ecranD_Ahmet(dt) {
     x.arc(24 + i * 24, 17, 6, 0, 7);
     x.fill();
   });
-  x.font = '700 40px ' + POLICE;
   x.textBaseline = 'alphabetic';
+  // tant que tout n'est pas prêt : l'ordinateur démarre
+  if (!allume) {
+    x.font = '700 40px ' + POLICE;
+    x.fillStyle = '#f4f4f8';
+    x.fillText('démarrage', 300, 330);
+    x.fillStyle = '#8d8aa3';
+    x.textAlign = 'right';
+    x.fillText(Math.round(E_.vue * 100) + ' %', 900, 330);
+    x.textAlign = 'left';
+    x.fillStyle = '#2a2942';
+    x.fillRect(300, 362, 600, 16);
+    x.fillStyle = TINT[0];
+    x.fillRect(300, 362, 600 * E_.vue, 16);
+    return versEcran(E_);
+  }
+  x.font = '700 40px ' + POLICE;
   const px = x.measureText('m').width,
     LH = 50;
   let r = E_.n | 0,
@@ -237,13 +280,7 @@ function ecranD_Ahmet(dt) {
     x.font = '700 32px Syne,Arial,sans-serif';
     x.fillText('monté du tunnel, à l’instant', 662, 170);
   }
-  if (E_.t) {
-    gl.bindTexture(gl.TEXTURE_2D, E_.t);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, E_.k);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  } else E_.t = texCode(E_.k, false);
+  versEcran(E_);
 }
 /* ce qui tombe : [x,y,z,taille | signe,couleur,lettre (1) ou goutte (0),opacité] */
 const GLY = [...Array(NG)].map(() => ({ on: 0, x: 0, y: 0, z: 0, s: 0, v: 0, c: 0, k: 0, m: 1, a: 0 }));
@@ -269,7 +306,8 @@ function lettresQuiTombent(dt) {
   const d = V.dG;
   let n = 0;
   glR -= dt;
-  if (glR < 0 && LUM.eauC < 0.02 && scene !== 'haut') {
+  // sur un téléphone, rien ne tombe devant une réponse qu'on est en train de lire
+  if (glR < 0 && LUM.eauC < 0.02 && scene !== 'haut' && !(portrait() && L.id)) {
     glR = rr(0.35, 1.1);
     const z = rr(-24, 1);
     lettre(rr(-1, 1) * Math.min(6, (10 - z) * 0.42), 7.2, z, rr(0.26, 0.4), -1.5, 0.75);

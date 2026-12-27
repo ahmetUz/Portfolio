@@ -44,13 +44,16 @@ const C = { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: 0.4 },
   CT = { ...C },
   CV = {};
 let CK = 2.2;
+/* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
+   mais elle ne passe plus jamais derrière un texte */
 const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5 },
+  lampeX = () => (portrait() ? Math.min(LA.at[0], -5.25 * asp - 1.5) : LA.at[0]),
   CORDE = () => {
     const c = Math.cos(LA.a),
       s = Math.sin(LA.a),
       x = -0.3,
       y = -LA.l - 1.88;
-    return [LA.at[0] + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
+    return [lampeX() + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
   };
 const L = { id: '', genre: '', R: null, dim: [500, 380], occ: false, r: null };
 const X0 = () => 0,
@@ -779,11 +782,10 @@ function plongerDans(suite) {
   if (suite) apresPlongee = suite;
   if (!monde) {
     attend = true;
-    body.classList.add('attente');
+    $('entrer').firstElementChild.textContent = 'On entre dès que c’est prêt…';
     return;
   }
   attend = null;
-  body.classList.remove('attente');
   RM.part = true;
   ECR.yc = 0;
   sPlouf(0.25);
@@ -1524,6 +1526,7 @@ function dessine() {
   const cam = [C.x, C.y, C.z],
     la = LA.a,
     l = LA.l + (LA.tire || 0),
+    lx0 = lampeX(),
     lpo = [LA.at[0] + Math.sin(la) * (l + 0.42), LA.at[1] - Math.cos(la) * (l + 0.42), LA.at[2]],
     ldi = [Math.sin(la), -Math.cos(la), 0],
     tr = C.F / (C.z + 62),
@@ -1555,13 +1558,13 @@ function dessine() {
     so = LUM.soi * (1 - 0.86 * LUM.ecl);
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
-    llo = [LA.at[0] + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
-    lhi = [LA.at[0] + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
+    llo = [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
+    lhi = [lx0 + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
     UE = {
       ...f,
       llo,
       lhi,
-      lat: LA.at,
+      lat: [lx0, LA.at[1], LA.at[2]],
       la,
       lgr: l,
       TV: MOT.tex || V.vide,
@@ -1651,7 +1654,7 @@ function dessine() {
   gl.viewport(0, 0, iw, ih);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST);
-  const q = pj(lpo),
+  const q = pj([lpo[0] - LA.at[0] + lx0, lpo[1], lpo[2]]),
     le = [q[0], q[1]];
   uni('lieu', U0, {
     tw_: TX,
@@ -1695,48 +1698,4 @@ function dessine() {
   [C.shx, C.sh] = C0;
   rassembler([jx / iw, jy / ih]);
   dessinerVerre();
-}
-
-/* pendant que la page s'affiche : trois images d'essai du tunnel pour régler la finesse à la machine */
-function etalonner() {
-  if (location.hash === '#net') return;
-  const sv = { scene, C: { ...C }, CT: { ...CT } },
-    px = new Uint8Array(4);
-  let ms = 0;
-  try {
-    scene = 'atelier';
-    neuf = true;
-    E.f = 'corps';
-    E.x = 0;
-    E.z = -3;
-    E.oy = 0;
-    cadreAtelier();
-    Object.assign(C, CT);
-    LUM.lamp = 1;
-    vivre(1 / 60, 0);
-    taille(1);
-    for (let i = 0; i < 4; i++) {
-      const a = performance.now();
-      dessine();
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      const b = performance.now() - a;
-      if (i > 1) ms += b / 2;
-      if (b > 900) break;
-    }
-  } finally {
-    scene = sv.scene;
-    Object.assign(C, sv.C);
-    Object.assign(CT, sv.CT);
-    LUM.lamp = 0;
-    neuf = true;
-    nba = 0;
-    if (ms > 0) {
-      qual = Math.sqrt(11 / ms);
-      if (qual < qmin() * 1.25 && fin_ > 2) {
-        fin_ = 2;
-        qual *= 1.25;
-      }
-    }
-    taille();
-  }
 }

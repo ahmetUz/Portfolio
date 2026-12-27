@@ -516,7 +516,7 @@ cv.addEventListener('pointerdown', () => {
   if (scene !== 'atelier') return;
   repos = 0;
   const q = pj(CORDE()),
-    l = pj([LA.at[0], LA.at[1] - LA.l - 0.3, LA.at[2]]);
+    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   if (
     !L.id &&
     (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
@@ -572,7 +572,7 @@ cv.addEventListener('pointermove', () => {
     return;
   }
   const q = pj(CORDE()),
-    l = pj([LA.at[0], LA.at[1] - LA.l - 0.3, LA.at[2]]);
+    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   cv.style.cursor =
     !L.id &&
     (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
@@ -607,27 +607,11 @@ for (const t of ['pointerdown', 'keydown'])
 /* ---- boucle ---- */
 let tenir = false,
   avant = 0,
-  lent = 16,
-  mesures = 0,
-  plafond = 9,
-  essai = 0;
-/* on allège dès que ça peine ; quand c'est fluide, on affine par petits pas, et on retient le palier qui coinçait */
-function adapter(ms) {
-  lent = mix(lent, ms, 0.12);
-  if (++mesures < 16) return;
-  if (lent > 21.5 && qual > qmin() * 1.01) {
-    if (essai && mesures < 150) plafond = essai;
-    qual *= essai && mesures < 150 ? essai / qual : clamp(Math.sqrt(15 / lent), 0.66, 0.92);
-    essai = 0;
-    mesures = 0;
-    lent = 16;
-    taille();
-  } else if (mesures > 150 && lent < 17.6 && qual < Math.min(qmax(), plafond) * 0.985) {
-    essai = qual;
-    qual = Math.min(qmax(), plafond, qual * 1.1);
-    mesures = 0;
-    taille();
-  }
+  appel = 0;
+/* le chargement se lit sur l'écran de l'ordi et sur le bouton */
+function avancer(x) {
+  ECR.charge = Math.max(ECR.charge, x);
+  $('entrer').style.setProperty('--av', Math.round(ECR.charge * 100) + '%');
 }
 function cadrerTout() {
   if (
@@ -669,21 +653,27 @@ function maisonsSur() {
   if (L.id || scene !== 'atelier') Object.assign(CT, s);
 }
 function boucle(n) {
-  const ms = n - avant;
-  avant = n;
-  if (!tenir && !document.hidden && ms > 0) {
-    if (ms < 250 && !enHaut()) adapter(ms);
-    const d = clamp(ms / 1000, 0.004, 0.034);
-    for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
-    if (enAttente && !L.occ && !VB.envoi) {
-      const q = enAttente;
-      enAttente = '';
-      demander(q);
-    }
-    dessine();
-    if (lui_) etiquettes();
-  }
   requestAnimationFrame(boucle);
+  const r = n - appel;
+  appel = n;
+  if (r > 0 && r < 250) brut = mix(brut, r, 0.05);
+  const ms = n - avant;
+  if (tenir || document.hidden || ms <= 0 || (FIN.cad === 30 && !enHaut() && ms < 29)) return;
+  avant = n;
+  if (ms < 250 && !enHaut()) {
+    lent = mix(lent, ms, 0.1);
+    regler(n);
+  }
+  const d = clamp(ms / 1000, 0.004, 0.034);
+  for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
+  if (enAttente && !L.occ && !VB.envoi) {
+    const q = enAttente;
+    enAttente = '';
+    demander(q);
+  }
+  dessine();
+  if (!enHaut()) chronometrer();
+  if (lui_) etiquettes();
 }
 let lui_ = false;
 const perdu = () => {
@@ -695,35 +685,34 @@ function demarrer(d) {
   if (!gl) throw Error('webgl2');
   if (d?.m) R_.mots = d.m;
   installerPiece()
-    .then(() => {
+    .then(async () => {
       Object.assign(C, CT);
       bureau();
       pas(1 / 60);
       dessine();
       body.classList.add('pret');
       requestAnimationFrame(boucle);
-      installerMonde(() => {
-        plaques();
-        V.tk = texteMurs();
-        V.tg = alphabet();
-        etalonner();
-        lui_ = true;
-        monde = true;
-        cadrerTout();
-        body.classList.add('monde');
-        if (d?.s === 'atelier') {
-          SON.muet = true;
-          court = true;
-          dejaVu = true;
-          direct();
-          for (let i = 0; i < 90; i++) pas(1 / 40);
-          SON.muet = false;
-          if (d.k && gde(d.k) && d.k !== 'question') ouvrir(d.k);
-        } else if (attend) {
-          const f = apresPlongee;
-          plongerDans(f);
-        }
-      }, perdu);
+      await installerMonde((v) => avancer(v * 0.7));
+      V.tk = texteMurs();
+      await souffler();
+      V.tg = alphabet();
+      avancer(0.78);
+      await souffler();
+      await etalonner((v) => avancer(0.78 + 0.2 * v));
+      avancer(1);
+      lui_ = monde = true;
+      cadrerTout();
+      body.classList.add('monde');
+      plaques();
+      if (d?.s === 'atelier') {
+        SON.muet = true;
+        court = true;
+        dejaVu = true;
+        direct();
+        for (let i = 0; i < 90; i++) pas(1 / 40);
+        SON.muet = false;
+        if (d.k && gde(d.k) && d.k !== 'question') ouvrir(d.k);
+      } else if (attend) plongerDans(apresPlongee);
     })
     .catch((e) => {
       console.error(e);

@@ -402,6 +402,26 @@ const regarde = (p, d = 1) => {
   E.lc[1] = clamp(y / 5, -1, 1);
 };
 /* boîte englobante et uniformes */
+/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point */
+function eclats() {
+  const { sin, cos } = Math,
+    eA = [],
+    eB = [];
+  for (let i = 0; i < 4; i++) {
+    const f = i * 1.5708 + 0.55 + 0.22 * sin(i * 2.7),
+      h = 0.75 + 0.05 * sin(i * 5.1),
+      bob = sin(T * (0.6 + 0.12 * i) + i * 2.1),
+      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * E.ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
+      haut =
+        (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * E.ouv +
+        0.012 +
+        E.cour * (0.03 + 0.05 * sin(i * 1.9)),
+      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * E.ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
+    eA.push(cos(f), sin(f), ecart, haut);
+    eB.push(cos(a), sin(a), cos(h), sin(h));
+  }
+  return { eA, eB };
+}
 function forme_() {
   const lo = [1e3, 0, 1e3],
     hi = [-1e3, -1e3, -1e3],
@@ -413,13 +433,13 @@ function forme_() {
       hi[2] = Math.max(hi[2], z + rz);
     };
   const ec = [],
-    er = [],
+    ei = [],
     ab = [],
     gb = [],
     dr = [];
   for (const e of EL) {
     ec.push(e[0].v, e[1].v, e[2].v);
-    er.push(e[3].v, e[4].v, e[5].v);
+    ei.push(1 / e[3].v, 1 / e[4].v, 1 / e[5].v);
     g(e[0].v, e[1].v, e[2].v, e[3].v + 0.55, e[4].v + 0.35, e[5].v + 0.55);
   }
   for (const a of AB) {
@@ -454,7 +474,7 @@ function forme_() {
     tc: [...tt.c, tg],
     tv: [...tt.h, tt.u, tt.R],
     ec,
-    er,
+    ei,
     ab,
     gb,
     dr,
@@ -468,6 +488,7 @@ function forme_() {
     fc,
     br: Math.min(E.br, Math.min(...bh) * 0.98),
     hc: [HD[0].v, HD[1].v, HD[2].v],
+    ...eclats(),
     M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
     tou: E.tou,
     kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5,

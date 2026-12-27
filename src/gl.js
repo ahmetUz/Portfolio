@@ -26,8 +26,7 @@ let W_ = 1,
   H_ = 1,
   cw = 1,
   ch = 1,
-  asp = 1,
-  qual = 1;
+  asp = 1;
 const prog = (vs, fs) => {
   const p = gl.createProgram();
   for (const [t, s] of [
@@ -145,31 +144,41 @@ let flott = false;
 /* deux tailles : cw x ch, ce qu'on affiche (toujours fin) ; iw x ih, ce qu'on calcule (selon la machine).
    Entre les deux, chaque image est décalée d'une fraction de point et s'ajoute aux précédentes : la finesse se reconstruit. */
 const TACTILE = matchMedia('(pointer:coarse)').matches;
+/* mp : millions de points calculés par image. cad : images par seconde visées. beau : en dessous, on préfère la netteté à la cadence.
+   dens : points d'écran par point de page, au plus. Une image coûte a ms, plus b ms par million de points (voir finesse.js). */
+const FIN = {
+  mp: 0.5,
+  min: TACTILE ? 0.32 : 0.45,
+  max: TACTILE ? 1.5 : 2.9,
+  beau: TACTILE ? 0.8 : 0.55,
+  plafond: 9,
+  cad: 60,
+  dens: 2.5,
+  a: 1,
+  b: 10,
+};
 let iw = 1,
   ih = 1,
   nim = 0,
-  nba = 0,
-  fin_ = 2.5; // nba : images déjà rassemblées ; fin_ : points d'écran par point de page, au plus
-const CP = [0, 0, 0, 0, 0],
-  qmin = () => Math.min(1, (0.72 * W_) / cw),
-  qmax = () => (TACTILE ? Math.min(1, Math.sqrt(1.25e6 / (cw * ch))) : 1);
-function taille(q = 0) {
+  nba = 0; // nba : images déjà rassemblées
+const CP = [0, 0, 0, 0, 0];
+function taille(mp = FIN.mp) {
   W_ = innerWidth;
   H_ = innerHeight;
   asp = W_ / H_;
-  const d = Math.min(devicePixelRatio || 1, fin_, Math.sqrt(2.9e6 / (W_ * H_)));
+  const d = Math.min(devicePixelRatio || 1, FIN.dens, Math.sqrt(3e6 / (W_ * H_)));
   cw = Math.max(2, Math.round(W_ * d));
   ch = Math.max(2, Math.round(H_ * d));
   if (cv.width !== cw || cv.height !== ch) {
     cv.width = cw;
     cv.height = ch;
   }
-  if (!q) q = qual = clamp(qual, qmin(), qmax());
+  const q = Math.min(1, Math.sqrt((mp * 1e6) / (cw * ch)));
   iw = Math.max(2, Math.round(cw * q));
   ih = Math.max(2, Math.round(ch * q));
   T_.c = cible(
-    Math.ceil(iw / 8),
-    Math.ceil(ih / 8),
+    Math.ceil(iw / 4),
+    Math.ceil(ih / 4),
     flott ? gl.RGBA16F : gl.RGBA8,
     gl.RGBA,
     flott ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
@@ -231,7 +240,7 @@ function rassembler(j) {
     jt: j,
     si: [iw, ih],
     nb: nba,
-    amin: clamp(0.075 + 0.06 * b, 0.075, 0.5),
+    amin: clamp((FIN.cad === 30 ? 0.11 : 0.075) + 0.06 * b, 0, 0.5),
     time: T % 60,
   });
   gl.bindVertexArray(V.ras);
@@ -337,24 +346,29 @@ function installerPiece() {
   taille();
   return plaques(droit() ? 'pb' : 'ab');
 }
-function installerMonde(pret, rate) {
+const souffler = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function installerMonde(avance) {
   const K = gl.getExtension('KHR_parallel_shader_compile'),
-    L = {},
-    S = LOURD();
-  for (const k in S) L[k] = prog(...S[k]);
-  const voir = () => {
-    if (K && Object.values(L).some((p) => !gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)))
-      return setTimeout(voir, 60);
-    try {
-      for (const k in L) P[k] = finir(L[k]);
-      monter();
-      pret();
-    } catch (e) {
-      console.error(e);
-      rate();
-    }
-  };
-  setTimeout(voir, K ? 30 : 400);
+    S = LOURD(),
+    noms = Object.keys(S),
+    poids = (k) => ({ etr: 6, lieu: 3 })[k] || 1,
+    total = noms.reduce((s, k) => s + poids(k), 0),
+    L = {};
+  for (const k of noms) L[k] = prog(...S[k]);
+  // la carte prépare les images en parallèle : on suit où elle en est, sans figer la page
+  for (let t = 0; K; t += 50) {
+    const faits = noms.filter((k) => gl.getProgramParameter(L[k], K.COMPLETION_STATUS_KHR));
+    avance(Math.max(faits.reduce((s, k) => s + poids(k), 0) / total, 0.6 * (1 - Math.exp(-t / 1800))));
+    if (faits.length === noms.length) break;
+    await souffler(50);
+  }
+  let fait = 0;
+  for (const k of noms) {
+    if (!K) await souffler(20);
+    P[k] = finir(L[k]);
+    if (!K) avance((fait += poids(k)) / total);
+  }
+  monter();
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net']) V[k] = vao(k, [['q', tri, 2]]);

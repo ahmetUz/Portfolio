@@ -113,7 +113,14 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     if(t>tc)break;
     float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
-    float r = length(q), a = atan(q.y, q.x), R = ouvre(a, k)+lz, lev = 0., g = smoothstep(.10, .80, code), tr = code>.001?trait(a):1e3, tu = 2.35*g;
+    // un rayon encore au milieu ne touche aucun anneau : on passe au suivant sans rien calculer d'autre
+    float t2 = (zk-.62-ro.z)*iz, r0 = 7.05+lz, tu = 2.35*smoothstep(.10, .80, code);
+    vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
+    if(code<.001?dot(q, q)<r0*r0&&dot(q2, q2)<r0*r0:max(abs(q.x), abs(q2.x))<tu) {
+      if(t2>tm)return vec4(0., 0., 0., -1.);
+      continue;
+    }
+    float r = length(q), a = atan(q.y, q.x), R = ouvre(a, k)+lz, lev = 0., g = smoothstep(.10, .80, code), tr = code>.001?trait(a):1e3;
     if(r<=R) {
       t = (zk-.62-ro.z)*iz;
       if(t>tm)return vec4(0., 0., 0., -1.);
@@ -169,8 +176,8 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
 const SDF = `
-uniform vec3 ec[4], er[4], bc, bh, fc, hc, lat;
-uniform vec4 ab[12], gb[3], dr[6], tou;
+uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
+uniform vec4 ab[12], gb[3], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
 uniform sampler2D TV;
 uniform vec4 tc, tv;
@@ -191,6 +198,12 @@ float sM(float a, float b, float k) {
 float ell(vec3 p, vec3 r) {
   float a = length(p/r), b = length(p/(r*r));
   return a*(a-1.)/max(b, 1e-4);
+}
+// la même, avec l'inverse des rayons déjà calculé
+float elli(vec3 p, vec3 i) {
+  vec3 q = p*i;
+  float a = length(q);
+  return a*(a-1.)/max(length(q*i), 1e-4);
 }
 float cap(vec3 p, vec3 a, vec3 b, float ra, float rb) {
   vec3 u = p-a, v = b-a;
@@ -320,10 +333,10 @@ float mot(vec3 p) {
   return length(vec2(max(d+tv.w, 0.), q.z*.92))-tv.w;
 }
 float liquide(vec3 p) {
-  float d = ell(p-ec[0], er[0]);
-  d = sm(d, ell(p-ec[1], er[1]), kk);
-  d = sm(d, ell(p-ec[2], er[2]), kk);
-  d = sm(d, ell(p-ec[3], er[3]), kk*.8);
+  float d = elli(p-ec[0], ei[0]);
+  d = sm(d, elli(p-ec[1], ei[1]), kk);
+  d = sm(d, elli(p-ec[2], ei[2]), kk);
+  d = sm(d, elli(p-ec[3], ei[3]), kk*.8);
   for(int j = 0;j<3;j++) {
     float b = length(p-gb[j].xyz)-gb[j].w;
     if(b<d+kk*1.1) {
@@ -368,24 +381,24 @@ float coque(vec3 p, float e) {
   float b = corpsT(p);
   return sM(b, -(b+e), .03);
 }
-float eclat(vec3 p, float i) {
-  float f = i*1.5708+.55+.22*sin(i*2.7), c = cos(f), s = sin(f), h = .75+.05*sin(i*5.1), bob = sin(ft*(.6+.12*i)+i*2.1);
-  float up = (.16+.08*sin(i*2.4+.4)+.035*bob)*ouv+.012, ou = (.055+.045*cos(i*2.2+.5))*ouv+cour*(.15+.05*sin(i*3.1));
-  up += cour*(.03+.05*sin(i*1.9));
-  vec3 q = p*BB;
-  q = vec3(q.x*c+q.z*s, q.y, -q.x*s+q.z*c);
-  q.x -= ou;
-  q.y -= up;
-  float a = -(.11+.10*sin(i*2.3))*ouv+.025*bob*ouv-cour*(.78+.16*sin(i*2.9+1.));
+// eA : orientation, écart, hauteur ; eB : bascule, ouverture. Calculés une fois par image (voir eclats() dans corps.js).
+// d : la distance déjà trouvée. Le coin de l'éclat suffit souvent à savoir qu'il est plus loin.
+float eclat(vec3 q, int i, float d) {
+  vec4 A = eA[i], B = eB[i];
+  q = vec3(q.x*A.x+q.z*A.y-A.z, q.y-A.w, -q.x*A.y+q.z*A.x);
   vec2 o = vec2(.45, .70);
-  q.xy = mat2(cos(a), sin(a), -sin(a), cos(a))*(q.xy-o)+o;
-  float w = abs(q.z+.045*sin(q.y*11.+i*2.))*cos(h)-q.x*sin(h);
-  vec3 b = BB*vec3(q.x*c-q.z*s, q.y, q.x*s+q.z*c);
-  return max(max(coque(b, .11), w+.014), -cass(b)+.014);
+  q.xy = mat2(B.x, B.y, -B.y, B.x)*(q.xy-o)+o;
+  float w = abs(q.z+.045*sin(q.y*11.+float(i)*2.))*B.z-q.x*B.w+.014;
+  if(w>d)return d;
+  vec3 b = BB*vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x);
+  return min(d, max(max(coque(b, .11), w), -cass(b)+.014));
 }
 float porc(vec3 p) {
   float d = max(coque(p, .11), cass(p));
-  if(dot(p, BB[1])>.20-.18*cour)for(int i = 0;i<4;i++)d = min(d, eclat(p, float(i)));
+  if(dot(p, BB[1])>.20-.18*cour) {
+    vec3 q = p*BB;
+    for(int i = 0;i<4;i++)d = eclat(q, i, d);
+  }
   return d;
 }
 float dedans(vec3 p) {
@@ -475,10 +488,10 @@ float creux(vec3 p, vec3 n, float a, float b) {
 }
 float ombre(vec3 p, vec3 l, float m) {
   float r = 1., t = .06;
-  for(int i = 0;i<10;i++) {
+  for(int i = 0;i<${TACTILE ? 6 : 10};i++) {
     float d = tout(p+l*t);
     r = min(r, 7.*d/t);
-    t += clamp(d, .09, .7);
+    t += clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
     if(r<.02||t>m)break;
   }
   return clamp(r, 0., 1.);
@@ -805,11 +818,13 @@ void main() {
     vec2 ur = uv+vec2(n.x*.55, n.z*.38)*F/(A*max(tw, 2.))*1.5;
     vec4 ch = texture(TR, clamp(ur+dr_, 0., 1.));
     c = ch.rgb*(.30+.62*fr)+c*(1.-ch.a*.96);
-    vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
-    vec3 ic = mix(enc, enb, sepa);
-    float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
-    c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
-    c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
+    if(s.a+s.b>.002) {
+      vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
+      vec3 ic = mix(enc, enb, sepa);
+      float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
+      c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
+      c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
+    }
     if(eauC>.001) {
       vec2 fo = vec2(fb(w.xz*.55+time*.35), fb(w.xz*.55+9.-time*.3))-.5;
       float fl = smoothstep(.0, .85, eauC);
@@ -835,8 +850,10 @@ void main() {
   float l = length(q)+1e-4, a = dot(q/l, ldc);
   c += vec3(1., .95, .86)*lamp*(smoothstep(.70, .93, a)*exp(-l*1.35)*.17*smoothstep(.0, .12, l)+exp(-l*l*26./(lk*lk+.02))*.16);
   float ho = p.y+sh.y;
-  float na = fb(vec2(p.x*1.6-time*.022, ho*7.+time*.01))*exp(-abs(ho+.045)*11.);
-  c = mix(c, ton(brume(rd)*1.5), clamp(na*.62, 0., 1.));
+  if(abs(ho+.045)<.44) {
+    float na = fb(vec2(p.x*1.6-time*.022, ho*7.+time*.01))*exp(-abs(ho+.045)*11.);
+    c = mix(c, ton(brume(rd)*1.5), clamp(na*.62, 0., 1.));
+  }
   c *= 1.-.34*smoothstep(.55, 1.75, length(p*vec2(.62, 1.)));
   c += (h1(gl_FragCoord.xy+fract(time)*37.)-.5)*.013;
   o = vec4(c*(1.-voile), 1.);

@@ -24,7 +24,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 :root{--nom:clamp(46px,min(8.1vw,13.6vh),150px)}
 #phrase{margin:.8em 0 0;max-width:15.5em;font-size:clamp(20px,min(2.15vw,4vh),36px);line-height:1.18;font-weight:700;letter-spacing:-.015em;transition:opacity .4s}
 .dedans #titre{transform:scale(var(--pt,.27))}.dedans :is(#role,#phrase){opacity:0;visibility:hidden}[data-s=chambre] #titre,[data-s=plongee] #titre,[data-s=eau] #titre,[data-s=remonte] #titre{opacity:0;visibility:hidden}#titre{transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .45s,visibility 0s}
-#entrer{pointer-events:auto;margin-top:1.5em;min-height:58px;padding:0 28px;background:var(--blanc);color:var(--noir);font-size:19px;font-weight:700;transition:opacity .3s}#entrer:hover{background:#fff}.dedans #entrer,.attente #entrer{opacity:0;visibility:hidden}.attente #phrase::after{content:'\A L’ordi démarre…';white-space:pre;opacity:.8}
+#entrer{pointer-events:auto;margin-top:1.5em;min-height:58px;padding:0 28px;background:var(--blanc);color:var(--noir);font-size:19px;font-weight:700;transition:opacity .3s}#entrer:hover{background:#fff}body:not(.monde) #entrer{background:linear-gradient(90deg,var(--blanc) var(--av,0%),#c9c8c4 var(--av,0%))}body:not(.monde) .pret_,.monde .attend{display:none}.dedans #entrer{opacity:0;visibility:hidden}
 /* le menu */
 #nav{position:fixed;z-index:3;right:clamp(20px,3.4vw,52px);top:clamp(14px,2.2vw,30px);display:flex;gap:clamp(16px,2.2vw,34px)}#nav button{min-height:44px;font-size:16px;white-space:nowrap;text-underline-offset:7px;text-decoration-thickness:2px}#nav button:hover,#nav [aria-pressed=true]:not(#son){text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
 #lien{position:fixed;z-index:3;left:clamp(20px,3.4vw,52px);bottom:clamp(8px,1.4vw,18px);min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:5px;opacity:.86}#lien:hover{opacity:1}.dedans #lien{opacity:0;visibility:hidden}
@@ -66,7 +66,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 </head>
 <body data-s="haut">
 <canvas id="c" aria-label="La chambre d’Ahmet, le soir : un lit, un bureau, une fenêtre sur la ville, et son ordinateur allumé. Dans l’écran, un tunnel fait de code où vit un géant blanc à la tête de porcelaine fendue."></canvas>
-<header id="titre"><h1><button id="nom" type="button">Ahmet<br>Uzun</button></h1><p id="role"></p><p id="phrase"></p><button id="entrer" type="button">Entrer dans mon ordi</button></header>
+<header id="titre"><h1><button id="nom" type="button">Ahmet<br>Uzun</button></h1><p id="role"></p><p id="phrase"></p><button id="entrer" type="button"><span class="attend">L’ordi démarre…</span><span class="pret_">Entrer dans mon ordi</span></button></header>
 <div id="gouttes"></div>
 <div id="dire" aria-live="polite" inert></div>
 <form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
@@ -732,8 +732,7 @@ let W_ = 1,
   H_ = 1,
   cw = 1,
   ch = 1,
-  asp = 1,
-  qual = 1;
+  asp = 1;
 const prog = (vs, fs) => {
   const p = gl.createProgram();
   for (const [t, s] of [
@@ -851,31 +850,41 @@ let flott = false;
 /* deux tailles : cw x ch, ce qu'on affiche (toujours fin) ; iw x ih, ce qu'on calcule (selon la machine).
    Entre les deux, chaque image est décalée d'une fraction de point et s'ajoute aux précédentes : la finesse se reconstruit. */
 const TACTILE = matchMedia('(pointer:coarse)').matches;
+/* mp : millions de points calculés par image. cad : images par seconde visées. beau : en dessous, on préfère la netteté à la cadence.
+   dens : points d'écran par point de page, au plus. Une image coûte a ms, plus b ms par million de points (voir finesse.js). */
+const FIN = {
+  mp: 0.5,
+  min: TACTILE ? 0.32 : 0.45,
+  max: TACTILE ? 1.5 : 2.9,
+  beau: TACTILE ? 0.8 : 0.55,
+  plafond: 9,
+  cad: 60,
+  dens: 2.5,
+  a: 1,
+  b: 10,
+};
 let iw = 1,
   ih = 1,
   nim = 0,
-  nba = 0,
-  fin_ = 2.5; // nba : images déjà rassemblées ; fin_ : points d'écran par point de page, au plus
-const CP = [0, 0, 0, 0, 0],
-  qmin = () => Math.min(1, (0.72 * W_) / cw),
-  qmax = () => (TACTILE ? Math.min(1, Math.sqrt(1.25e6 / (cw * ch))) : 1);
-function taille(q = 0) {
+  nba = 0; // nba : images déjà rassemblées
+const CP = [0, 0, 0, 0, 0];
+function taille(mp = FIN.mp) {
   W_ = innerWidth;
   H_ = innerHeight;
   asp = W_ / H_;
-  const d = Math.min(devicePixelRatio || 1, fin_, Math.sqrt(2.9e6 / (W_ * H_)));
+  const d = Math.min(devicePixelRatio || 1, FIN.dens, Math.sqrt(3e6 / (W_ * H_)));
   cw = Math.max(2, Math.round(W_ * d));
   ch = Math.max(2, Math.round(H_ * d));
   if (cv.width !== cw || cv.height !== ch) {
     cv.width = cw;
     cv.height = ch;
   }
-  if (!q) q = qual = clamp(qual, qmin(), qmax());
+  const q = Math.min(1, Math.sqrt((mp * 1e6) / (cw * ch)));
   iw = Math.max(2, Math.round(cw * q));
   ih = Math.max(2, Math.round(ch * q));
   T_.c = cible(
-    Math.ceil(iw / 8),
-    Math.ceil(ih / 8),
+    Math.ceil(iw / 4),
+    Math.ceil(ih / 4),
     flott ? gl.RGBA16F : gl.RGBA8,
     gl.RGBA,
     flott ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
@@ -937,7 +946,7 @@ function rassembler(j) {
     jt: j,
     si: [iw, ih],
     nb: nba,
-    amin: clamp(0.075 + 0.06 * b, 0.075, 0.5),
+    amin: clamp((FIN.cad === 30 ? 0.11 : 0.075) + 0.06 * b, 0, 0.5),
     time: T % 60,
   });
   gl.bindVertexArray(V.ras);
@@ -1043,24 +1052,29 @@ function installerPiece() {
   taille();
   return plaques(droit() ? 'pb' : 'ab');
 }
-function installerMonde(pret, rate) {
+const souffler = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function installerMonde(avance) {
   const K = gl.getExtension('KHR_parallel_shader_compile'),
-    L = {},
-    S = LOURD();
-  for (const k in S) L[k] = prog(...S[k]);
-  const voir = () => {
-    if (K && Object.values(L).some((p) => !gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)))
-      return setTimeout(voir, 60);
-    try {
-      for (const k in L) P[k] = finir(L[k]);
-      monter();
-      pret();
-    } catch (e) {
-      console.error(e);
-      rate();
-    }
-  };
-  setTimeout(voir, K ? 30 : 400);
+    S = LOURD(),
+    noms = Object.keys(S),
+    poids = (k) => ({ etr: 6, lieu: 3 })[k] || 1,
+    total = noms.reduce((s, k) => s + poids(k), 0),
+    L = {};
+  for (const k of noms) L[k] = prog(...S[k]);
+  // la carte prépare les images en parallèle : on suit où elle en est, sans figer la page
+  for (let t = 0; K; t += 50) {
+    const faits = noms.filter((k) => gl.getProgramParameter(L[k], K.COMPLETION_STATUS_KHR));
+    avance(Math.max(faits.reduce((s, k) => s + poids(k), 0) / total, 0.6 * (1 - Math.exp(-t / 1800))));
+    if (faits.length === noms.length) break;
+    await souffler(50);
+  }
+  let fait = 0;
+  for (const k of noms) {
+    if (!K) await souffler(20);
+    P[k] = finir(L[k]);
+    if (!K) avance((fait += poids(k)) / total);
+  }
+  monter();
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net']) V[k] = vao(k, [['q', tri, 2]]);
@@ -1217,7 +1231,14 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     if(t>tc)break;
     float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
-    float r = length(q), a = atan(q.y, q.x), R = ouvre(a, k)+lz, lev = 0., g = smoothstep(.10, .80, code), tr = code>.001?trait(a):1e3, tu = 2.35*g;
+    // un rayon encore au milieu ne touche aucun anneau : on passe au suivant sans rien calculer d'autre
+    float t2 = (zk-.62-ro.z)*iz, r0 = 7.05+lz, tu = 2.35*smoothstep(.10, .80, code);
+    vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
+    if(code<.001?dot(q, q)<r0*r0&&dot(q2, q2)<r0*r0:max(abs(q.x), abs(q2.x))<tu) {
+      if(t2>tm)return vec4(0., 0., 0., -1.);
+      continue;
+    }
+    float r = length(q), a = atan(q.y, q.x), R = ouvre(a, k)+lz, lev = 0., g = smoothstep(.10, .80, code), tr = code>.001?trait(a):1e3;
     if(r<=R) {
       t = (zk-.62-ro.z)*iz;
       if(t>tm)return vec4(0., 0., 0., -1.);
@@ -1273,8 +1294,8 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
 const SDF = `
-uniform vec3 ec[4], er[4], bc, bh, fc, hc, lat;
-uniform vec4 ab[12], gb[3], dr[6], tou;
+uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
+uniform vec4 ab[12], gb[3], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
 uniform sampler2D TV;
 uniform vec4 tc, tv;
@@ -1295,6 +1316,12 @@ float sM(float a, float b, float k) {
 float ell(vec3 p, vec3 r) {
   float a = length(p/r), b = length(p/(r*r));
   return a*(a-1.)/max(b, 1e-4);
+}
+// la même, avec l'inverse des rayons déjà calculé
+float elli(vec3 p, vec3 i) {
+  vec3 q = p*i;
+  float a = length(q);
+  return a*(a-1.)/max(length(q*i), 1e-4);
 }
 float cap(vec3 p, vec3 a, vec3 b, float ra, float rb) {
   vec3 u = p-a, v = b-a;
@@ -1424,10 +1451,10 @@ float mot(vec3 p) {
   return length(vec2(max(d+tv.w, 0.), q.z*.92))-tv.w;
 }
 float liquide(vec3 p) {
-  float d = ell(p-ec[0], er[0]);
-  d = sm(d, ell(p-ec[1], er[1]), kk);
-  d = sm(d, ell(p-ec[2], er[2]), kk);
-  d = sm(d, ell(p-ec[3], er[3]), kk*.8);
+  float d = elli(p-ec[0], ei[0]);
+  d = sm(d, elli(p-ec[1], ei[1]), kk);
+  d = sm(d, elli(p-ec[2], ei[2]), kk);
+  d = sm(d, elli(p-ec[3], ei[3]), kk*.8);
   for(int j = 0;j<3;j++) {
     float b = length(p-gb[j].xyz)-gb[j].w;
     if(b<d+kk*1.1) {
@@ -1472,24 +1499,24 @@ float coque(vec3 p, float e) {
   float b = corpsT(p);
   return sM(b, -(b+e), .03);
 }
-float eclat(vec3 p, float i) {
-  float f = i*1.5708+.55+.22*sin(i*2.7), c = cos(f), s = sin(f), h = .75+.05*sin(i*5.1), bob = sin(ft*(.6+.12*i)+i*2.1);
-  float up = (.16+.08*sin(i*2.4+.4)+.035*bob)*ouv+.012, ou = (.055+.045*cos(i*2.2+.5))*ouv+cour*(.15+.05*sin(i*3.1));
-  up += cour*(.03+.05*sin(i*1.9));
-  vec3 q = p*BB;
-  q = vec3(q.x*c+q.z*s, q.y, -q.x*s+q.z*c);
-  q.x -= ou;
-  q.y -= up;
-  float a = -(.11+.10*sin(i*2.3))*ouv+.025*bob*ouv-cour*(.78+.16*sin(i*2.9+1.));
+// eA : orientation, écart, hauteur ; eB : bascule, ouverture. Calculés une fois par image (voir eclats() dans corps.js).
+// d : la distance déjà trouvée. Le coin de l'éclat suffit souvent à savoir qu'il est plus loin.
+float eclat(vec3 q, int i, float d) {
+  vec4 A = eA[i], B = eB[i];
+  q = vec3(q.x*A.x+q.z*A.y-A.z, q.y-A.w, -q.x*A.y+q.z*A.x);
   vec2 o = vec2(.45, .70);
-  q.xy = mat2(cos(a), sin(a), -sin(a), cos(a))*(q.xy-o)+o;
-  float w = abs(q.z+.045*sin(q.y*11.+i*2.))*cos(h)-q.x*sin(h);
-  vec3 b = BB*vec3(q.x*c-q.z*s, q.y, q.x*s+q.z*c);
-  return max(max(coque(b, .11), w+.014), -cass(b)+.014);
+  q.xy = mat2(B.x, B.y, -B.y, B.x)*(q.xy-o)+o;
+  float w = abs(q.z+.045*sin(q.y*11.+float(i)*2.))*B.z-q.x*B.w+.014;
+  if(w>d)return d;
+  vec3 b = BB*vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x);
+  return min(d, max(max(coque(b, .11), w), -cass(b)+.014));
 }
 float porc(vec3 p) {
   float d = max(coque(p, .11), cass(p));
-  if(dot(p, BB[1])>.20-.18*cour)for(int i = 0;i<4;i++)d = min(d, eclat(p, float(i)));
+  if(dot(p, BB[1])>.20-.18*cour) {
+    vec3 q = p*BB;
+    for(int i = 0;i<4;i++)d = eclat(q, i, d);
+  }
   return d;
 }
 float dedans(vec3 p) {
@@ -1579,10 +1606,10 @@ float creux(vec3 p, vec3 n, float a, float b) {
 }
 float ombre(vec3 p, vec3 l, float m) {
   float r = 1., t = .06;
-  for(int i = 0;i<10;i++) {
+  for(int i = 0;i<${TACTILE ? 6 : 10};i++) {
     float d = tout(p+l*t);
     r = min(r, 7.*d/t);
-    t += clamp(d, .09, .7);
+    t += clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
     if(r<.02||t>m)break;
   }
   return clamp(r, 0., 1.);
@@ -1909,11 +1936,13 @@ void main() {
     vec2 ur = uv+vec2(n.x*.55, n.z*.38)*F/(A*max(tw, 2.))*1.5;
     vec4 ch = texture(TR, clamp(ur+dr_, 0., 1.));
     c = ch.rgb*(.30+.62*fr)+c*(1.-ch.a*.96);
-    vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
-    vec3 ic = mix(enc, enb, sepa);
-    float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
-    c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
-    c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
+    if(s.a+s.b>.002) {
+      vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
+      vec3 ic = mix(enc, enb, sepa);
+      float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
+      c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
+      c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
+    }
     if(eauC>.001) {
       vec2 fo = vec2(fb(w.xz*.55+time*.35), fb(w.xz*.55+9.-time*.3))-.5;
       float fl = smoothstep(.0, .85, eauC);
@@ -1939,8 +1968,10 @@ void main() {
   float l = length(q)+1e-4, a = dot(q/l, ldc);
   c += vec3(1., .95, .86)*lamp*(smoothstep(.70, .93, a)*exp(-l*1.35)*.17*smoothstep(.0, .12, l)+exp(-l*l*26./(lk*lk+.02))*.16);
   float ho = p.y+sh.y;
-  float na = fb(vec2(p.x*1.6-time*.022, ho*7.+time*.01))*exp(-abs(ho+.045)*11.);
-  c = mix(c, ton(brume(rd)*1.5), clamp(na*.62, 0., 1.));
+  if(abs(ho+.045)<.44) {
+    float na = fb(vec2(p.x*1.6-time*.022, ho*7.+time*.01))*exp(-abs(ho+.045)*11.);
+    c = mix(c, ton(brume(rd)*1.5), clamp(na*.62, 0., 1.));
+  }
   c *= 1.-.34*smoothstep(.55, 1.75, length(p*vec2(.62, 1.)));
   c += (h1(gl_FragCoord.xy+fract(time)*37.)-.5)*.013;
   o = vec4(c*(1.-voile), 1.);
@@ -2616,6 +2647,26 @@ const regarde = (p, d = 1) => {
   E.lc[1] = clamp(y / 5, -1, 1);
 };
 /* boîte englobante et uniformes */
+/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point */
+function eclats() {
+  const { sin, cos } = Math,
+    eA = [],
+    eB = [];
+  for (let i = 0; i < 4; i++) {
+    const f = i * 1.5708 + 0.55 + 0.22 * sin(i * 2.7),
+      h = 0.75 + 0.05 * sin(i * 5.1),
+      bob = sin(T * (0.6 + 0.12 * i) + i * 2.1),
+      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * E.ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
+      haut =
+        (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * E.ouv +
+        0.012 +
+        E.cour * (0.03 + 0.05 * sin(i * 1.9)),
+      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * E.ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
+    eA.push(cos(f), sin(f), ecart, haut);
+    eB.push(cos(a), sin(a), cos(h), sin(h));
+  }
+  return { eA, eB };
+}
 function forme_() {
   const lo = [1e3, 0, 1e3],
     hi = [-1e3, -1e3, -1e3],
@@ -2627,13 +2678,13 @@ function forme_() {
       hi[2] = Math.max(hi[2], z + rz);
     };
   const ec = [],
-    er = [],
+    ei = [],
     ab = [],
     gb = [],
     dr = [];
   for (const e of EL) {
     ec.push(e[0].v, e[1].v, e[2].v);
-    er.push(e[3].v, e[4].v, e[5].v);
+    ei.push(1 / e[3].v, 1 / e[4].v, 1 / e[5].v);
     g(e[0].v, e[1].v, e[2].v, e[3].v + 0.55, e[4].v + 0.35, e[5].v + 0.55);
   }
   for (const a of AB) {
@@ -2668,7 +2719,7 @@ function forme_() {
     tc: [...tt.c, tg],
     tv: [...tt.h, tt.u, tt.R],
     ec,
-    er,
+    ei,
     ab,
     gb,
     dr,
@@ -2682,6 +2733,7 @@ function forme_() {
     fc,
     br: Math.min(E.br, Math.min(...bh) * 0.98),
     hc: [HD[0].v, HD[1].v, HD[2].v],
+    ...eclats(),
     M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
     tou: E.tou,
     kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5,
@@ -3529,7 +3581,30 @@ const PROG = [
   '',
   'aider(vous);',
 ];
-const ECR = { k: null, x: null, t: null, n: 0, der: -1, yeux: 0, yc: 1, cli: 0, nb: 2, rg: [0, 0] };
+// charge : où en est le chargement, de 0 à 1 ; vue : la même chose, adoucie
+const ECR = {
+  k: null,
+  x: null,
+  t: null,
+  n: 0,
+  der: -1,
+  yeux: 0,
+  yc: 1,
+  cli: 0,
+  nb: 2,
+  rg: [0, 0],
+  charge: 0,
+  vue: 0,
+};
+function versEcran(E_) {
+  if (E_.t) {
+    gl.bindTexture(gl.TEXTURE_2D, E_.t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, E_.k);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  } else E_.t = texCode(E_.k, false);
+}
 function ecranD_Ahmet(dt) {
   const E_ = ECR;
   if (!E_.k) {
@@ -3538,12 +3613,17 @@ function ecranD_Ahmet(dt) {
     E_.k.height = 692;
     E_.x = E_.k.getContext('2d');
   }
-  E_.n = Math.min(E_.n + dt * 38, 2000);
-  E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
+  E_.vue += (E_.charge - E_.vue) * (1 - Math.exp(-dt * 7));
+  const allume = monde && E_.vue > 0.985;
+  if (allume) {
+    E_.n = Math.min(E_.n + dt * 38, 2000);
+    E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
+  }
   E_.nb -= dt;
   E_.cli = E_.nb < 0 ? Math.sin(clamp(-E_.nb / 0.2) * PI) : 0;
   if (E_.nb < -0.2) E_.nb = 1.6 + Math.random() * 3;
   const cle =
+    (allume ? 'a' : E_.vue.toFixed(3)) +
     (E_.n | 0) +
     '/' +
     (E_.def || 0).toFixed(1) +
@@ -3569,8 +3649,23 @@ function ecranD_Ahmet(dt) {
     x.arc(24 + i * 24, 17, 6, 0, 7);
     x.fill();
   });
-  x.font = '700 40px ' + POLICE;
   x.textBaseline = 'alphabetic';
+  // tant que tout n'est pas prêt : l'ordinateur démarre
+  if (!allume) {
+    x.font = '700 40px ' + POLICE;
+    x.fillStyle = '#f4f4f8';
+    x.fillText('démarrage', 300, 330);
+    x.fillStyle = '#8d8aa3';
+    x.textAlign = 'right';
+    x.fillText(Math.round(E_.vue * 100) + ' %', 900, 330);
+    x.textAlign = 'left';
+    x.fillStyle = '#2a2942';
+    x.fillRect(300, 362, 600, 16);
+    x.fillStyle = TINT[0];
+    x.fillRect(300, 362, 600 * E_.vue, 16);
+    return versEcran(E_);
+  }
+  x.font = '700 40px ' + POLICE;
   const px = x.measureText('m').width,
     LH = 50;
   let r = E_.n | 0,
@@ -3653,13 +3748,7 @@ function ecranD_Ahmet(dt) {
     x.font = '700 32px Syne,Arial,sans-serif';
     x.fillText('monté du tunnel, à l’instant', 662, 170);
   }
-  if (E_.t) {
-    gl.bindTexture(gl.TEXTURE_2D, E_.t);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, E_.k);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  } else E_.t = texCode(E_.k, false);
+  versEcran(E_);
 }
 /* ce qui tombe : [x,y,z,taille | signe,couleur,lettre (1) ou goutte (0),opacité] */
 const GLY = [...Array(NG)].map(() => ({ on: 0, x: 0, y: 0, z: 0, s: 0, v: 0, c: 0, k: 0, m: 1, a: 0 }));
@@ -3685,7 +3774,8 @@ function lettresQuiTombent(dt) {
   const d = V.dG;
   let n = 0;
   glR -= dt;
-  if (glR < 0 && LUM.eauC < 0.02 && scene !== 'haut') {
+  // sur un téléphone, rien ne tombe devant une réponse qu'on est en train de lire
+  if (glR < 0 && LUM.eauC < 0.02 && scene !== 'haut' && !(portrait() && L.id)) {
     glR = rr(0.35, 1.1);
     const z = rr(-24, 1);
     lettre(rr(-1, 1) * Math.min(6, (10 - z) * 0.42), 7.2, z, rr(0.26, 0.4), -1.5, 0.75);
@@ -3767,13 +3857,16 @@ const C = { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: 0.4 },
   CT = { ...C },
   CV = {};
 let CK = 2.2;
+/* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
+   mais elle ne passe plus jamais derrière un texte */
 const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5 },
+  lampeX = () => (portrait() ? Math.min(LA.at[0], -5.25 * asp - 1.5) : LA.at[0]),
   CORDE = () => {
     const c = Math.cos(LA.a),
       s = Math.sin(LA.a),
       x = -0.3,
       y = -LA.l - 1.88;
-    return [LA.at[0] + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
+    return [lampeX() + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
   };
 const L = { id: '', genre: '', R: null, dim: [500, 380], occ: false, r: null };
 const X0 = () => 0,
@@ -4502,11 +4595,10 @@ function plongerDans(suite) {
   if (suite) apresPlongee = suite;
   if (!monde) {
     attend = true;
-    body.classList.add('attente');
+    $('entrer').firstElementChild.textContent = 'On entre dès que c’est prêt…';
     return;
   }
   attend = null;
-  body.classList.remove('attente');
   RM.part = true;
   ECR.yc = 0;
   sPlouf(0.25);
@@ -5247,6 +5339,7 @@ function dessine() {
   const cam = [C.x, C.y, C.z],
     la = LA.a,
     l = LA.l + (LA.tire || 0),
+    lx0 = lampeX(),
     lpo = [LA.at[0] + Math.sin(la) * (l + 0.42), LA.at[1] - Math.cos(la) * (l + 0.42), LA.at[2]],
     ldi = [Math.sin(la), -Math.cos(la), 0],
     tr = C.F / (C.z + 62),
@@ -5278,13 +5371,13 @@ function dessine() {
     so = LUM.soi * (1 - 0.86 * LUM.ecl);
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
-    llo = [LA.at[0] + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
-    lhi = [LA.at[0] + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
+    llo = [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
+    lhi = [lx0 + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
     UE = {
       ...f,
       llo,
       lhi,
-      lat: LA.at,
+      lat: [lx0, LA.at[1], LA.at[2]],
       la,
       lgr: l,
       TV: MOT.tex || V.vide,
@@ -5374,7 +5467,7 @@ function dessine() {
   gl.viewport(0, 0, iw, ih);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST);
-  const q = pj(lpo),
+  const q = pj([lpo[0] - LA.at[0] + lx0, lpo[1], lpo[2]]),
     le = [q[0], q[1]];
   uni('lieu', U0, {
     tw_: TX,
@@ -5420,48 +5513,112 @@ function dessine() {
   dessinerVerre();
 }
 
-/* pendant que la page s'affiche : trois images d'essai du tunnel pour régler la finesse à la machine */
-function etalonner() {
-  if (location.hash === '#net') return;
-  const sv = { scene, C: { ...C }, CT: { ...CT } },
-    px = new Uint8Array(4);
-  let ms = 0;
-  try {
-    scene = 'atelier';
-    neuf = true;
-    E.f = 'corps';
-    E.x = 0;
-    E.z = -3;
-    E.oy = 0;
-    cadreAtelier();
-    Object.assign(C, CT);
-    LUM.lamp = 1;
-    vivre(1 / 60, 0);
-    taille(1);
-    for (let i = 0; i < 4; i++) {
-      const a = performance.now();
-      dessine();
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      const b = performance.now() - a;
-      if (i > 1) ms += b / 2;
-      if (b > 900) break;
-    }
-  } finally {
-    scene = sv.scene;
-    Object.assign(C, sv.C);
-    Object.assign(CT, sv.CT);
-    LUM.lamp = 0;
-    neuf = true;
-    nba = 0;
-    if (ms > 0) {
-      qual = Math.sqrt(11 / ms);
-      if (qual < qmin() * 1.25 && fin_ > 2) {
-        fin_ = 2;
-        qual *= 1.25;
-      }
-    }
-    taille();
+/* ================= FINESSE : la page se règle sur la machine ================= */
+/* a ms fixes, plus b ms par million de points ; brut : intervalle entre deux appels du navigateur */
+function choisir(a, b, brut = 16) {
+  const m60 = (13 - a) / b,
+    m30 = (27 - a) / b,
+    vif = brut < 22 && m60 >= FIN.beau;
+  return { cad: vif ? 60 : 30, mp: clamp(vif ? m60 : m30, FIN.min, Math.min(FIN.max, FIN.plafond)) };
+}
+
+/* pendant qu'on regarde la chambre : quelques images d'essai du tunnel, qu'on ne montre pas */
+async function etalonner(avance) {
+  if (location.hash === '#net') {
+    FIN.mp = FIN.max;
+    return taille();
   }
+  const px = new Uint8Array(4),
+    lire = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px),
+    essai = (mp, n) => {
+      const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp };
+      let t = 0;
+      try {
+        scene = 'atelier';
+        neuf = true;
+        Object.assign(E, { f: 'corps', x: 0, z: -3, oy: 0 });
+        cadreAtelier();
+        Object.assign(C, CT);
+        LUM.lamp = 1;
+        vivre(1 / 60, 0);
+        taille(mp);
+        dessine();
+        lire();
+        const d = performance.now();
+        for (let i = 0; i < n; i++) dessine();
+        lire();
+        t = (performance.now() - d) / n;
+      } finally {
+        scene = sv.scene;
+        Object.assign(C, sv.C);
+        Object.assign(CT, sv.CT);
+        LUM.lamp = sv.lamp;
+        neuf = true;
+        nba = 0;
+        dessine(); // la chambre reste à l'écran
+      }
+      return t;
+    };
+  essai(0.25, 2); // la carte se réveille
+  avance(0.3);
+  await souffler();
+  const t1 = essai(0.25, 3);
+  avance(0.6);
+  await souffler();
+  const t2 = t1 > 70 ? t1 * 2.6 : essai(0.75, 3),
+    b = Math.max(0.5, (t2 - t1) / 0.5),
+    a = clamp(t1 - 0.25 * b, 0.5, 9);
+  Object.assign(FIN, { a, b }, choisir(a, b));
+  FIN.plafond = FIN.mp * 1.7;
+  if (TACTILE) FIN.dens = b < 14 ? 3 : b < 45 ? 2.5 : 2;
+  taille();
+  avance(1);
+}
+
+/* une image sur huit, on chronomètre la carte elle-même. L'intervalle entre deux images ne dit rien :
+   un navigateur peut limiter une page intégrée à 30 images par seconde sans que la machine peine */
+const TEMPS = [],
+  canal = new MessageChannel();
+let garde = null,
+  nch = 0,
+  relire = null,
+  brut = 16,
+  lent = 16,
+  dernierReglage = 0;
+canal.port1.onmessage = () => relire?.();
+function chronometrer() {
+  if (garde || ++nch % 8) return;
+  const t = performance.now();
+  garde = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  relire = () => {
+    const r = gl.clientWaitSync(garde, 0, 0),
+      dt = performance.now() - t;
+    if (r === gl.TIMEOUT_EXPIRED && dt < 240) return canal.port2.postMessage(0);
+    gl.deleteSync(garde);
+    garde = relire = null;
+    TEMPS.push(dt);
+    if (TEMPS.length > 7) TEMPS.shift();
+  };
+  canal.port2.postMessage(0);
+}
+/* une fois par seconde, on ajuste. Les images déjà rassemblées sont gardées : le changement ne se voit pas */
+function regler(n) {
+  if (n - dernierReglage < 1000 || TEMPS.length < 4) return;
+  dernierReglage = n;
+  const g = [...TEMPS].sort((x, y) => x - y)[TEMPS.length >> 1],
+    v = choisir(FIN.a, Math.max(0.5, (g - FIN.a) / FIN.mp), brut);
+  // la mesure est bonne mais les images traînent quand même : on abaisse le plafond
+  if (lent > (FIN.cad === 60 ? 30 : 60) && FIN.mp > FIN.min) {
+    FIN.plafond = Math.max(FIN.min, FIN.mp * 0.8);
+    v.mp = Math.min(v.mp, FIN.plafond);
+  }
+  if (v.cad > FIN.cad && v.mp < FIN.beau * 1.25) return; // on ne repasse à 60 qu'avec de la marge
+  if (v.cad === FIN.cad && v.mp > FIN.mp * 0.88 && v.mp < FIN.mp * 1.18) return;
+  FIN.cad = v.cad;
+  FIN.mp = Math.min(v.mp, FIN.mp * 1.2);
+  TEMPS.length = 0;
+  taille();
 }
 
 /* ================= INTERFACE ================= */
@@ -5982,7 +6139,7 @@ cv.addEventListener('pointerdown', () => {
   if (scene !== 'atelier') return;
   repos = 0;
   const q = pj(CORDE()),
-    l = pj([LA.at[0], LA.at[1] - LA.l - 0.3, LA.at[2]]);
+    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   if (
     !L.id &&
     (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
@@ -6038,7 +6195,7 @@ cv.addEventListener('pointermove', () => {
     return;
   }
   const q = pj(CORDE()),
-    l = pj([LA.at[0], LA.at[1] - LA.l - 0.3, LA.at[2]]);
+    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   cv.style.cursor =
     !L.id &&
     (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
@@ -6073,27 +6230,11 @@ for (const t of ['pointerdown', 'keydown'])
 /* ---- boucle ---- */
 let tenir = false,
   avant = 0,
-  lent = 16,
-  mesures = 0,
-  plafond = 9,
-  essai = 0;
-/* on allège dès que ça peine ; quand c'est fluide, on affine par petits pas, et on retient le palier qui coinçait */
-function adapter(ms) {
-  lent = mix(lent, ms, 0.12);
-  if (++mesures < 16) return;
-  if (lent > 21.5 && qual > qmin() * 1.01) {
-    if (essai && mesures < 150) plafond = essai;
-    qual *= essai && mesures < 150 ? essai / qual : clamp(Math.sqrt(15 / lent), 0.66, 0.92);
-    essai = 0;
-    mesures = 0;
-    lent = 16;
-    taille();
-  } else if (mesures > 150 && lent < 17.6 && qual < Math.min(qmax(), plafond) * 0.985) {
-    essai = qual;
-    qual = Math.min(qmax(), plafond, qual * 1.1);
-    mesures = 0;
-    taille();
-  }
+  appel = 0;
+/* le chargement se lit sur l'écran de l'ordi et sur le bouton */
+function avancer(x) {
+  ECR.charge = Math.max(ECR.charge, x);
+  $('entrer').style.setProperty('--av', Math.round(ECR.charge * 100) + '%');
 }
 function cadrerTout() {
   if (
@@ -6135,21 +6276,27 @@ function maisonsSur() {
   if (L.id || scene !== 'atelier') Object.assign(CT, s);
 }
 function boucle(n) {
-  const ms = n - avant;
-  avant = n;
-  if (!tenir && !document.hidden && ms > 0) {
-    if (ms < 250 && !enHaut()) adapter(ms);
-    const d = clamp(ms / 1000, 0.004, 0.034);
-    for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
-    if (enAttente && !L.occ && !VB.envoi) {
-      const q = enAttente;
-      enAttente = '';
-      demander(q);
-    }
-    dessine();
-    if (lui_) etiquettes();
-  }
   requestAnimationFrame(boucle);
+  const r = n - appel;
+  appel = n;
+  if (r > 0 && r < 250) brut = mix(brut, r, 0.05);
+  const ms = n - avant;
+  if (tenir || document.hidden || ms <= 0 || (FIN.cad === 30 && !enHaut() && ms < 29)) return;
+  avant = n;
+  if (ms < 250 && !enHaut()) {
+    lent = mix(lent, ms, 0.1);
+    regler(n);
+  }
+  const d = clamp(ms / 1000, 0.004, 0.034);
+  for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
+  if (enAttente && !L.occ && !VB.envoi) {
+    const q = enAttente;
+    enAttente = '';
+    demander(q);
+  }
+  dessine();
+  if (!enHaut()) chronometrer();
+  if (lui_) etiquettes();
 }
 let lui_ = false;
 const perdu = () => {
@@ -6161,35 +6308,34 @@ function demarrer(d) {
   if (!gl) throw Error('webgl2');
   if (d?.m) R_.mots = d.m;
   installerPiece()
-    .then(() => {
+    .then(async () => {
       Object.assign(C, CT);
       bureau();
       pas(1 / 60);
       dessine();
       body.classList.add('pret');
       requestAnimationFrame(boucle);
-      installerMonde(() => {
-        plaques();
-        V.tk = texteMurs();
-        V.tg = alphabet();
-        etalonner();
-        lui_ = true;
-        monde = true;
-        cadrerTout();
-        body.classList.add('monde');
-        if (d?.s === 'atelier') {
-          SON.muet = true;
-          court = true;
-          dejaVu = true;
-          direct();
-          for (let i = 0; i < 90; i++) pas(1 / 40);
-          SON.muet = false;
-          if (d.k && gde(d.k) && d.k !== 'question') ouvrir(d.k);
-        } else if (attend) {
-          const f = apresPlongee;
-          plongerDans(f);
-        }
-      }, perdu);
+      await installerMonde((v) => avancer(v * 0.7));
+      V.tk = texteMurs();
+      await souffler();
+      V.tg = alphabet();
+      avancer(0.78);
+      await souffler();
+      await etalonner((v) => avancer(0.78 + 0.2 * v));
+      avancer(1);
+      lui_ = monde = true;
+      cadrerTout();
+      body.classList.add('monde');
+      plaques();
+      if (d?.s === 'atelier') {
+        SON.muet = true;
+        court = true;
+        dejaVu = true;
+        direct();
+        for (let i = 0; i < 90; i++) pas(1 / 40);
+        SON.muet = false;
+        if (d.k && gde(d.k) && d.k !== 'question') ouvrir(d.k);
+      } else if (attend) plongerDans(apresPlongee);
     })
     .catch((e) => {
       console.error(e);
@@ -7429,6 +7575,7 @@ window.lui = {
   ECR,
   LUM,
   GLY,
+  P,
   plongerDans,
   main(x, y) {
     ptr = [x, y];
@@ -7437,15 +7584,17 @@ window.lui = {
   get scene() {
     return scene;
   },
-  set qual(v) {
-    qual = v;
+  set mp(v) {
+    FIN.mp = v;
     taille();
   },
+  FIN,
+  choisir,
   get img() {
-    return { cw, ch, iw, ih, nba, fin_, qual, pl: RM.pl };
+    return { cw, ch, iw, ih, nba, pl: RM.pl, brut, lent, temps: TEMPS.map(Math.round), ...FIN };
   },
   get etat() {
-    return [scene, E.f, L.id, L.occ, TL.length, qual];
+    return [scene, E.f, L.id, L.occ, TL.length, +(iw / cw).toFixed(2)];
   },
   repos(v) {
     repos = v;

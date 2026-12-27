@@ -61,6 +61,7 @@ window.lui = {
   ECR,
   LUM,
   GLY,
+  P,
   plongerDans,
   main(x, y) {
     ptr = [x, y];
@@ -69,15 +70,17 @@ window.lui = {
   get scene() {
     return scene;
   },
-  set qual(v) {
-    qual = v;
+  set mp(v) {
+    FIN.mp = v;
     taille();
   },
+  FIN,
+  choisir,
   get img() {
-    return { cw, ch, iw, ih, nba, fin_, qual, pl: RM.pl };
+    return { cw, ch, iw, ih, nba, pl: RM.pl, brut, lent, temps: TEMPS.map(Math.round), ...FIN };
   },
   get etat() {
-    return [scene, E.f, L.id, L.occ, TL.length, qual];
+    return [scene, E.f, L.id, L.occ, TL.length, +(iw / cw).toFixed(2)];
   },
   repos(v) {
     repos = v;

@@ -33,7 +33,8 @@ La commande assemble `src/` dans `index.html`. Python 3.8 ou plus suffit, il n'y
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |
 | `src/code.js` | le code à l'écran, sur les murs et qui tombe |
-| `src/gl.js` | le moteur : tailles d'écran, finesse adaptée à la machine |
+| `src/gl.js` | le moteur : textures, tailles, assemblage des images |
+| `src/finesse.js` | mesure la vitesse de la machine et règle la netteté |
 | `src/son.js` | le son, fabriqué en direct |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
 | `blender/` | la chambre en 3D |
