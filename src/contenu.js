@@ -1,9 +1,9 @@
 /* ================= CONTENU : tout ce qui est à vous se change ici ================= */
 const NOM = 'Ahmet Uzun',
-  METIER = 'Ingénieur logiciel, expert en architecture';
+  METIER = 'Ingénieur informatique, expert en architecture';
 const MAIL = 'vous@exemple.fr'; // À REMPLACER : l'adresse qui reçoit les demandes
 const BIO =
-  'Ahmet Uzun est ingénieur logiciel, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
+  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
 const OUTILS = ['JavaScript', 'WebGL', 'HTML', 'CSS']; // ce que vous maîtrisez : il répond oui à ceux-là
