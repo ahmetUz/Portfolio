@@ -236,9 +236,17 @@ function cadreMot(t, parole = 0) {
   for (let c = ds ? vise : m.B + 4; c < (ds ? vise + 1 : m.w - m.B - 4); c += 3) {
     const h = appui(c),
       v = Math.max(0, h - haut(c, K * 0.3));
-    let n = 0;
+    let n = 0,
+      cache = 0;
     for (let i = -0.6; i < 0.61; i += 0.08) n += col(c + i * K) > h - 0.2 * K ? 1 / 16 : 0;
-    const s = (-Math.abs(c - vise) / m.w) * 2.4 - (1 - Math.min(1, n)) * 1.3 - (v / K) * 3 + (h / m.A) * 0.35;
+    // un point ou une grande lettre ne doit pas lui passer devant les yeux
+    for (let i = -0.9; i < 0.91; i += 0.06) cache = Math.max(cache, (col(c + i * K) - h) / K);
+    const s =
+      (-Math.abs(c - vise) / m.w) * 2.4 -
+      (1 - Math.min(1, n)) * 1.3 -
+      (v / K) * 3 -
+      Math.max(0, cache - 0.28) * 5 +
+      (h / m.A) * 0.35;
     if (s > b) {
       b = s;
       bx = c;

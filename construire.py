@@ -22,6 +22,7 @@ GENERES = {'images': images, 'ambiance': lambda: 'const AMBIANCE=' + json.dumps(
 page = (SRC / 'page.html').read_text('utf-8')
 for cle, graisse in (('5', 500), ('7', 700), ('8', 800)):
     page = page.replace(f'@@F{cle}@@', b64(SRC / 'polices' / f'syne-{graisse}.woff2'))
+page = page.replace('@@FT@@', b64(SRC / 'polices' / 'titan-one.woff2'))
 code = '\n'.join(GENERES[n]() if n in GENERES else (SRC / f'{n}.js').read_text('utf-8') for n in CODE)
 page = page.replace('@@CODE@@', code)
 (ICI / 'index.html').write_text(page, 'utf-8')

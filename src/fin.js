@@ -14,7 +14,11 @@ const partir = (d) => {
   };
   (document.fonts?.load
     ? Promise.race([
-        Promise.all(['500', '700', '800'].map((w) => document.fonts.load(w + ' 20px Syne'))),
+        Promise.all(
+          ['500 20px Syne', '700 20px Syne', '800 20px Syne', '400 20px "Titan One"'].map((p) =>
+            document.fonts.load(p),
+          ),
+        ),
         new Promise((r) => setTimeout(r, 900)),
       ])
     : Promise.resolve()

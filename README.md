@@ -58,6 +58,8 @@ cd .. && python3 construire.py
 
 Compter plusieurs minutes par vue sans carte graphique.
 
-## Police
+## Polices
 
 [Syne](https://gitlab.com/bonjour-monde/fonderie/syne-typeface), sous licence SIL Open Font License (`src/polices/LICENCE-Syne.txt`).
+
+[Titan One](https://fonts.google.com/specimen/Titan+One) pour les lettres géantes, sous la même licence (`src/polices/LICENCE-Titan-One.txt`).

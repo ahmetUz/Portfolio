@@ -1,4 +1,6 @@
 /* ================= LES MOTS QU'IL DEVIENT ================= */
+/* la police des lettres géantes : épaisse et ronde, pour bien se gonfler */
+const GEANTES = '400 #px "Titan One","Arial Black",sans-serif';
 /* un mot est dessiné, puis transformé en carte de distances : c'est elle que la lumière traverse */
 const MOT = { t: '', w: 1, h: 1, tex: null, top: [], bas: 0 };
 function distances(f, w, h) {
@@ -73,7 +75,7 @@ function graver(t) {
     Q = ds ? [t] : lignes(t),
     k = document.createElement('canvas'),
     x = k.getContext('2d', { willReadFrequently: true }),
-    police = '800 ' + T + 'px Syne,"Arial Black",sans-serif';
+    police = GEANTES.replace('#', T);
   x.font = police;
   const M = Q.map((q) => x.measureText(q)),
     G = M.map((m) => Math.ceil(m.actualBoundingBoxLeft)),
@@ -135,6 +137,6 @@ function graver(t) {
 }
 const largeurMot = (t) => {
   const x = largeurMot.x || (largeurMot.x = document.createElement('canvas').getContext('2d'));
-  x.font = '800 100px Syne,"Arial Black",sans-serif';
+  x.font = GEANTES.replace('#', 100);
   return x.measureText(t).width / 100;
 };
