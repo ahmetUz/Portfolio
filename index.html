@@ -7011,10 +7011,16 @@ const REP = {
     d: 'Ahmet, lui, l’est complètement. Vous pouvez le rencontrer.',
     act: [['Le rencontrer', 'rdv']],
   }),
-  ia: () => ({
-    v: 'Non',
-    d: 'Ni robot, ni intelligence artificielle. Mes réponses sont écrites à l’avance, le reste est de l’encre et du code.',
-  }),
+  ia: () =>
+    IA_
+      ? {
+          v: 'Un peu',
+          d: 'Presque tout ce que je dis est écrit à l’avance. Quand je sèche, c’est Claude, une IA, qui répond.',
+        }
+      : {
+          v: 'Non',
+          d: 'Ni robot, ni intelligence artificielle. Mes réponses sont écrites à l’avance, le reste est de l’encre et du code.',
+        },
   tete: () => ({
     geste() {
       GESTES.tete();
@@ -7389,6 +7395,39 @@ function reglerSon(on) {
   $('son').textContent = on ? 'Son activé' : 'Son coupé';
 }
 
+/* ---- quand ses règles ne trouvent rien, il demande à Claude ----
+   La clé et tous les garde-fous sont sur le serveur : voir api/chat.mjs.
+   Sans serveur, sans clé ou en cas de panne, il répond « ? » et propose un mail, comme avant. */
+let IA_ = /^https?:$/.test(location.protocol);
+const ACTES_IA = {
+  projets: () => ['Voir ses projets', 'projets'],
+  methode: () => ['Sa méthode', 'methode'],
+  rdv: () => ['Le rencontrer', 'rdv'],
+  probleme: () => ['Raconter mon problème', 'noir'],
+  mail: (q) => ['Lui laisser un mot', lienQuestion(q)],
+};
+async function demanderIA(q) {
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), 10000);
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ q }),
+      signal: c.signal,
+    });
+    if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
+    if (!r.ok) return null;
+    const j = await r.json(),
+      a = Object.hasOwn(ACTES_IA, j.action) && ACTES_IA[j.action](q);
+    return j.sait && j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 /* ---- de la question à la réponse ---- */
 function lancer(R) {
   const g = R.g,
@@ -7433,7 +7472,8 @@ function demander(txt) {
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
-  suiteOui = rep.oui || null;
+  const ia = r.id === 'inconnu' && IA_ ? demanderIA(q) : null;
+  suiteOui = ia ? null : rep.oui || null;
   // les mots se dissolvent dans le verre
   VB.envoi = true;
   VB.inkc = 1;
@@ -7446,64 +7486,77 @@ function demander(txt) {
     $('chat').classList.remove('fond');
     VB.inkc = 0;
     VB.lu = 0;
-    VB.envoi = false;
     if (matchMedia('(pointer:coarse)').matches) champQ.blur();
-    if (rep.fait) return rep.fait();
-    if (rep.vue === 'projets') return voirProjets();
-    if (vue !== 'parle') {
-      vue = 'parle';
-      if (!L.id) {
-        cadreAtelier();
-        if (rep.geste) barre('centre');
-      }
+    if (!ia) {
+      VB.envoi = false;
+      return repondre(rep);
     }
-    const g = gde('question'),
-      p = rep.ouvre ? gde(rep.ouvre) : null,
-      k = rep.ink || (p && (p.q || p.noir) ? p : ENC);
-    Object.assign(g, {
-      enc: [...k.enc],
-      enb: [...k.enb],
-      css: k.css,
-      noir: p?.noir || 0,
-      fo: rep.fo ?? p?.fo ?? 0,
-      n: (Math.random() * 7) | 0,
-      plis: k.plis,
-      q: null,
+    if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
+    ia.then(async (x) => {
+      while (L.occ && scene === 'atelier') await souffler(60);
+      VB.envoi = false;
+      if (scene !== 'atelier') return; // il est remonté entre-temps
+      if (!x) suiteOui = rep.oui;
+      repondre(x || rep);
     });
-    apres(0.5, () => {
-      ENC = encreAuHasard();
-    });
-    if (rep.mots != null) R_.mots = rep.mots || R_.mots;
-    if (rep.quand) preselect(rep.quand);
-    const R =
-      rep.v != null
-        ? { id: 'mot', genre: 'mot', g, v: rep.v, d: rep.d, act: rep.act }
-        : rep.geste
-          ? {
-              id: 'geste',
-              genre: 'geste',
-              g,
-              fait: rep.geste,
-              d: rep.d,
-              duree: rep.duree,
-              garde: rep.garde,
-              act: rep.act,
-            }
-          : { id: rep.ouvre || 'libre', genre: 'fiche', g, fo: g.fo, corps: rep.corps };
-    if (R.genre === 'geste' && L.id)
-      return fermer(() => {
-        lancer(R);
-        devenir(R);
-      });
-    if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
-      E.agit = 0.6;
-      E.saut.w -= 3;
-      return sVoix([2, 2], 0.06);
-    }
-    rangerGouttes();
-    lancer(R);
-    devenir(R);
   });
+}
+function repondre(rep) {
+  if (rep.fait) return rep.fait();
+  if (rep.vue === 'projets') return voirProjets();
+  if (vue !== 'parle') {
+    vue = 'parle';
+    if (!L.id) {
+      cadreAtelier();
+      if (rep.geste) barre('centre');
+    }
+  }
+  const g = gde('question'),
+    p = rep.ouvre ? gde(rep.ouvre) : null,
+    k = rep.ink || (p && (p.q || p.noir) ? p : ENC);
+  Object.assign(g, {
+    enc: [...k.enc],
+    enb: [...k.enb],
+    css: k.css,
+    noir: p?.noir || 0,
+    fo: rep.fo ?? p?.fo ?? 0,
+    n: (Math.random() * 7) | 0,
+    plis: k.plis,
+    q: null,
+  });
+  apres(0.5, () => {
+    ENC = encreAuHasard();
+  });
+  if (rep.mots != null) R_.mots = rep.mots || R_.mots;
+  if (rep.quand) preselect(rep.quand);
+  const R =
+    rep.v != null
+      ? { id: 'mot', genre: 'mot', g, v: rep.v, d: rep.d, act: rep.act }
+      : rep.geste
+        ? {
+            id: 'geste',
+            genre: 'geste',
+            g,
+            fait: rep.geste,
+            d: rep.d,
+            duree: rep.duree,
+            garde: rep.garde,
+            act: rep.act,
+          }
+        : { id: rep.ouvre || 'libre', genre: 'fiche', g, fo: g.fo, corps: rep.corps };
+  if (R.genre === 'geste' && L.id)
+    return fermer(() => {
+      lancer(R);
+      devenir(R);
+    });
+  if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
+    E.agit = 0.6;
+    E.saut.w -= 3;
+    return sVoix([2, 2], 0.06);
+  }
+  rangerGouttes();
+  lancer(R);
+  devenir(R);
 }
 function preselect(a) {
   const J = jours();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble src/ en une seule page, index.html, sans rien à installer : python3 construire.py"""
-import base64, json
+import base64, json, re
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -26,4 +26,11 @@ page = page.replace('@@FT@@', b64(SRC / 'polices' / 'titan-one.woff2'))
 code = '\n'.join(GENERES[n]() if n in GENERES else (SRC / f'{n}.js').read_text('utf-8') for n in CODE)
 page = page.replace('@@CODE@@', code)
 (ICI / 'index.html').write_text(page, 'utf-8')
+
+# Les mêmes textes pour l'IA du chat, qui tourne sur le serveur : voir api/chat.mjs
+contenu = (SRC / 'contenu.js').read_text('utf-8')
+noms = re.findall(r'^(?:const |  )([A-Z][A-Z_]*) =', contenu, re.M)
+(ICI / 'serveur' / 'contenu.mjs').write_text(
+    '/* Fabriqué par construire.py à partir de src/contenu.js : ne pas modifier ici. */\n'
+    + contenu + f"\nexport {{ {', '.join(noms)} }};\n", 'utf-8')
 print(f'index.html : {len(page) // 1024} Ko')

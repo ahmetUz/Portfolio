@@ -4,7 +4,7 @@ Mon portfolio. On arrive dans ma chambre, le soir, devant mon ordinateur allumé
 
 ## Voir la page
 
-Ouvrir `index.html`. Tout est dans ce seul fichier : pas de serveur, pas de dépendance, aucun appel extérieur.
+Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance. Seul le chat a besoin d’un serveur, et uniquement pour les questions que ses règles ne reconnaissent pas : voir « L’IA du chat ».
 
 ## Changer les textes
 
@@ -14,7 +14,7 @@ Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, p
 python3 construire.py
 ```
 
-La commande assemble `src/` dans `index.html`. Python 3.8 ou plus suffit, il n'y a rien à installer.
+La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA dans `serveur/contenu.mjs`. Python 3.8 ou plus suffit, il n'y a rien à installer.
 
 ### À remplacer avant de partager
 
@@ -37,11 +37,23 @@ La commande assemble `src/` dans `index.html`. Python 3.8 ou plus suffit, il n'y
 | `src/gl.js` | le moteur : textures, tailles, assemblage des images |
 | `src/finesse.js` | mesure la vitesse de la machine et règle la netteté |
 | `src/son.js` | les bruitages, fabriqués en direct, et la boucle d'ambiance (`src/sons/`) |
+| `api/chat.mjs` | l’IA du chat, côté serveur : la clé, les limites, la relecture |
+| `serveur/consignes.mjs` | ce que l’IA sait et a le droit de dire |
 | `sons/` | le script qui compose l'ambiance |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
 | `blender/` | la chambre en 3D |
 
-Le chat fonctionne sans IA et sans réseau : les questions sont reconnues par des règles, et les réponses sont écrites d'avance.
+## L’IA du chat
+
+Les questions sont d’abord reconnues par des règles, et les réponses sont écrites d’avance. Quand aucune règle ne correspond, la page demande à `/api/chat`, une fonction Vercel sans framework, qui interroge Claude Haiku. En cas de panne ou sans clé, il répond « ? » et propose un mail.
+
+Pour l’activer sur Vercel :
+
+1. **Settings > Environment Variables** : ajouter `ANTHROPIC_API_KEY`, puis redéployer. La clé ne va jamais dans le code.
+2. **Firewall** : ajouter une règle *Rate Limit* sur le chemin `/api/chat`, par adresse IP, 10 requêtes par 60 secondes. Les compteurs de `api/chat.mjs` ne sont qu’un premier frein : ils repartent à zéro avec chaque instance.
+3. **Console Claude** : fixer un plafond de dépense mensuel.
+
+Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères, limites par visiteur, faits tirés de `src/contenu.js`, et réponse relue avant l’envoi (ni lien, ni adresse, ni prix absent du site).
 
 ## Refaire la chambre
 
