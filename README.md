@@ -36,7 +36,8 @@ La commande assemble `src/` dans `index.html`. Python 3.8 ou plus suffit, il n'y
 | `src/chargement.js` | le chargement : la tête qui roule sur l'écran |
 | `src/gl.js` | le moteur : textures, tailles, assemblage des images |
 | `src/finesse.js` | mesure la vitesse de la machine et règle la netteté |
-| `src/son.js` | le son, fabriqué en direct |
+| `src/son.js` | les bruitages, fabriqués en direct, et la boucle d'ambiance (`src/sons/`) |
+| `sons/` | le script qui compose l'ambiance |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
 | `blender/` | la chambre en 3D |
 

@@ -6,7 +6,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SRC = ICI / 'src'
 # L'ordre compte : chaque fichier s'appuie sur ceux d'avant.
-CODE = ['contenu', 'cerveau', 'images', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'chargement', 'scene', 'finesse', 'ui', 'dialogue', 'fin']
+CODE = ['contenu', 'cerveau', 'images', 'ambiance', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'chargement', 'scene', 'finesse', 'ui', 'dialogue', 'fin']
 LUMIERES = {'f': 'fenetre', 'l': 'lampe', 'e': 'ecran'}
 b64 = lambda f: base64.b64encode(f.read_bytes()).decode()
 
@@ -18,10 +18,11 @@ def images():
     return 'const PLAQUES=' + json.dumps(d) + ';'
 
 
+GENERES = {'images': images, 'ambiance': lambda: 'const AMBIANCE=' + json.dumps(b64(SRC / 'sons' / 'ambiance.mp3')) + ';'}
 page = (SRC / 'page.html').read_text('utf-8')
 for cle, graisse in (('5', 500), ('7', 700), ('8', 800)):
     page = page.replace(f'@@F{cle}@@', b64(SRC / 'polices' / f'syne-{graisse}.woff2'))
-code = '\n'.join(images() if n == 'images' else (SRC / f'{n}.js').read_text('utf-8') for n in CODE)
+code = '\n'.join(GENERES[n]() if n in GENERES else (SRC / f'{n}.js').read_text('utf-8') for n in CODE)
 page = page.replace('@@CODE@@', code)
 (ICI / 'index.html').write_text(page, 'utf-8')
 print(f'index.html : {len(page) // 1024} Ko')

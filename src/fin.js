@@ -63,6 +63,9 @@ window.lui = {
   GLY,
   P,
   plongerDans,
+  lieu(s) {
+    etat(s);
+  },
   main(x, y) {
     ptr = [x, y];
     vuP = 0;

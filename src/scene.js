@@ -119,6 +119,7 @@ const portrait = () => asp < 0.95;
 function etat(s) {
   scene = s;
   document.body.dataset.s = s;
+  sLieu(s === 'chambre' ? 0.5 : 0.9);
 }
 
 /* ---- où regarder ---- */

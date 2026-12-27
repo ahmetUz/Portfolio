@@ -1,11 +1,45 @@
-/* ================= SON : tout est fabriqué ici, aucun fichier ================= */
-const SON = { on: true, c: null, m: null, r: null, ca: 0 };
+/* ================= SON : l'ambiance du tunnel est une boucle ; tout le reste est fabriqué ici ================= */
+/* debut, duree : la boucle, en secondes. Le fichier déborde un peu de chaque côté, pour un raccord inaudible */
+const BOUCLE = { debut: 0.25, duree: 48, force: 0.4 };
+const SON = { on: true, c: null, m: null, r: null, a: null };
+/* dans la chambre, on entend le tunnel de loin, étouffé dans l'ordi ; il s'ouvre quand on entre */
+function sLieu(vite = 0.9) {
+  if (!SON.a) return;
+  const dehors = scene === 'haut',
+    t = SON.c.currentTime;
+  SON.a.f.frequency.setTargetAtTime(dehors ? 420 : 9000, t, vite);
+  SON.a.g.gain.setTargetAtTime(BOUCLE.force * (dehors ? 0.45 : 1), t, vite);
+}
+function ambiance(c, m) {
+  const b = atob(AMBIANCE),
+    o = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
+  c.decodeAudioData(
+    o.buffer,
+    (buffer) => {
+      const s = c.createBufferSource(),
+        f = c.createBiquadFilter(),
+        g = c.createGain();
+      Object.assign(s, { buffer, loop: true, loopStart: BOUCLE.debut, loopEnd: BOUCLE.debut + BOUCLE.duree });
+      f.type = 'lowpass';
+      f.frequency.value = 420;
+      g.gain.value = 0;
+      s.connect(f);
+      f.connect(g);
+      g.connect(m);
+      s.start(0, BOUCLE.debut);
+      SON.a = { f, g };
+      sLieu();
+    },
+    () => {},
+  );
+}
 function reveiller() {
   if (SON.c || !SON.on) return;
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return;
   try {
-    const c = (SON.c = new A()),
+    const c = (SON.c = new A({ latencyHint: 'balanced' })),
       m = (SON.m = c.createGain()),
       k = c.createDynamicsCompressor();
     m.gain.value = 0;
@@ -19,8 +53,9 @@ function reveiller() {
       let p = 0;
       for (let i = 0; i < n; i++) {
         const u = i / n;
-        p += (Math.random() * 2 - 1 - p) * (0.55 - 0.42 * u);
-        d[i] = p * Math.pow(1 - u, 3.2);
+        // un écho sombre : les aigus s'éteignent d'abord, sans souffle
+        p += (Math.random() * 2 - 1 - p) * (0.2 - 0.15 * u);
+        d[i] = p * Math.pow(1 - u, 3.2) * Math.min(1, i / 400);
       }
     }
     SON.r = c.createConvolver();
@@ -29,49 +64,7 @@ function reveiller() {
     rg.gain.value = 0.55;
     SON.r.connect(rg);
     rg.connect(m);
-    // la nappe : le calme de l'atelier, le soir
-    const f = c.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = 260;
-    f.Q.value = 0.6;
-    const g = c.createGain();
-    g.gain.value = 0.013;
-    f.connect(g);
-    g.connect(m);
-    g.connect(SON.r);
-    SON.f = f;
-    for (const [h, v, d] of [
-      [73.4, 1, 0],
-      [110, 0.55, 4],
-      [146.8, 0.28, -5],
-      [220, 0.1, 3],
-    ]) {
-      const o = c.createOscillator(),
-        q = c.createGain();
-      o.type = h < 100 ? 'sine' : 'triangle';
-      o.frequency.value = h;
-      o.detune.value = d;
-      q.gain.value = v;
-      o.connect(q);
-      q.connect(f);
-      o.start();
-    }
-    const w = c.createBuffer(1, c.sampleRate * 2, c.sampleRate),
-      wd = w.getChannelData(0);
-    let p = 0;
-    for (let i = 0; i < wd.length; i++) {
-      p += (Math.random() * 2 - 1 - p) * 0.06;
-      wd[i] = p * 2.2;
-    }
-    SON.br = w;
-    const s = c.createBufferSource(),
-      sg = c.createGain();
-    s.buffer = w;
-    s.loop = true;
-    sg.gain.value = 0.026;
-    s.connect(sg);
-    sg.connect(m);
-    s.start();
+    ambiance(c, m);
   } catch (e) {
     SON.c = null;
   }
@@ -126,11 +119,7 @@ const bruit = (f0, f1, v, d, q = 0.8, ty = 'bandpass', r = 0) =>
     const s = c.createBufferSource(),
       b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate),
       x = b.getChannelData(0);
-    let k = 1;
-    for (let i = 0; i < x.length; i++) {
-      if (i % 90 === 0) k = ty === 'bandpass' ? Math.random() ** 2 * 1.6 : 1;
-      x[i] = (Math.random() * 2 - 1) * k;
-    }
+    for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
     s.buffer = b;
     const f = c.createBiquadFilter();
     f.type = ty;
@@ -142,8 +131,7 @@ const bruit = (f0, f1, v, d, q = 0.8, ty = 'bandpass', r = 0) =>
     f.connect(g);
     s.start(t);
   });
-const sPapier = (v = 0.1, d = 0.32) => bruit(2600 + Math.random() * 900, 5200, v, d, 0.7),
-  sPlouf = (v = 0.3) => {
+const sPlouf = (v = 0.3) => {
     bruit(900, 160, v, 0.75, 0.7, 'lowpass');
     sGoutte(230, v * 0.7, 0.02);
     sGoutte(420, v * 0.35, 0.12);
