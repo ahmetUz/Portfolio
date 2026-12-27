@@ -94,7 +94,7 @@ const PROG = [
   '/* ahmet.js */',
   '',
   'const ahmet = {',
-  "  metier: 'développeur',",
+  "  metier: 'ingénieur logiciel',",
   "  aime: ['les gens', 'les problèmes'],",
   '};',
   '',
