@@ -113,7 +113,7 @@ const PROG = [
   '',
   'aider(vous);',
 ];
-// charge : où en est le chargement, de 0 à 1 ; vue : la même chose, adoucie
+// charge, vue, vit, joie, temps, mot : le chargement, voir chargement.js
 const ECR = {
   k: null,
   x: null,
@@ -127,6 +127,11 @@ const ECR = {
   rg: [0, 0],
   charge: 0,
   vue: 0,
+  vit: 0,
+  joie: 0,
+  temps: 0,
+  mot: -1,
+  motT: 0,
 };
 function versEcran(E_) {
   if (E_.t) {
@@ -145,8 +150,7 @@ function ecranD_Ahmet(dt) {
     E_.k.height = 692;
     E_.x = E_.k.getContext('2d');
   }
-  E_.vue += (E_.charge - E_.vue) * (1 - Math.exp(-dt * 7));
-  const allume = monde && E_.vue > 0.985;
+  const allume = E_.joie > ROULE.joie;
   if (allume) {
     E_.n = Math.min(E_.n + dt * 38, 2000);
     E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
@@ -155,7 +159,6 @@ function ecranD_Ahmet(dt) {
   E_.cli = E_.nb < 0 ? Math.sin(clamp(-E_.nb / 0.2) * PI) : 0;
   if (E_.nb < -0.2) E_.nb = 1.6 + Math.random() * 3;
   const cle =
-    (allume ? 'a' : E_.vue.toFixed(3)) +
     (E_.n | 0) +
     '/' +
     (E_.def || 0).toFixed(1) +
@@ -168,7 +171,7 @@ function ecranD_Ahmet(dt) {
     '/' +
     E_.rg.map((v) => v.toFixed(1)) +
     !!E_.msg;
-  if (cle === E_.der && E_.t) return;
+  if (allume && cle === E_.der && E_.t) return;
   E_.der = cle;
   const x = E_.x;
   x.fillStyle = '#0b0b12';
@@ -182,19 +185,9 @@ function ecranD_Ahmet(dt) {
     x.fill();
   });
   x.textBaseline = 'alphabetic';
-  // tant que tout n'est pas prêt : l'ordinateur démarre
+  // tant que tout n'est pas prêt, c'est lui qui fait patienter
   if (!allume) {
-    x.font = '700 40px ' + POLICE;
-    x.fillStyle = '#f4f4f8';
-    x.fillText('démarrage', 300, 330);
-    x.fillStyle = '#8d8aa3';
-    x.textAlign = 'right';
-    x.fillText(Math.round(E_.vue * 100) + ' %', 900, 330);
-    x.textAlign = 'left';
-    x.fillStyle = '#2a2942';
-    x.fillRect(300, 362, 600, 16);
-    x.fillStyle = TINT[0];
-    x.fillRect(300, 362, 600 * E_.vue, 16);
+    rouler(E_, x, dt);
     return versEcran(E_);
   }
   x.font = '700 40px ' + POLICE;
@@ -237,36 +230,7 @@ function ecranD_Ahmet(dt) {
     x.beginPath();
     x.rect(0, 34, 1200, 658);
     x.clip();
-    const g = x.createRadialGradient(X - 46, B - 46, 10, X, B, 140);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(1, '#b9b8c4');
-    x.fillStyle = g;
-    x.beginPath();
-    x.ellipse(X, B, 122, 116, 0, 0, 7);
-    x.fill();
-    x.strokeStyle = '#77758a';
-    x.lineWidth = 3;
-    x.beginPath();
-    x.moveTo(X - 30, B - 112);
-    x.lineTo(X - 20, B - 84);
-    x.lineTo(X - 34, B - 62);
-    x.moveTo(X + 34, B - 110);
-    x.lineTo(X + 26, B - 90);
-    x.stroke();
-    for (const s of [-1, 1]) {
-      const a = X + s * 42 + E_.rg[0] * 12,
-        b = B - 14 + E_.rg[1] * 8;
-      x.fillStyle = '#08080d';
-      x.beginPath();
-      x.ellipse(a, b, 20, Math.max(2.5, 31 * (1 - E_.cli)), 0, 0, 7);
-      x.fill();
-      if (E_.cli < 0.5) {
-        x.fillStyle = '#fff';
-        x.beginPath();
-        x.ellipse(a - 7 + E_.rg[0] * 3, b - 12, 5.5, 8, -0.2, 0, 7);
-        x.fill();
-      }
-    }
+    tete2D(x, X, B, 122, { regard: E_.rg, cligne: E_.cli });
     x.restore();
   }
   if (E_.msg) {

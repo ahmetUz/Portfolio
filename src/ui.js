@@ -608,11 +608,8 @@ for (const t of ['pointerdown', 'keydown'])
 let tenir = false,
   avant = 0,
   appel = 0;
-/* le chargement se lit sur l'écran de l'ordi et sur le bouton */
-function avancer(x) {
-  ECR.charge = Math.max(ECR.charge, x);
-  $('entrer').style.setProperty('--av', Math.round(ECR.charge * 100) + '%');
-}
+/* le chargement se lit sur l'écran de l'ordi : voir chargement.js */
+const avancer = (x) => (ECR.charge = Math.max(ECR.charge, x));
 function cadrerTout() {
   if (
     lui_ &&
@@ -700,9 +697,10 @@ function demarrer(d) {
       await souffler();
       await etalonner((v) => avancer(0.78 + 0.2 * v));
       avancer(1);
+      if (calme) ECR.joie = 9;
       lui_ = monde = true;
       cadrerTout();
-      body.classList.add('monde');
+      if (calme) body.classList.add('monde');
       plaques();
       if (d?.s === 'atelier') {
         SON.muet = true;

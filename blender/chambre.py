@@ -1,7 +1,7 @@
 """La chambre d'Ahmet, le soir, modélisée et éclairée avec Blender (Cycles).
 
     pip install bpy numpy opencv-python
-    python3 chambre.py vue=a l=2200 s=48     l'ordinateur
+    python3 chambre.py vue=a l=2200 s=32     l'ordinateur
     python3 chambre.py vue=p l=1000 s=48     le téléphone
     python3 chambre.py vue=b l=1400 s=48     devant l'écran, pour la plongée
     python3 images.py                        range les rendus dans src/images
@@ -342,50 +342,186 @@ lx0, lx1, lz0, lz1 = -6.2, -1.35, ZM + 0.12, 5.55
 boite(((lx0 + lx1) / 2, 0.50, (lz0 + lz1) / 2), (lx1 - lx0, 0.55, lz1 - lz0), CHENE, 0.04)
 boite((lx0 + 0.08, 1.45, (lz0 + lz1) / 2), (0.16, 2.2, lz1 - lz0 + 0.1), CHENE, 0.05)
 boite(((lx0 + lx1) / 2, 1.02, (lz0 + lz1) / 2), (lx1 - lx0 - 0.2, 0.55, lz1 - lz0 - 0.12), DRAP, 0.18, seg=6)
+MATELAS = sc.collection.objects[-1]
+TETE = sc.collection.objects[-2]
 
 
-def molle(c, t, m, f, r=0.25, amp=0.05, n=5):
-    """volume mou : une boîte subdivisée, arrondie et froissée"""
-    import bmesh
+def etoffe(n, col, trame=0, sheen=0.4):
+    """tissu : une couleur un peu inégale, un grain fin, et des côtes si c'est un tricot"""
+    m = mat(n, col, 0.95, bruit=0.10, sheen=sheen)
+    N = m.node_tree.nodes
+    L = m.node_tree.links
+    g = N.new('ShaderNodeNewGeometry')
+    b = N['Principled BSDF']
+    x = N.new('ShaderNodeTexNoise')
+    x.inputs['Scale'].default_value = 55
+    x.inputs['Detail'].default_value = 4
+    L.new(g.outputs['Position'], x.inputs['Vector'])
+    u = N.new('ShaderNodeBump')
+    u.inputs['Strength'].default_value = 0.10
+    u.inputs['Distance'].default_value = 0.02
+    L.new(x.outputs[0], u.inputs['Height'])
+    L.new(u.outputs['Normal'], b.inputs['Normal'])
+    if trame:
+        a = N.new('ShaderNodeAttribute')
+        a.attribute_name = 'UVMap'
+        w = N.new('ShaderNodeTexWave')
+        w.wave_type = 'BANDS'
+        w.bands_direction = 'X'
+        w.inputs['Scale'].default_value = trame
+        w.inputs['Distortion'].default_value = 0.6
+        w.inputs['Detail'].default_value = 1
+        L.new(a.outputs['Vector'], w.inputs['Vector'])
+        v = N.new('ShaderNodeBump')
+        v.inputs['Strength'].default_value = 0.55
+        v.inputs['Distance'].default_value = 0.03
+        L.new(w.outputs[0], v.inputs['Height'])
+        L.new(u.outputs['Normal'], v.inputs['Normal'])
+        L.new(v.outputs['Normal'], b.inputs['Normal'])
+    return m
 
-    me = bpy.data.meshes.new('m')
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2**n // 2, use_grid_fill=True)
-    S = random.uniform(0, 9)
+
+def simuler(o, F, masse, plie, obst, gonfle=0, marge=0.03, large=0, frotte=18):
+    """laisse tomber un tissu sur les obstacles, puis garde sa forme"""
+    for c in obst:
+        if 'col' not in c.modifiers:
+            c.modifiers.new('col', 'COLLISION')
+        c.collision.thickness_outer = marge
+        c.collision.cloth_friction = frotte
+    m = o.modifiers.new('cl', 'CLOTH')
+    q = m.settings
+    q.quality = 7
+    q.mass = masse
+    q.tension_stiffness = q.compression_stiffness = 18
+    q.shear_stiffness = 6
+    q.bending_stiffness = plie
+    q.air_damping = 2
+    q.tension_damping = q.compression_damping = 8
+    q.bending_damping = 0.8
+    m.collision_settings.use_self_collision = False
+    m.collision_settings.distance_min = marge
+    m.collision_settings.collision_quality = 3
+    if large:
+        q.shrink_min = -large
+    if gonfle:
+        q.use_pressure = True
+        q.uniform_pressure_force = gonfle
+    sc.frame_start = 1
+    sc.frame_end = F
+    m.point_cache.frame_start = 1
+    m.point_cache.frame_end = F
+    for f in range(1, F + 1):
+        sc.frame_set(f)
+    nm = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = nm
+    for c in obst:
+        c.modifiers.remove(c.modifiers['col'])
+    for k in nm.polygons:
+        k.use_smooth = True
+    sc.frame_set(1)
+    return o
+
+
+def nappe(n, c, lx, lz, nx, nz, m, plis=0):
     from mathutils import noise
 
-    for v in bm.verts:
-        q = Vector((v.co.x * 2, v.co.y * 2, v.co.z * 2))
-        k = 1 - (abs(q.x) ** f + abs(q.y) ** f) * 0.5 * 0.0
-        w = Vector((q.x * t[0] / 2, q.y * t[2] / 2, q.z * t[1] / 2))
-        b = max(0, 1 - abs(q.x) ** f) * max(0, 1 - abs(q.y) ** f)
-        w.z *= 0.25 + 0.75 * b**0.35
-        w += (
-            Vector(
+    vs = []
+    fs = []
+    uv = []
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            u, v = i / nx - 0.5, j / nz - 0.5
+            vs.append(
                 (
-                    noise.noise(w * 1.3 + Vector((S, 0, 0))),
-                    noise.noise(w * 1.3 + Vector((0, S, 3))),
-                    noise.noise(w * 1.7 + Vector((3, S, 0))),
+                    u * lx,
+                    -v * lz,
+                    0.012 * math.sin(u * 23 + v * 9)
+                    + 0.012 * math.sin(v * 31 - u * 7)
+                    + plis * noise.noise(Vector((u * lx * 1.1, v * lz * 0.8 + u * 1.3, 3.7)))
+                    + plis * 0.5 * noise.noise(Vector((u * lx * 2.6 + v, v * lz * 1.7, 8.1))),
                 )
             )
-            * amp
-        )
-        v.co = w
+            uv.append((u * lx, v * lz))
+    for j in range(nz):
+        for i in range(nx):
+            a = j * (nx + 1) + i
+            fs.append((a, a + nx + 1, a + nx + 2, a + 1))
+    me = bpy.data.meshes.new(n)
+    me.from_pydata(vs, [], fs)
+    l = me.uv_layers.new(name='UVMap')
+    for k in me.loops:
+        l.data[k.index].uv = uv[k.vertex_index]
+    me.update()
+    o = bpy.data.objects.new(n, me)
+    o.location = V(*c)
+    sc.collection.objects.link(o)
+    o.data.materials.append(m)
+    return o
+
+
+def epais(o, e, lisse=1):
+    t = o.modifiers.new('s', 'SOLIDIFY')
+    t.thickness = e
+    t.offset = 1
+    u = o.modifiers.new('ss', 'SUBSURF')
+    u.levels = u.render_levels = lisse
+    return o
+
+
+def oreiller(n, c, t, rot, m, obst, g):
+    import bmesh
+
+    me = bpy.data.meshes.new(n)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=17, use_grid_fill=True)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * t[0], v.co.y * t[2], v.co.z * t[1]))
     bm.to_mesh(me)
     bm.free()
-    o = bpy.data.objects.new('m', me)
+    o = bpy.data.objects.new(n, me)
     o.location = V(*c)
-    poser(o, m)
+    o.rotation_euler = rot
+    sc.collection.objects.link(o)
+    o.data.materials.append(m)
+    simuler(o, 45, 0.35, 0.9, obst, gonfle=g, marge=0.02, large=0.05)
     u = o.modifiers.new('ss', 'SUBSURF')
     u.levels = u.render_levels = 1
     return o
 
 
-molle((-5.35, 1.62, 3.75), (1.35, 0.62, 1.95), OREIL, 4, amp=0.07).rotation_euler = (0, -0.18, 0.06)
-molle((-5.05, 1.80, 3.95), (1.15, 0.52, 1.6), LIT, 4, amp=0.06).rotation_euler = (0, -0.30, -0.10)
-molle((-3.05, 1.36, 4.10), (3.6, 0.42, 3.15), LIT, 10, amp=0.17)
-molle((-1.95, 1.52, 4.35), (1.25, 0.34, 3.05), PLAID, 10, amp=0.12).rotation_euler = (0, 0.03, 0.05)
+if VUE != 'b':
+    SOLB = boite((-3.8, 0.0, 4.2), (6, 0.02, 5), NOIR, 0)
+    MURB = boite((-3.8, 2.5, ZM + 0.03), (6, 5, 0.02), NOIR, 0)
+    COUETTE = nappe(
+        'couette', (-3.02, 1.75, 4.48), 3.90, 3.60, 86, 80, etoffe('couette', '#2c3552'), plis=0.34
+    )
+    simuler(COUETTE, 58, 0.30, 0.55, [MATELAS, SOLB, MURB], large=0.085, marge=0.035, frotte=60)
+    epais(COUETTE, 0.11)
+    O1 = oreiller(
+        'or1',
+        (-5.28, 1.62, 3.95),
+        (1.32, 0.17, 2.10),
+        (0, -0.12, 0.03),
+        etoffe('taie', '#d8d0c1'),
+        [MATELAS, TETE, MURB],
+        7.0,
+    )
+    O2 = oreiller(
+        'or2',
+        (-5.20, 2.20, 4.04),
+        (1.22, 0.16, 1.92),
+        (0, -0.30, -0.09),
+        etoffe('taie2', '#2c3552'),
+        [MATELAS, TETE, MURB, O1],
+        6.0,
+    )
+    PLAIDO = nappe('plaid', (-2.02, 2.05, 4.62), 1.45, 3.75, 34, 86, etoffe('plaid2', '#8f4b30', trame=9.0))
+    simuler(PLAIDO, 70, 0.40, 0.7, [COUETTE, SOLB], large=0.05, marge=0.05, frotte=40)
+    epais(PLAIDO, 0.045)
+    for o in (SOLB, MURB):
+        bpy.data.objects.remove(o)
 # table de nuit, livre, réveil : retirés (le bureau va maintenant jusque-là), gardés hors champ pour ne rien changer au reste
 boite((-0.98, -9.62, 3.05), (0.62, 1.20, 0.72), NOYER, 0.03)
 boite((-0.98, -9.27, 3.05), (0.42, 0.09, 0.52), BORDEAUX, 0.012, ry=0.3)

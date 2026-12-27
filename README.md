@@ -33,6 +33,7 @@ La commande assemble `src/` dans `index.html`. Python 3.8 ou plus suffit, il n'y
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |
 | `src/code.js` | le code à l'écran, sur les murs et qui tombe |
+| `src/chargement.js` | le chargement : la tête qui roule sur l'écran |
 | `src/gl.js` | le moteur : textures, tailles, assemblage des images |
 | `src/finesse.js` | mesure la vitesse de la machine et règle la netteté |
 | `src/son.js` | le son, fabriqué en direct |
@@ -47,7 +48,7 @@ La chambre est modélisée par un script et rendue avec Blender. Une fois `pip i
 
 ```sh
 cd blender
-python3 chambre.py vue=a l=2200 s=48   # ordinateur
+python3 chambre.py vue=a l=2200 s=32   # ordinateur
 python3 chambre.py vue=p l=1000 s=48   # téléphone
 python3 chambre.py vue=b l=1400 s=48   # devant l'écran, pour la plongée
 python3 images.py                      # range les rendus dans src/images

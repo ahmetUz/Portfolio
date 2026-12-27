@@ -6,7 +6,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SRC = ICI / 'src'
 # L'ordre compte : chaque fichier s'appuie sur ceux d'avant.
-CODE = ['contenu', 'cerveau', 'images', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'scene', 'finesse', 'ui', 'dialogue', 'fin']
+CODE = ['contenu', 'cerveau', 'images', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'chargement', 'scene', 'finesse', 'ui', 'dialogue', 'fin']
 LUMIERES = {'f': 'fenetre', 'l': 'lampe', 'e': 'ecran'}
 b64 = lambda f: base64.b64encode(f.read_bytes()).decode()
 

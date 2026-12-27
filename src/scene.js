@@ -782,12 +782,14 @@ function plongerDans(suite) {
   if (suite) apresPlongee = suite;
   if (!monde) {
     attend = true;
-    $('entrer').firstElementChild.textContent = 'On entre dès que c’est prêt…';
+    $('entrer').firstElementChild.textContent = 'On entre dès qu’il est prêt…';
     return;
   }
   attend = null;
+  body.classList.add('monde');
   RM.part = true;
   ECR.yc = 0;
+  if (ECR.joie < 9) Object.assign(ECR, { joie: 9, n: Math.max(ECR.n, 230) }); // la fête est finie, on y va
   sPlouf(0.25);
   [0, 2, 4].forEach((n, i) => sNote(n, 0.06, i * 0.09));
   RM.rip = [1, 0, 0];
