@@ -1,15 +1,15 @@
 /* ================= CONTENU : tout ce qui est à vous se change ici ================= */
 const NOM = 'Ahmet Uzun',
-  METIER = 'Développeur';
+  METIER = 'Ingénieur informatique, expert en architecture';
 const MAIL = 'vous@exemple.fr'; // À REMPLACER : l'adresse qui reçoit les demandes
 const BIO =
-  'Ahmet Uzun est développeur. Il fait ce métier parce qu’il aime résoudre les problèmes des gens et leur faciliter la vie.';
+  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
 const OUTILS = ['JavaScript', 'WebGL', 'HTML', 'CSS']; // ce que vous maîtrisez : il répond oui à ceux-là
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'J’aime résoudre les problèmes des gens et leur faciliter la vie.';
+const DEVISE = 'Dites-moi ce qui vous pèse. Vous repartirez plus léger.';
 
 /* dans son ordi vit celui qu'on ne voit pas : l'âme d'Ahmet, qui récupère les problèmes et les transforme */
 const ESPRIT = {
