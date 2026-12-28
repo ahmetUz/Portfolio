@@ -103,8 +103,9 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
   if(rd.z>-.02)return vec4(bru*.10, 1e4);
   float iz = 1./rd.z, z0 = floor((ro.z-avz-.4)*.25)*4.+avz, tc = 1e5, cy = code>.001?cy_():0.;
   if(code>.001) {
-    float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), D = B*B-A*(dot(ro.xy, ro.xy)-76.);
-    tc = (-B+sqrt(max(D, 0.)))/A;
+    // les murs de code s'éloignent quand la pierre prend leur place : l'horizon se dégage peu à peu
+    float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), m = smoothstep(0., .6, code), D = B*B-A*(dot(ro.xy, ro.xy)-76./max(m*m, 1e-5));
+    tc = min((-B+sqrt(max(D, 0.)))/A, 9e3);
   }
   // rm, rx : aucun anneau n'a de matière avant rm, ni (en code) après rx. Un rayon encore au milieu n'en touche aucun :
   // on calcule où il sort de ce tube, et on commence au premier anneau qui peut compter
@@ -169,24 +170,30 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     break;
   }
   if(vo<.001&&tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
-  if(tc<1e4) {
-    if(tc>tm)return vec4(0., 0., 0., -1.);
+  // le jour, tout au bout : une lueur d'abord, qui grandit et devient un soleil à mesure que le code devient pierre
+  float leve = 1.;
+  vec3 mur = vec3(0.);
+  if(code>.001) {
+    leve = 1.-smoothstep(0., .55, code);
+    // l'eau va jusqu'à l'horizon, qui se rapproche en même temps, jusqu'au bout du tunnel
+    if(tm<min(tc, (-28.62/max(leve*leve, .01)-ro.z)*iz))return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
     float an = atan(w.y, w.x);
     vec3 tx = lignes(vec2(-w.z*.060*sign(w.x+1e-4), an*8.7*.105), clamp(log2(tc*.075), 0., 5.5));
     vec3 c = tx*1.05*smoothstep(0., .5, code)*exp(-tc*.020)+vec3(.006, .006, .010);
-    return vec4(mix(c, brume(rd), 1.-exp(-tc*.012)), tc);
+    mur = mix(c, brume(rd), 1.-exp(-tc*.012));
+    if(leve<.002)return vec4(mur, tc);
   }
   float t = (-62.-ro.z)*iz;
   vec2 q = ro.xy+rd.xy*t;
-  float l = length(q), R = 10.5, di = smoothstep(R+.10, R-.10, l);
+  float l = length(q), R = 10.5*(.55+.45*leve), bd_ = mix(5., .10, leve), di = smoothstep(R+bd_, R-bd_, l);
   vec3 c = brume(rd)*1.05+sol*soi*(.42*exp(-max(l-R, 0.)*.30)+.10*exp(-max(l-R, 0.)*.07));
   float lu = length(q-vec2(-.62, .78)*(1.-ecl)*2.6*R), mo = smoothstep(R*1.012+.12, R*1.012-.12, lu);
   vec3 dc = sol*soi*(1.55-.25*smoothstep(0., R, l));
   dc = mix(dc, vec3(.0035)+bru*.02, mo);
   c = mix(c, dc, di);
   c += sol*(.05+.95*soi)*ecl*ecl*.9*exp(-abs(l-R)*1.6)*(.6+.8*ns(vec2(atan(q.y, q.x)*5., time*.12)))*step(R*.99, l);
-  return vec4(mix(c, cl, vo), 1e4);
+  return vec4(mix(mix(mur, c, leve*leve*leve), cl, vo*leve), 1e4);
 }
 `;
 
@@ -881,7 +888,7 @@ uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
 uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
-uniform vec2 look, tcs;
+uniform vec2 look, tcs, lh;
 uniform sampler2D TC;
 uniform float precone, remp;
 uniform int zero;
@@ -960,6 +967,9 @@ void main() {
   float ex = passe>.5?2.:.3;
   if(passe>.5)tf += 1.7;
 ${DX ? MARCHE_DX : MARCHE}  if(m==3) {
+    // le haut du fil, et la lampe quand elle remonte, se perdent dans l'ombre de la voûte
+    al *= 1.-smoothstep(lh.x, lh.y, P.y);
+    if(al<.004)discard;
     q = repL(P);
     float r = length(q.xz), y = q.y+lgr;
     bool inn = dot(n, vec3(q.x, 0., q.z))<0.&&y<0.&&y>-.64&&r<.72;
@@ -1270,6 +1280,7 @@ void main() {
   float k = gP.w*F/c.w, s = 1.-gC.z;
   u = q;
   v = gC;
+  v.w *= smoothstep(.9, 3., c.w); // tout près de nous, une lettre s'efface : sinon elle teinte toute l'image au passage
   gl_Position = vec4((p+q*vec2(k*mix(.62, .085, s*s), k*mix(1., .95, s)))/A, c.z/c.w, 1.);
   if(gP.w<=0.)gl_Position = vec4(9.);
 }

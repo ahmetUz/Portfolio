@@ -76,7 +76,7 @@ async function etalonner(avance) {
       [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
     },
     essai = (mp, n, tout) => {
-      const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp };
+      const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp, LA: { ...LA } };
       let t = 0;
       try {
         scene = 'atelier';
@@ -85,6 +85,7 @@ async function etalonner(avance) {
         cadreAtelier();
         Object.assign(C, CT);
         LUM.lamp = 1;
+        Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
         vivre(1 / 60, 0);
         taille(mp);
         if (tout) repeter();
@@ -95,6 +96,7 @@ async function etalonner(avance) {
         Object.assign(C, sv.C);
         Object.assign(CT, sv.CT);
         LUM.lamp = sv.lamp;
+        Object.assign(LA, sv.LA);
         neuf = true;
         nba = 0;
         dessine(); // la chambre reste à l'écran

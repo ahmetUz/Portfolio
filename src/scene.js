@@ -44,15 +44,39 @@ const C = { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: 0.4 },
   CT = { ...C },
   CV = {};
 let CK = 2.2;
-/* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
-   mais elle ne passe plus jamais derrière un texte */
-const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5, ote: 0 },
+/* la lampe pend de la voûte, au bout d'un long fil qui se perd dans l'ombre. bas : elle est descendue. Sinon elle attend là-haut,
+   où on ne la voit pas : c'est le cas pendant toute la plongée, et elle descend quand on arrive. l : la longueur de son fil.
+   Sur un écran étroit, une fois allumée, elle passe hors champ, à gauche : sa lumière vient toujours du même endroit,
+   mais elle ne gêne plus aucun texte. en : elle est en scène, la vue lui fait de la place */
+const LA = { at: [-2.7, 8.3, -2.6], a: 0, w: 0, bas: false, en: false, l: -1.8, vl: 0, m: 0.25, ote: 0 },
   horsChamp = () => Math.min(LA.at[0], 5.25 * (Math.min(C.shx, 0) - asp) - 1.5),
+  // sur un téléphone, on la veut entière : elle suit le bord de la page, à la distance m. Tant qu'il nage, elle a plus de place
+  pourLui = () => scene === 'atelier' || E.f !== 'nage',
+  pend = () =>
+    portrait() ? Math.max(LA.at[0], C.x + ((C.z - LA.at[2]) / C.F) * (LA.m - asp)) : LA.at[0],
   // ote : de 0 à 1, elle s'écarte aussi sur un grand écran, pour laisser la place aux fenêtres des projets
-  lampeX = () => mix(LA.at[0], horsChamp(), portrait() ? 1 : LA.ote),
+  lampeX = () => mix(pend(), horsChamp(), LA.ote),
+  // sur un téléphone : d'où l'on regarde quand elle est en scène
+  vueLampe = () => 0.42 - Math.max(0, (0.684 - asp) / 0.197),
+  // sur une page étroite, le texte passe au-dessus d'elle : où finit-il, en points depuis le haut ?
+  etroite = () => asp < 1.55,
+  finTexte = () =>
+    portrait()
+      ? 64 + 2.4 * clamp(W_ * 0.049, 18, 25)
+      : clamp(W_ * 0.03, 18, 44) + 72 + 3.5 * clamp(Math.min(W_ * 0.02, H_ * 0.037), 19, 34),
+  // la hauteur qu'on voit à y points du haut de la page, là où pend la lampe
+  hautLampe = (y, k) => k.y + ((1 - (2 * y) / H_ + k.sh) * (k.z - LA.at[2])) / k.F,
+  // la longueur de fil qu'il faut. Tant qu'il nage, la vue est plus basse : elle descend jusque sous le texte
+  filLampe = () =>
+    !LA.bas
+      ? -1.8
+      : etroite() && !pourLui()
+        ? Math.max(2.8, LA.at[1] + 0.14 - hautLampe(finTexte() + 46, CT))
+        : 2.8,
+  balance = () => LA.a * 0.6,
   CORDE = () => {
-    const c = Math.cos(LA.a),
-      s = Math.sin(LA.a),
+    const c = Math.cos(balance()),
+      s = Math.sin(balance()),
       x = -0.3,
       y = -LA.l - 1.88;
     return [lampeX() + c * x - s * y, LA.at[1] + s * x + c * y, LA.at[2] + 0.1];
@@ -160,7 +184,7 @@ function cadreAtelier() {
   LT.large = 0;
   const p = portrait();
   Object.assign(CT, {
-    x: p ? 0.42 : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
+    x: p ? (LA.en ? vueLampe() : 0.42) : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
     y: 1.3,
     z: p ? 10.6 : 10,
     F: 2.4,
@@ -953,6 +977,7 @@ function voler() {
   LT.lamp = 0;
   LT.remp = 0.75;
   LT.nacre = 0;
+  Object.assign(LA, { a: 0, w: 0, bas: false, en: false, l: -1.8, vl: 0 });
   Object.assign(E, {
     f: 'nage',
     x: -0.5,
@@ -1001,6 +1026,7 @@ function voler() {
       LUM.eauC = 1 - ss(0.5, 0.92, u);
       LUM.gra = 0.13 * ss(0.55, 0.95, u);
       LUM.soi = mix(0.45, 1, ss(0.35, 0.95, u));
+      if (u > 0.9 && !LA.bas) descendre();
       if (t > 1.3 && u < 0.86) {
         const n = t > 2.2 ? 2 : 1;
         for (let i = 0; i < n; i++)
@@ -1090,7 +1116,7 @@ function grandir() {
   neuf = true;
   cibleR = null;
   CK = 1.55;
-  cadreAtelier();
+  montrerLampe(true);
   LT.meca += 1;
   LT.remp = 0.85;
   sPlouf(0.1);
@@ -1126,9 +1152,29 @@ function grandir() {
       apres(0.35, () => tirer(true, () => apres(0.25, ouvert)));
     },
   );
+  apres(1.4, () => (cibleR = () => CORDE())); // il remarque la lampe
+}
+/* la plongée se termine : la lampe descend de la voûte, au bout de son fil */
+function descendre() {
+  Object.assign(LA, { bas: true, en: true, ote: 0, m: 0.25, w: portrait() ? 0.14 : 0.22 });
+  bruit(260, 170, 0.05, 1.2, 3);
+}
+/* sur un téléphone, la vue s'écarte pour montrer la lampe, puis revient sur lui */
+function montrerLampe(v) {
+  LA.en = v;
+  if (vue === 'parle' && (!L.id || L.genre === 'geste')) cadreAtelier();
+}
+/* elle hésite, comme une vieille ampoule, puis elle prend */
+function allumer() {
+  LT.remp = 1.25;
+  for (const [t, v] of calme ? [[0, 1]] : [[0, 0.6], [0.07, 0.1], [0.2, 0.8], [0.28, 0.35], [0.4, 1]])
+    apres(t, () => {
+      if (!LT.ecl) LT.lamp = v;
+    });
 }
 /* il tire sur la lampe */
 function tirer(on, fin) {
+  montrerLampe(true);
   cibleR = () => CORDE();
   const B = { i: 0, p: CORDE(), m: 1, r: 0.19 };
   apres(0.15, () => {
@@ -1150,11 +1196,11 @@ function tirer(on, fin) {
           },
           () => {
             LA.tire = 0;
-            LA.w = 0.62;
+            LA.w = portrait() ? -0.34 : -0.62; // sur un téléphone, elle n'a pas la place de se balancer autant
             sClic();
-            LT.remp = on ? 1.25 : 0.55;
-            if (on) LUM.lamp = Math.max(LUM.lamp, 0.7);
-            LT.lamp = on ? 1 : 0;
+            if (on) allumer();
+            else Object.assign(LT, { lamp: 0, remp: 0.55 });
+            apres(1, () => montrerLampe(false));
             E.bras = null;
             cibleR = null;
             E.nb = 0;
@@ -1235,6 +1281,7 @@ function direct() {
   Object.assign(C, CT);
   LUM.lamp = LT.lamp = 1;
   LUM.remp = LT.remp = 1.25;
+  Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
   ouvert();
 }
 /* remonter : on ressort par l'écran, dans la chambre */
@@ -1255,6 +1302,7 @@ function sortir() {
   TL = [];
   AV = [];
   E.bras = null;
+  LA.bas = LA.en = false; // la lampe remonte dans l'ombre
   E.danse = 0;
   E.saut.w = 0;
   E.qv = 1.6;
@@ -1418,7 +1466,11 @@ function pas(dt, eauAussi = true) {
   }
   LA.w += ((-9.8 / 2.3) * Math.sin(LA.a) - LA.w * 0.42) * dt;
   LA.a += LA.w * dt;
-  LA.ote += ((vue === 'projets' && !L.id ? 1 : 0) - LA.ote) * f(2.4);
+  LA.ote += (((portrait() ? !LA.en : vue === 'projets' && !L.id) ? 1 : 0) - LA.ote) * f(2.4);
+  LA.m += ((pourLui() ? 0.19 : 0.25) - LA.m) * f(2);
+  // elle descend avec un peu d'élan, et remonte plus vite
+  LA.vl += LA.bas ? ((filLampe() - LA.l) * 7.5 - LA.vl * 4) * dt : ((filLampe() - LA.l) * 18 - LA.vl * 8) * dt;
+  LA.l += LA.vl * dt;
   E.hk += ((E.hkc ?? E.hk) - E.hk) * f(5);
   {
     const i = E.irT || [0.03, 0.035, 0.05];
@@ -1686,9 +1738,13 @@ function dessine() {
   C.shx += JM[0];
   C.sh += JM[1];
   const cam = [C.x, C.y, C.z],
-    la = LA.a,
+    la = balance(),
     l = LA.l + (LA.tire || 0),
     lx0 = lampeX(),
+    // la hauteur où le fil a fini de se perdre dans l'ombre ; sur une page étroite, il s'efface avant de passer derrière le texte
+    lh = etroite() ? Math.min(8, hautLampe(finTexte() + 4, C)) : 8,
+    // remontée, elle ne se dessine pas du tout
+    lampe = LA.at[1] - l - 2 < lh,
     lpo = [LA.at[0] + Math.sin(la) * (l + 0.42), LA.at[1] - Math.cos(la) * (l + 0.42), LA.at[2]],
     ldi = [Math.sin(la), -Math.cos(la), 0],
     tr = C.F / (C.z + 62),
@@ -1721,8 +1777,8 @@ function dessine() {
     so = LUM.soi * (1 - 0.86 * LUM.ecl);
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
-    llo = [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85],
-    lhi = [lx0 + Math.max(0, lx) + 0.95, LA.at[1] + 0.1, LA.at[2] + 0.85],
+    llo = lampe ? [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85] : [0, 0, 900],
+    lhi = lampe ? [lx0 + Math.max(0, lx) + 0.95, lh, LA.at[2] + 0.85] : [1, 1, 901],
     UE = {
       ...f,
       llo,
@@ -1730,6 +1786,7 @@ function dessine() {
       lat: [lx0, LA.at[1], LA.at[2]],
       la,
       lgr: l,
+      lh: [lh - (etroite() ? 0.45 : 0.9), lh],
       TV: MOT.tex || V.vide,
       ft: T,
       zero: 0,
@@ -1739,8 +1796,9 @@ function dessine() {
       soi: so,
     },
     R = (m) => {
-      const a = boite(f.lo, f.hi, m),
-        b = boite(llo, lhi, m);
+      const a = boite(f.lo, f.hi, m);
+      if (!lampe) return a;
+      const b = boite(llo, lhi, m);
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     };
   const lettres = (mir) => {
