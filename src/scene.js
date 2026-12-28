@@ -597,6 +597,7 @@ function patienter(g) {
   compo(true);
   dire('Laissez-moi chercher…');
   L.occ = false;
+  L.flaque = T;
   remuer();
 }
 function remuer() {
@@ -721,16 +722,17 @@ function arriver(R, av, v) {
     teindre(g, 0.5);
     teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
     cadrer(R);
-    const deja = av === 'attente'; // il est déjà en flaque : le mot en sort tout de suite
+    const deja = av === 'attente', // il est déjà en flaque : le mot en sort, une fois qu'elle s'est étalée
+      reste = calme ? 0 : Math.max(0, 0.8 - (T - (L.flaque ?? -9)));
     if (av !== R.genre && !deja) {
       fondre();
       if (R.genre === 'mot') E.gpc = 0;
     }
-    apres(deja ? 0.14 : av !== R.genre ? 0.42 : 0.22, () => {
+    apres(deja ? 0.14 + reste : av !== R.genre ? 0.42 : 0.22, () => {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(deja ? 0.95 : av !== R.genre ? 1.32 : 1.02, () => {
+    apres(deja ? 0.95 + reste : av !== R.genre ? 1.32 : 1.02, () => {
       montrer(R);
       L.occ = false;
     });
@@ -825,6 +827,7 @@ function fermer(suite) {
   }
   occuper();
   L.sort = true;
+  feuillette = false;
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -1428,6 +1431,33 @@ function direct() {
   Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
   ouvert();
 }
+/* il quitte les projets, la carte ou sa réponse, et se remet face au chat */
+function auRepos() {
+  entendu();
+  if (vue === 'projets' && !L.id) {
+    couper();
+    vue = 'parle';
+    cadreAtelier();
+    seRelever();
+    rangerGouttes();
+    barre('centre');
+    taire();
+    marque();
+    devise();
+    return;
+  }
+  vue = 'parle';
+  if (L.id) return fermer();
+  oublier();
+  couper();
+  reprendrePose();
+}
+/* « Remonter », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
+function remonter() {
+  if (scene !== 'atelier') return;
+  const pose = vue === 'parle' && !VB.envoi && (L.sort || (!L.id && !L.occ));
+  pose ? sortir() : auRepos();
+}
 /* remonter : on ressort par l'écran, dans la chambre */
 function sortir() {
   if (scene !== 'atelier') return;
@@ -1548,7 +1578,7 @@ function vieDesGouttes(dt) {
 const ATT = { p: [0, 0, 0], r: 0, o: 0, w: 0 };
 let guet = null; // ce qu'on survole : sa place à l'écran
 function attention(dt) {
-  const k = 1 - Math.exp(-dt * 6.5),
+  const k = 1 - Math.exp(-dt * 3.2),
     b = VB.g[0],
     A = { p: [0, 0, 0], r: 0, o: 0, w: 0 },
     H = HUM.t > 0 ? HUMEURS[HUM.n] : null;
@@ -1578,8 +1608,8 @@ function attention(dt) {
 /* ---- ses humeurs : il réagit au sens de ce qu'on se dit ----
    joie : ses yeux sourient ; peine : ses paupières tombent ; w : ses yeux s'ouvrent ; o : sa couronne aussi ; r : il penche la tête ; y, z : il se redresse, s'approche */
 const HUMEURS = {
-  content: { joie: 1, o: 0.4, r: 0.12, saut: 5, n: [2, 4, 5], d: 4 },
-  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 2.5, n: [0, 2, 4], d: 5 },
+  content: { joie: 1, o: 0.4, r: 0.12, saut: 2.4, n: [2, 4, 5], d: 4 },
+  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 1.2, n: [0, 2, 4], d: 5 },
   curieux: { w: 0.12, o: 0.3, r: 0.2, z: 0.25, n: [1, 3], d: 3.5 },
   triste: { peine: 1, r: -0.1, y: -0.1, n: [2, 0], d: 5 },
 };
@@ -1597,30 +1627,31 @@ function humeur(dt) {
   E.joieC = h.joie || 0;
   E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
 }
-/* il tressaille dès qu'on clique ou qu'on lui parle, avant même de commencer à répondre */
-let frisson = -9;
+/* on clique, on lui parle : il a entendu. Un battement de paupières et une onde sur l'eau, rien de brusque */
+let compris = -9;
 function entendu() {
-  if (calme || scene !== 'atelier' || T - frisson < 0.25) return; // un clic et ce qu'il déclenche : un seul frisson
-  frisson = T;
-  const s = rnd() < 0.5 ? -1 : 1;
-  E.agit = Math.max(E.agit, 0.55);
-  E.nb = Math.min(E.nb, 0.05); // il cligne des yeux
-  for (const [t, v] of [
-    [0, 2.6],
-    [0.07, -4.4],
-    [0.14, 3.2],
-    [0.21, -1.5],
-  ])
-    anim(
-      0,
-      null,
-      () => {
-        HD[0].w += s * v;
-        for (const e of EL) e[0].w += s * v * 0.5;
-      },
-      t,
-    ).fil = 0; // changer d'avis n'arrête pas un frisson
+  if (calme || scene !== 'atelier' || T - compris < 1.2) return;
+  compris = T;
+  E.nb = Math.min(E.nb, 0.05);
   onde(E.f === 'corps' ? E.x + 3.2 : HD[0].v, HD[2].v - 0.6, 0.9, 10);
+}
+/* ---- son allure ----
+   Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
+const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || VOY.attend > 0 || (VOY.route && !L.id)));
+function allure(s) {
+  if (!occupe()) ALLURE.clics = 0;
+  const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
+    pose = L.occ || VOY.attend > 0 || scene === 'remonte',
+    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
+  ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
+  return ALLURE.v;
+}
+/* un clic de plus */
+function presser() {
+  if (!occupe()) return false;
+  ALLURE.clics++;
+  return true;
 }
 function regard(dt) {
   let c;

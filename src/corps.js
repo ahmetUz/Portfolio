@@ -24,6 +24,7 @@ const E = {
   peineC: 0,
   joie: 0, // les yeux qui sourient, de 0 à 1
   joieC: 0,
+  elan: [0, 0, 0], // sa tête suit le mouvement avec un léger retard : lacet, tangage, roulis
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -361,9 +362,11 @@ function vivre(dt, t) {
     }
   }
   // rotation de la tête : lacet, tangage, roulis, plus un peu d'inertie
-  const y = E.rot[0] + HD[0].w * 0.05,
-    x = E.rot[1] - HD[1].w * 0.03,
-    z = E.rot[2] - HD[0].w * 0.07,
+  // même lancée, elle ne penche jamais de plus d'une dizaine de degrés, et jamais d'un coup
+  const elan = (i, v, m) => (E.elan[i] += (m * Math.tanh(v / m) - E.elan[i]) * f(8)),
+    y = E.rot[0] + elan(0, HD[0].w * 0.05, 0.14),
+    x = E.rot[1] - elan(1, HD[1].w * 0.03, 0.12),
+    z = E.rot[2] - elan(2, HD[0].w * 0.07, 0.17),
     cy = Math.cos(y),
     sy = Math.sin(y),
     cx = Math.cos(x),

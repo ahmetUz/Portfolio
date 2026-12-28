@@ -31,7 +31,10 @@ function contenu(R) {
     g = gde(id) || R.g,
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
-    fin = (a = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button></div>`,
+    fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
+    fleche = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,
+    // à droite, toujours au même endroit : on feuillette les projets sans bouger la souris
+    pas = `<div class="pas"><button type="button" data-a="avant" aria-label="Précédent">${fleche('M16 10H4M9.2 4.8 4 10l5.2 5.2')}<span>Précédent</span></button><button type="button" data-a="suite" aria-label="Suivant"><span>Suivant</span>${fleche('M4 10h12M10.8 4.8 16 10l-5.2 5.2')}</button></div>`,
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -41,20 +44,16 @@ function contenu(R) {
       `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
-        (g.lien
+        g.lien
           ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
-          : '') +
-          (PROJETS.length < 2
-            ? ''
-            : g.lien
-              ? '<button type="button" data-a="suite" aria-label="Projet suivant">Suivant</button>'
-              : A('Projet suivant', 'type="button" data-a="suite"')),
+          : '',
+        pas,
       )
     );
   if (id === 'noir')
     return (
       h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'))}</form>`
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), vue === 'projets' || feuillette ? pas : '')}</form>`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -110,7 +109,8 @@ function poserFiche() {
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
   bords(d);
 }
-let clavier = false;
+let clavier = false,
+  feuillette = false; // on passe d'un projet à l'autre avec « Précédent » et « Suivant »
 function montrer(R) {
   ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
@@ -223,9 +223,12 @@ comp.addEventListener('click', (e) => {
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
-  else if (b.dataset.a === 'suite') {
-    const i = PROJETS.findIndex((_, i) => 'p' + i === L.id);
-    ouvrir('p' + ((i + 1) % PROJETS.length));
+  else if (b.dataset.a === 'suite' || b.dataset.a === 'avant') {
+    // dans l'ordre du tunnel, « Votre problème » compris. Au bout, on repart du début
+    const n = ETAPES.length,
+      i = ETAPES.findIndex((g) => g.id === L.id);
+    feuillette = true;
+    ouvrir(ETAPES[(i + (b.dataset.a === 'suite' ? 1 : n - 1)) % n].id);
   }
 });
 comp.addEventListener('submit', (e) => {
@@ -502,15 +505,7 @@ for (const [k, t] of [
     if (k === 'projets') {
       if (vue === 'projets' && !L.id) {
         if (VOY.attend > 0) return; // un double-clic
-        entendu();
-        vue = 'parle';
-        cadreAtelier();
-        seRelever();
-        rangerGouttes();
-        barre('centre');
-        taire();
-        marque();
-        devise();
+        auRepos();
       } else {
         oublier();
         voirProjets();
@@ -571,8 +566,30 @@ function pressentir(e) {
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
   amorcer((g || (k === 'projets' && vitrine))?.s);
 }
-// chaque clic le fait tressaillir, tout de suite, même s'il n'a rien de nouveau à montrer
-addEventListener('click', (e) => e.target.closest?.('button,a') && entendu(), true);
+/* un clic pendant qu'il bouge : à côté des boutons, ou encore sur le même, il accélère ; sur un autre bouton, c'est un nouvel ordre */
+let clicDe = null;
+addEventListener('pointerdown', (e) => (clicDe = [e.clientX, e.clientY]), true);
+addEventListener(
+  'click',
+  (e) => {
+    const b = e.target.closest?.('button,a,input,textarea,label') || null;
+    if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
+    // « Remonter » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
+    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
+      presser();
+      if (b) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (!b) return;
+    ALLURE.b = b;
+    ALLURE.clics = 0;
+    if (b.matches('button,a')) entendu();
+  },
+  true,
+);
 addEventListener('pointerover', pressentir);
 addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
@@ -799,9 +816,9 @@ cv.addEventListener('pointermove', () => {
 });
 
 /* ---- boutons fixes ---- */
-$('nom').onclick = () => (scene === 'atelier' ? sortir() : 0);
+$('nom').onclick = remonter;
 $('entrer').onclick = () => plongerDans();
-$('remonter').onclick = sortir;
+$('remonter').onclick = remonter;
 $('passer').onclick = () => {
   vite = 5;
   $('passer').blur();
@@ -888,8 +905,9 @@ function boucle(n) {
   if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
   // une image en retard fait avancer la scène d'autant, en plusieurs petits pas : il ne bouge jamais au ralenti
   const s = clamp(ms / 1000, 0.004, 0.1),
-    np = Math.ceil(s / 0.034 - 0.01) * vite,
-    d = (s * vite) / np;
+    passe = s * vite * allure(s),
+    np = Math.max(1, Math.ceil(passe / 0.034 - 0.01)),
+    d = passe / np;
   for (let i = 0; i < np; i++) pas(d, i === np - 1);
   dessine();
   if (!enHaut()) chronometrer();

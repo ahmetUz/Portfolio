@@ -50,7 +50,11 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer »). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
 
-Ses expressions sont dans `HUMEURS`, dans le même fichier.
+Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge le fait accélérer, plusieurs encore davantage : `allure()`, dans le même fichier.
+
+« Remonter » et le nom en haut le ramènent d'abord au repos. S'il y est déjà, on remonte jusqu'à la chambre.
+
+Ses expressions sont dans `HUMEURS`, toujours dans `src/scene.js`.
 
 ## Où se trouve quoi
 

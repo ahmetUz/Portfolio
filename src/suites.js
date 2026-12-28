@@ -154,10 +154,10 @@ function bouler(s) {
   if (calme) return va();
   s.boule = true;
   anim(
-    0.13,
+    0.3,
     (u) => {
-      s.w.v = mix(w, 30, ezc(u));
-      s.h.v = mix(h, 30, u);
+      s.w.v = mix(w, 30, ezi(u));
+      s.h.v = mix(h, 30, ezi(u));
       s.w.w = s.h.w = 0;
     },
     va,

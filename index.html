@@ -78,7 +78,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .fiche h2{margin:0 0 .42em;font-size:clamp(29px,3.1vw,40px);line-height:1;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
 .fiche p{margin:0 0 14px;text-wrap:pretty}.fiche .dit{font-size:clamp(20px,1.8vw,24px);line-height:1.28;font-weight:700}.fiche .petit{font-size:18px;overflow-wrap:anywhere}
 .fiche label{display:block;margin-bottom:8px}.fiche textarea{display:block;width:100%;resize:none;padding:14px 16px;font-size:19px;line-height:1.4;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche textarea:focus{outline:3px solid var(--noir);outline-offset:0}
-.actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.actes .a:hover{background:var(--noir)}
+.actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.actes:has(.pas){gap:10px 16px}.pas{display:flex;gap:14px;margin-left:auto}.pas button{gap:7px;text-decoration:none}.pas span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.pas svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.actes .a:hover{background:var(--noir)}
 .essais{display:flex;flex-wrap:wrap;gap:8px}.essais button{min-height:44px;padding:0 16px;background:#e4e4e1;font-weight:700;font-size:16px}.essais button:hover{background:var(--noir);color:var(--blanc)}
 .fiche ul,.fiche ol{margin:0;padding:0;list-style:none}.fiche li{margin-bottom:12px;text-wrap:pretty}.fiche ol{counter-reset:n}.fiche ol li{counter-increment:n;padding-left:42px;position:relative}.fiche ol li::before{content:counter(n);position:absolute;left:0;top:-.08em;font-size:30px;line-height:1;font-weight:800;color:#7d4e00}
 /* la carte d'un projet défile ; ses boutons restent en bas */
@@ -101,7 +101,9 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
 #texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
+@media(max-width:1180px),(max-height:480px){.actes:has(.pas){gap:4px 12px}.pas{gap:8px}.pas span{display:none}.pas button{justify-content:center;width:44px;height:44px;min-height:44px;border-radius:50%;background:#e3e3de}}@media(hover:hover) and (max-width:1180px){.pas button:hover{background:#d3d3cd}}
 @media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:121px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
+@media(max-aspect-ratio:95/100) and (max-width:600px){.actes:has(.pas){gap:4px 10px}.actes:has(.pas) .a{padding:0 12px}.pas{gap:6px}.pas button{width:42px}}@media(max-width:380px){.actes:has(.pas){gap:4px 8px;font-size:15px}.actes:has(.pas) .a{padding:0 9px}.pas{gap:4px}.pas button{width:40px}}
 @media(max-height:599px) and (max-aspect-ratio:95/100){.legende span{display:none}}
 @media(max-aspect-ratio:95/100){.outils{display:block}.outils dd{margin-bottom:10px}}
 @media(max-height:700px){#dire.long{font-size:15.5px;line-height:1.22}}
@@ -3183,6 +3185,7 @@ const E = {
   peineC: 0,
   joie: 0, // les yeux qui sourient, de 0 à 1
   joieC: 0,
+  elan: [0, 0, 0], // sa tête suit le mouvement avec un léger retard : lacet, tangage, roulis
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -3520,9 +3523,11 @@ function vivre(dt, t) {
     }
   }
   // rotation de la tête : lacet, tangage, roulis, plus un peu d'inertie
-  const y = E.rot[0] + HD[0].w * 0.05,
-    x = E.rot[1] - HD[1].w * 0.03,
-    z = E.rot[2] - HD[0].w * 0.07,
+  // même lancée, elle ne penche jamais de plus d'une dizaine de degrés, et jamais d'un coup
+  const elan = (i, v, m) => (E.elan[i] += (m * Math.tanh(v / m) - E.elan[i]) * f(8)),
+    y = E.rot[0] + elan(0, HD[0].w * 0.05, 0.14),
+    x = E.rot[1] - elan(1, HD[1].w * 0.03, 0.12),
+    z = E.rot[2] - elan(2, HD[0].w * 0.07, 0.17),
     cy = Math.cos(y),
     sy = Math.sin(y),
     cx = Math.cos(x),
@@ -5599,6 +5604,7 @@ function patienter(g) {
   compo(true);
   dire('Laissez-moi chercher…');
   L.occ = false;
+  L.flaque = T;
   remuer();
 }
 function remuer() {
@@ -5723,16 +5729,17 @@ function arriver(R, av, v) {
     teindre(g, 0.5);
     teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
     cadrer(R);
-    const deja = av === 'attente'; // il est déjà en flaque : le mot en sort tout de suite
+    const deja = av === 'attente', // il est déjà en flaque : le mot en sort, une fois qu'elle s'est étalée
+      reste = calme ? 0 : Math.max(0, 0.8 - (T - (L.flaque ?? -9)));
     if (av !== R.genre && !deja) {
       fondre();
       if (R.genre === 'mot') E.gpc = 0;
     }
-    apres(deja ? 0.14 : av !== R.genre ? 0.42 : 0.22, () => {
+    apres(deja ? 0.14 + reste : av !== R.genre ? 0.42 : 0.22, () => {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(deja ? 0.95 : av !== R.genre ? 1.32 : 1.02, () => {
+    apres(deja ? 0.95 + reste : av !== R.genre ? 1.32 : 1.02, () => {
       montrer(R);
       L.occ = false;
     });
@@ -5827,6 +5834,7 @@ function fermer(suite) {
   }
   occuper();
   L.sort = true;
+  feuillette = false;
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -6430,6 +6438,33 @@ function direct() {
   Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
   ouvert();
 }
+/* il quitte les projets, la carte ou sa réponse, et se remet face au chat */
+function auRepos() {
+  entendu();
+  if (vue === 'projets' && !L.id) {
+    couper();
+    vue = 'parle';
+    cadreAtelier();
+    seRelever();
+    rangerGouttes();
+    barre('centre');
+    taire();
+    marque();
+    devise();
+    return;
+  }
+  vue = 'parle';
+  if (L.id) return fermer();
+  oublier();
+  couper();
+  reprendrePose();
+}
+/* « Remonter », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
+function remonter() {
+  if (scene !== 'atelier') return;
+  const pose = vue === 'parle' && !VB.envoi && (L.sort || (!L.id && !L.occ));
+  pose ? sortir() : auRepos();
+}
 /* remonter : on ressort par l'écran, dans la chambre */
 function sortir() {
   if (scene !== 'atelier') return;
@@ -6550,7 +6585,7 @@ function vieDesGouttes(dt) {
 const ATT = { p: [0, 0, 0], r: 0, o: 0, w: 0 };
 let guet = null; // ce qu'on survole : sa place à l'écran
 function attention(dt) {
-  const k = 1 - Math.exp(-dt * 6.5),
+  const k = 1 - Math.exp(-dt * 3.2),
     b = VB.g[0],
     A = { p: [0, 0, 0], r: 0, o: 0, w: 0 },
     H = HUM.t > 0 ? HUMEURS[HUM.n] : null;
@@ -6580,8 +6615,8 @@ function attention(dt) {
 /* ---- ses humeurs : il réagit au sens de ce qu'on se dit ----
    joie : ses yeux sourient ; peine : ses paupières tombent ; w : ses yeux s'ouvrent ; o : sa couronne aussi ; r : il penche la tête ; y, z : il se redresse, s'approche */
 const HUMEURS = {
-  content: { joie: 1, o: 0.4, r: 0.12, saut: 5, n: [2, 4, 5], d: 4 },
-  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 2.5, n: [0, 2, 4], d: 5 },
+  content: { joie: 1, o: 0.4, r: 0.12, saut: 2.4, n: [2, 4, 5], d: 4 },
+  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 1.2, n: [0, 2, 4], d: 5 },
   curieux: { w: 0.12, o: 0.3, r: 0.2, z: 0.25, n: [1, 3], d: 3.5 },
   triste: { peine: 1, r: -0.1, y: -0.1, n: [2, 0], d: 5 },
 };
@@ -6599,30 +6634,31 @@ function humeur(dt) {
   E.joieC = h.joie || 0;
   E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
 }
-/* il tressaille dès qu'on clique ou qu'on lui parle, avant même de commencer à répondre */
-let frisson = -9;
+/* on clique, on lui parle : il a entendu. Un battement de paupières et une onde sur l'eau, rien de brusque */
+let compris = -9;
 function entendu() {
-  if (calme || scene !== 'atelier' || T - frisson < 0.25) return; // un clic et ce qu'il déclenche : un seul frisson
-  frisson = T;
-  const s = rnd() < 0.5 ? -1 : 1;
-  E.agit = Math.max(E.agit, 0.55);
-  E.nb = Math.min(E.nb, 0.05); // il cligne des yeux
-  for (const [t, v] of [
-    [0, 2.6],
-    [0.07, -4.4],
-    [0.14, 3.2],
-    [0.21, -1.5],
-  ])
-    anim(
-      0,
-      null,
-      () => {
-        HD[0].w += s * v;
-        for (const e of EL) e[0].w += s * v * 0.5;
-      },
-      t,
-    ).fil = 0; // changer d'avis n'arrête pas un frisson
+  if (calme || scene !== 'atelier' || T - compris < 1.2) return;
+  compris = T;
+  E.nb = Math.min(E.nb, 0.05);
   onde(E.f === 'corps' ? E.x + 3.2 : HD[0].v, HD[2].v - 0.6, 0.9, 10);
+}
+/* ---- son allure ----
+   Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
+const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || VOY.attend > 0 || (VOY.route && !L.id)));
+function allure(s) {
+  if (!occupe()) ALLURE.clics = 0;
+  const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
+    pose = L.occ || VOY.attend > 0 || scene === 'remonte',
+    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
+  ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
+  return ALLURE.v;
+}
+/* un clic de plus */
+function presser() {
+  if (!occupe()) return false;
+  ALLURE.clics++;
+  return true;
 }
 function regard(dt) {
   let c;
@@ -7483,7 +7519,10 @@ function contenu(R) {
     g = gde(id) || R.g,
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
-    fin = (a = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button></div>`,
+    fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
+    fleche = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,
+    // à droite, toujours au même endroit : on feuillette les projets sans bouger la souris
+    pas = `<div class="pas"><button type="button" data-a="avant" aria-label="Précédent">${fleche('M16 10H4M9.2 4.8 4 10l5.2 5.2')}<span>Précédent</span></button><button type="button" data-a="suite" aria-label="Suivant"><span>Suivant</span>${fleche('M4 10h12M10.8 4.8 16 10l-5.2 5.2')}</button></div>`,
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -7493,20 +7532,16 @@ function contenu(R) {
       `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
-        (g.lien
+        g.lien
           ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
-          : '') +
-          (PROJETS.length < 2
-            ? ''
-            : g.lien
-              ? '<button type="button" data-a="suite" aria-label="Projet suivant">Suivant</button>'
-              : A('Projet suivant', 'type="button" data-a="suite"')),
+          : '',
+        pas,
       )
     );
   if (id === 'noir')
     return (
       h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'))}</form>`
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), vue === 'projets' || feuillette ? pas : '')}</form>`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -7562,7 +7597,8 @@ function poserFiche() {
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
   bords(d);
 }
-let clavier = false;
+let clavier = false,
+  feuillette = false; // on passe d'un projet à l'autre avec « Précédent » et « Suivant »
 function montrer(R) {
   ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
@@ -7675,9 +7711,12 @@ comp.addEventListener('click', (e) => {
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
-  else if (b.dataset.a === 'suite') {
-    const i = PROJETS.findIndex((_, i) => 'p' + i === L.id);
-    ouvrir('p' + ((i + 1) % PROJETS.length));
+  else if (b.dataset.a === 'suite' || b.dataset.a === 'avant') {
+    // dans l'ordre du tunnel, « Votre problème » compris. Au bout, on repart du début
+    const n = ETAPES.length,
+      i = ETAPES.findIndex((g) => g.id === L.id);
+    feuillette = true;
+    ouvrir(ETAPES[(i + (b.dataset.a === 'suite' ? 1 : n - 1)) % n].id);
   }
 });
 comp.addEventListener('submit', (e) => {
@@ -7954,15 +7993,7 @@ for (const [k, t] of [
     if (k === 'projets') {
       if (vue === 'projets' && !L.id) {
         if (VOY.attend > 0) return; // un double-clic
-        entendu();
-        vue = 'parle';
-        cadreAtelier();
-        seRelever();
-        rangerGouttes();
-        barre('centre');
-        taire();
-        marque();
-        devise();
+        auRepos();
       } else {
         oublier();
         voirProjets();
@@ -8023,8 +8054,30 @@ function pressentir(e) {
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
   amorcer((g || (k === 'projets' && vitrine))?.s);
 }
-// chaque clic le fait tressaillir, tout de suite, même s'il n'a rien de nouveau à montrer
-addEventListener('click', (e) => e.target.closest?.('button,a') && entendu(), true);
+/* un clic pendant qu'il bouge : à côté des boutons, ou encore sur le même, il accélère ; sur un autre bouton, c'est un nouvel ordre */
+let clicDe = null;
+addEventListener('pointerdown', (e) => (clicDe = [e.clientX, e.clientY]), true);
+addEventListener(
+  'click',
+  (e) => {
+    const b = e.target.closest?.('button,a,input,textarea,label') || null;
+    if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
+    // « Remonter » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
+    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
+      presser();
+      if (b) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (!b) return;
+    ALLURE.b = b;
+    ALLURE.clics = 0;
+    if (b.matches('button,a')) entendu();
+  },
+  true,
+);
 addEventListener('pointerover', pressentir);
 addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
@@ -8251,9 +8304,9 @@ cv.addEventListener('pointermove', () => {
 });
 
 /* ---- boutons fixes ---- */
-$('nom').onclick = () => (scene === 'atelier' ? sortir() : 0);
+$('nom').onclick = remonter;
 $('entrer').onclick = () => plongerDans();
-$('remonter').onclick = sortir;
+$('remonter').onclick = remonter;
 $('passer').onclick = () => {
   vite = 5;
   $('passer').blur();
@@ -8340,8 +8393,9 @@ function boucle(n) {
   if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
   // une image en retard fait avancer la scène d'autant, en plusieurs petits pas : il ne bouge jamais au ralenti
   const s = clamp(ms / 1000, 0.004, 0.1),
-    np = Math.ceil(s / 0.034 - 0.01) * vite,
-    d = (s * vite) / np;
+    passe = s * vite * allure(s),
+    np = Math.max(1, Math.ceil(passe / 0.034 - 0.01)),
+    d = passe / np;
   for (let i = 0; i < np; i++) pas(d, i === np - 1);
   dessine();
   if (!enHaut()) chronometrer();
@@ -10213,6 +10267,7 @@ function demander(txt, sur = false, de) {
   if (scene !== 'atelier') return;
   repos = 0;
   if (!q) {
+    if (presser()) return; // Entrée une deuxième fois : il accélère
     VB.g[0].w.w -= 300;
     VB.g[0].r = 4;
     champQ.focus({ preventScroll: true });
@@ -10334,12 +10389,12 @@ function gober(de) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  vol(g, calme ? 0.15 : av ? 0.5 : 0.7, () => {
+  vol(g, calme ? 0.15 : av ? 0.6 : 0.8, () => {
     cibleR = null;
     E.oc = 0.6;
     if (av) teindre(g, 0.4);
     else boire(g);
-    apres(av || calme ? 0.02 : 0.3, () => patienter(g));
+    apres(av || calme ? 0.02 : 0.42, () => patienter(g));
   });
 }
 /* vers les projets, il ne s'arrête pas pour boire : la goutte le rattrape pendant qu'il plonge */
@@ -10594,10 +10649,10 @@ function bouler(s) {
   if (calme) return va();
   s.boule = true;
   anim(
-    0.13,
+    0.3,
     (u) => {
-      s.w.v = mix(w, 30, ezc(u));
-      s.h.v = mix(h, 30, u);
+      s.w.v = mix(w, 30, ezi(u));
+      s.h.v = mix(h, 30, ezi(u));
       s.w.w = s.h.w = 0;
     },
     va,

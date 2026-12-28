@@ -1148,6 +1148,7 @@ function demander(txt, sur = false, de) {
   if (scene !== 'atelier') return;
   repos = 0;
   if (!q) {
+    if (presser()) return; // Entrée une deuxième fois : il accélère
     VB.g[0].w.w -= 300;
     VB.g[0].r = 4;
     champQ.focus({ preventScroll: true });
@@ -1269,12 +1270,12 @@ function gober(de) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  vol(g, calme ? 0.15 : av ? 0.5 : 0.7, () => {
+  vol(g, calme ? 0.15 : av ? 0.6 : 0.8, () => {
     cibleR = null;
     E.oc = 0.6;
     if (av) teindre(g, 0.4);
     else boire(g);
-    apres(av || calme ? 0.02 : 0.3, () => patienter(g));
+    apres(av || calme ? 0.02 : 0.42, () => patienter(g));
   });
 }
 /* vers les projets, il ne s'arrête pas pour boire : la goutte le rattrape pendant qu'il plonge */
