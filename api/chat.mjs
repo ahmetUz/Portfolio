@@ -51,9 +51,13 @@ export function motGeant(s) {
     .split(' ')
     .filter(Boolean);
   const tient = () => M.length <= 3 && M.join(' ').length <= MOT_MAX;
+  // « Seul ou en équipe » : sans ses petits mots, il garde ses deux côtés
+  if (!tient() && M.some((m) => /^(ou|et)$/i.test(m))) M = M.filter((m) => !/^(en|de|du|des|l[ea]s?|une?|au|aux)$/i.test(m));
+  if (!tient()) M = M.filter((m) => !/^plus$/i.test(m)); // « Son plus gros projet »
   while (M.length > 2 && !tient()) M.pop();
   while (M.length > 1 && DETERMINANT.test(M.at(-1))) M.pop();
   if (!tient() && DETERMINANT.test(M[0])) M.shift();
+  if (!tient() && M.length === 2) M = [M.find((m, i) => i && m.length <= MOT_MAX) || M[0]]; // « Expérience finance » : le plus précis
   if (!M.length || PHRASE.test(M[0]) || !tient() || DETERMINANT.test(M[0]) && M.length === 1) return '';
   const v = M.join(' ');
   if (/^(oui|non|réponse|question|inconnu)$/i.test(v) || !/^[\p{L}\p{N}+#' ’-]+$/u.test(v)) return '';
