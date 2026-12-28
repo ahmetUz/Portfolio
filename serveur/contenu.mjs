@@ -39,6 +39,7 @@ const ESPRIT = {
 /* UN PROJET se montre deux fois : d'abord une fenêtre avec son site, puis la carte qu'on fait défiler.
    t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
    img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
+   film : une courte vidéo muette de la page, en boucle, dans films/. Elle recouvre la capture quand la fenêtre est ouverte
    q : le problème ; d : ce que c'est devenu ; chiffres : [le nombre, ce qu'il compte]
    suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
@@ -60,7 +61,7 @@ const PROJETS = [
     suite: [
       [
         'Son rôle',
-        'Développeur full-stack chez Goodwave, en stage puis en alternance, de septembre 2024 à avril 2026.',
+        'Développeur full-stack chez Goodwave, de septembre 2024 à avril 2026.',
       ],
       [
         'Ce qu’il a fait',
@@ -86,6 +87,7 @@ const PROJETS = [
     adr: 'nesil-france-signaletique.com',
     lien: 'https://www.nesil-france-signaletique.com', // l'accueil, public ; jamais la page de connexion
     img: 'nesil',
+    film: 'films/nesil.mp4',
     q: 'Préparer un bon à tirer prenait environ deux heures.',
     d: 'Il en faut maintenant 10 à 20 minutes. C’est l’épreuve que le client valide avant l’impression : une erreur, et il faut réimprimer.',
     chiffres: [
@@ -95,7 +97,7 @@ const PROJETS = [
     suite: [
       [
         'Son rôle',
-        'Développeur full-stack en freelance pour Nesil France, spécialiste du montage de stands, depuis 2025.',
+        'Développeur full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
       ],
       [
         'Ce qu’il a fait',

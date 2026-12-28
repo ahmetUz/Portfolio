@@ -36,4 +36,17 @@ const vueDe = (p) =>
     VUES[p.img]
       ? `<img src="${VUES[p.img]}" alt="" draggable="false">`
       : `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${affiche(p)}</svg>`
-  }</span>`;
+  }${p.film ? `<video data-film="${p.film}" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>` : ''}</span>`;
+/* le film de la page : chargé la première fois qu'on ouvre la fenêtre, arrêté dès qu'on ne la regarde plus.
+   S'il ne peut pas tourner (économie d'énergie, réseau), la capture reste dessous */
+function filmer(e, oui) {
+  const v = e?.querySelector('video');
+  if (!v || calme || navigator.connection?.saveData) return;
+  if (!oui) return v.src && v.pause();
+  if (!v.src) {
+    v.muted = true;
+    v.onplaying = () => v.classList.add('tourne');
+    v.src = v.dataset.film;
+  }
+  if (v.paused) v.play().catch(() => {});
+}

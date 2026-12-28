@@ -107,6 +107,7 @@ function montrer(R) {
   poserFiche();
   comp.offsetWidth;
   comp.classList.add('in');
+  bords(comp.querySelector('.defile'));
   comp.inert = false;
   if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
@@ -117,12 +118,14 @@ function montrer(R) {
 function bords(d) {
   if (!d) return;
   const y = d.scrollTop,
+    vue_ = d.querySelector('.vue'),
     r = d.scrollHeight - d.clientHeight - y;
   for (const [k, v] of [
     ['--h', Math.round(clamp(y, 0, 44))],
     ['--b', Math.round(clamp(r, 0, 44))],
   ])
     if (d[k] !== v) d.style.setProperty(k, (d[k] = v) + 'px');
+  filmer(vue_ && d, comp.classList.contains('in') && y < vue_?.offsetHeight + 30);
   comp.classList.toggle('reste', r > 12); // la flèche « lire la suite » n'est là que s'il en reste
 }
 comp.addEventListener(
@@ -134,6 +137,7 @@ comp.addEventListener(
   { capture: true, passive: true },
 );
 function cacher() {
+  filmer(comp, false);
   comp.classList.remove('in');
   comp.inert = true;
 }
@@ -480,6 +484,7 @@ function suivreBoule(g) {
   if (pr !== g.pr) {
     g.s.classList.toggle('prete', (g.pr = pr));
     g.s.tabIndex = pr ? 0 : -1;
+    filmer(g.s, pr);
   }
   if (!f) return;
   const { l, h } = SITES,

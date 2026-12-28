@@ -4,7 +4,7 @@ Mon portfolio. On arrive dans ma chambre, le soir, devant mon ordinateur allumé
 
 ## Voir la page
 
-Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance. Seul le chat a besoin d’un serveur, et uniquement pour les questions que ses règles ne reconnaissent pas : voir « L’IA du chat ».
+Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance, sauf les courtes vidéos des projets, dans `films/`. Seul le chat a besoin d’un serveur, et uniquement pour les questions que ses règles ne reconnaissent pas : voir « L’IA du chat ».
 
 ## Changer les textes
 
@@ -20,7 +20,8 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 1. Dans `src/contenu.js`, copier un bloc de `PROJETS` et le remplir. Chaque champ est expliqué au-dessus de la liste.
 2. Poser une capture du site dans `src/images/projets/`, avec le nom écrit dans `img` : `unicse.webp`, par exemple. Format paysage, 960 pixels de large, moins de 120 Ko. Sans capture, la fenêtre montre le nom du projet.
-3. Lancer `python3 construire.py`.
+3. S'il y a une animation à montrer, poser une vidéo muette de quelques secondes dans `films/` (MP4 H.264, 832 × 520, moins de 500 Ko) et l'indiquer dans `film`. Elle n'est chargée qu'à l'ouverture de la fenêtre.
+4. Lancer `python3 construire.py`.
 
 La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Un seul projet s'affiche en fenêtre, le premier de la liste pour commencer ; les autres attendent en boules, à sa couleur, et s'ouvrent quand on passe dessus ou qu'on les touche.
 
