@@ -640,14 +640,23 @@ let tenir = false,
   appel = 0;
 /* le chargement se lit sur l'écran de l'ordi : voir chargement.js */
 const avancer = (x) => (ECR.charge = Math.max(ECR.charge, x));
+/* le clavier d'un téléphone n'est pas un changement d'écran : tant qu'on écrit, on ne touche à rien.
+   Une fois le champ quitté, on vérifie que rien n'a changé pendant ce temps */
+const ecritAuDoigt = () =>
+  matchMedia('(pointer:coarse)').matches && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+let recadrage = 0;
+function recadrer(delai = 0) {
+  clearTimeout(recadrage);
+  recadrage = setTimeout(() => {
+    if (lui_ && innerWidth === W_ && ecritAuDoigt()) return;
+    if (scrollY || scrollX) scrollTo(0, 0); // le clavier peut laisser la page décalée
+    if (innerWidth !== W_ || innerHeight !== H_) cadrerTout();
+  }, delai);
+}
+addEventListener('focusout', () => recadrer(450)); // le temps que le clavier se range
+window.visualViewport?.addEventListener('resize', () => recadrer(250));
 function cadrerTout() {
-  if (
-    lui_ &&
-    innerWidth === W_ &&
-    document.activeElement === champQ &&
-    matchMedia('(pointer:coarse)').matches
-  )
-    return;
+  mesurerFenetre();
   taille();
   mesurerVerre();
   if (scene === 'haut') {
@@ -748,7 +757,7 @@ function demarrer(d) {
       console.error(e);
       perdu();
     });
-  addEventListener('resize', cadrerTout);
+  addEventListener('resize', () => recadrer());
 }
 cv.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();

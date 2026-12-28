@@ -169,10 +169,16 @@ let iw = 1,
   nba = 0; // nba : images déjà rassemblées
 const REMPLI = { r: [1, 1], c: [1, 1], v: [1, 1] }; // la part remplie du reflet, du premier lancer et du mouvement
 const CP = [0, 0, 0, 0, 0];
-function taille(mp = FIN.mp) {
+/* la taille de la page. Seul un vrai changement d'écran la fait relire (voir cadrerTout) : sur un iPhone, le clavier fait croire
+   que la fenêtre a rétréci. L'image est posée en pixels, comme les textes : la barre en verre et ce qu'on y écrit ne se séparent pas */
+function mesurerFenetre() {
   W_ = innerWidth;
   H_ = innerHeight;
   asp = W_ / H_;
+  cv.style.width = W_ + 'px';
+  cv.style.height = H_ + 'px';
+}
+function taille(mp = FIN.mp) {
   const d = Math.min(devicePixelRatio || 1, FIN.dens, Math.sqrt(3e6 / (W_ * H_)));
   cw = Math.max(2, Math.round(W_ * d));
   ch = Math.max(2, Math.round(H_ * d));
@@ -405,6 +411,7 @@ function installerPiece() {
   P.chb = finir(prog(VS, FCHB));
   V.chb = vao('chb', [['q', tri, 2]]);
   V.rien = gl.createTexture();
+  mesurerFenetre();
   taille();
   return plaques(droit() ? 'pb' : 'ab');
 }
