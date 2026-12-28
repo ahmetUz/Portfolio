@@ -1,5 +1,5 @@
 /* ================= CE QU'IL COMPREND =================
-   Pas d'intelligence artificielle ici : des règles, lues dans l'ordre, et un peu de tolérance aux fautes.
+   Pas d'intelligence artificielle ici (elle est dans dialogue.js et api/chat.mjs) : des règles, lues dans l'ordre, et un peu de tolérance aux fautes.
    comprendre('t dispo qand ?') rend {id:'rdv'} */
 const plat = (s) =>
   s
@@ -508,7 +508,7 @@ function comprendre(brut) {
   }
   let r = regles(t, brut);
   const n = t.split(' ').length;
-  if (!r && n < 9)
+  if (!r && n < 9) {
     r = regles(
       corriger(
         t
@@ -518,6 +518,9 @@ function comprendre(brut) {
       ),
       brut,
     );
+    if (r) r.devine = true; // compris en corrigeant une faute : moins sûr
+    if (/^(remonter|son_non|son_oui)$/.test(r?.id)) r = null; // on ne quitte pas la scène sur une devinette
+  }
   if (r) return r;
   return !/\?/.test(brut) && n >= 6 ? { id: 'probleme' } : { id: 'inconnu' };
 }

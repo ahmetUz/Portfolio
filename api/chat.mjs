@@ -1,15 +1,18 @@
 /* ================= LE CHAT, CÔTÉ SERVEUR =================
-   Fonction Vercel : POST /api/chat {q} -> {v, d, action}, ou {sait: false} quand l'IA n'a pas la réponse.
-   La page n'appelle ceci que si ses propres règles (src/cerveau.js) n'ont rien trouvé.
+   Fonction Vercel : POST /api/chat {q} -> l'IA choisit qui répond :
+   {choix: 'danse'}                       une réponse toute faite du site
+   {choix: 'ia_repond', v, d, action}     elle répond elle-même
+   {choix: 'ne_sait_pas', v}              l'information sur Ahmet manque
+   La page règle seule les messages évidents : voir evident() dans src/dialogue.js.
    Tous les garde-fous sont ici : rien de ce que fait le navigateur ne peut les enlever.
    Réglage Vercel : ANTHROPIC_API_KEY, dans Settings > Environment Variables. */
-import { CONSIGNES, SCHEMA, ACTIONS } from '../serveur/consignes.mjs';
+import { CONSIGNES, SCHEMA, ACTIONS, CHOIX } from '../serveur/consignes.mjs';
 import { TARIF } from '../serveur/contenu.mjs';
 
 const MODELE = 'claude-haiku-5-5';
 const QUESTION_MAX = 240, // comme le champ de la page
   CORPS_MAX = 2000,
-  MOT_MAX = 14,
+  MOT_MAX = 16, // caractères, sur 3 mots au plus
   PHRASE_MAX = 240,
   ATTENTE = 8000; // ms
 
@@ -18,9 +21,9 @@ const QUESTION_MAX = 240, // comme le champ de la page
    et il repart à zéro avec elle. La vraie limite se règle dans le pare-feu Vercel : voir README. */
 const MINUTE = 60e3,
   JOUR = 864e5,
-  PAR_MINUTE = 6,
-  PAR_JOUR = 40,
-  TOTAL_JOUR = 500;
+  PAR_MINUTE = 10,
+  PAR_JOUR = 80,
+  TOTAL_JOUR = 1500;
 const passages = new Map();
 let total = { n: 0, fin: 0 };
 function tropDeQuestions(ip, t = Date.now()) {
@@ -54,12 +57,31 @@ function memeSite(req) {
   }
 }
 
+/* le mot géant : le sujet de la question. Trop long, il perd sa fin, puis son déterminant ; '' s'il n'en reste rien */
+const DETERMINANT = /^(l[ea]s?|une?|des?|du|son|sa|ses|mon|ma|mes|ton|ta|tes|votre|vos|notre|nos|leurs?|ce|cet|cette|ces|au|aux|à|et|ou|en)$/i;
+export function motGeant(s) {
+  let M = propre(s)
+    .replace(/[«»"“”.,;:!?…()]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  const tient = () => M.length <= 3 && M.join(' ').length <= MOT_MAX;
+  while (M.length > 2 && !tient()) M.pop();
+  while (M.length > 1 && DETERMINANT.test(M.at(-1))) M.pop();
+  if (!tient() && DETERMINANT.test(M[0])) M.shift();
+  if (!M.length || !tient() || DETERMINANT.test(M[0]) && M.length === 1) return '';
+  const v = M.join(' ');
+  if (/^(oui|non|réponse|question|inconnu)$/i.test(v) || !/^[\p{L}\p{N}+#' ’-]+$/u.test(v)) return '';
+  return v[0].toLocaleUpperCase('fr') + v.slice(1);
+}
+
 /* on relit la réponse avant de l'envoyer : pas de lien, d'adresse, ni de prix qui ne vienne pas du site */
 export function relire(r) {
-  if (!r || r.sait !== true) return null;
-  const v = propre(r.v).replace(/[.…]+$/, '');
+  if (!r || !CHOIX.includes(r.choix)) return null;
+  if (r.choix === 'ne_sait_pas') return { choix: r.choix, v: motGeant(r.v) || '?' };
+  if (r.choix !== 'ia_repond') return { choix: r.choix };
+  const v = motGeant(r.v) || 'Voilà';
   let d = propre(r.d);
-  if (!v || !d || v.length > MOT_MAX) return null;
+  if (!d) return null;
   if (/https?:|www\.|@|\b[\w-]+\.(com|fr|net|org|io|dev|app)\b/i.test(v + ' ' + d)) return null;
   const prix = (v + ' ' + d).match(/\d[\d\s.,]*\s?(€|\$|£|k€|euros?|dollars?)/gi) || [],
     plat = (s) => s.replace(/\s/g, '');
@@ -70,7 +92,7 @@ export function relire(r) {
     if (i < 40) return null;
     d = c.slice(0, i + 1);
   }
-  return { sait: true, v, d, action: ACTIONS.includes(r.action) ? r.action : 'aucune' };
+  return { choix: 'ia_repond', v, d, action: ACTIONS.includes(r.action) ? r.action : 'aucune' };
 }
 
 async function demanderClaude(q, cle) {
@@ -113,7 +135,7 @@ export async function POST(req) {
   const ip = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '?';
   if (tropDeQuestions(ip)) return rendre({ erreur: 'doucement' }, 429);
   try {
-    return rendre(relire(await demanderClaude(q, cle)) || { sait: false });
+    return rendre(relire(await demanderClaude(q, cle)) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
     return rendre({ erreur: 'indisponible' }, 502);

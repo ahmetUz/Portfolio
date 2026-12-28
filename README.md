@@ -45,7 +45,13 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 ## L’IA du chat
 
-Les questions sont d’abord reconnues par des règles, et les réponses sont écrites d’avance. Quand aucune règle ne correspond, la page demande à `/api/chat`, une fonction Vercel sans framework, qui interroge Claude Haiku. En cas de panne ou sans clé, il répond « ? » et propose un mail.
+Qui répond à un message ?
+
+1. **Évident** (« danse », « ses projets », « 12 × 7 », un bouton du site) : les règles de `src/cerveau.js`, tout de suite, avec une réponse écrite d’avance.
+2. **Tout le reste** : la page demande à `/api/chat`, une fonction Vercel sans framework. Claude Haiku lit la phrase et choisit une réponse toute faite, répond lui-même, ou dit qu’il ne sait pas.
+3. **IA absente, lente ou en panne** : les règles reprennent la main.
+
+La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`.
 
 Pour l’activer sur Vercel :
 
