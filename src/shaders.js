@@ -62,7 +62,8 @@ vec4 prj(vec3 w) {
    code : 1 = tout est écrit, 0 = tout est bâti. gra : ce qui reste gravé et luit un peu dans la pierre */
 const LIEU = `
 uniform vec3 sol, bru, lpo, ldi;
-uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC;
+// avz : les mètres parcourus dans le tunnel, d'un projet à l'autre. Lui et la caméra ne bougent pas : c'est le lieu qui défile
+uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz;
 uniform sampler2D TK;
 uniform vec4 pt;
 const float RA = 7.2;
@@ -99,7 +100,7 @@ vec3 lignes(vec2 u, float l) {
 // renvoie la couleur, et la distance (-1 : on a touché l'eau avant)
 vec4 decor(vec3 ro, vec3 rd, float tm) {
   if(rd.z>-.02)return vec4(bru*.10, 1e4);
-  float iz = 1./rd.z, z0 = floor((ro.z-.4)*.25)*4., tc = 1e5, cy = code>.001?cy_():0.;
+  float iz = 1./rd.z, z0 = floor((ro.z-avz-.4)*.25)*4.+avz, tc = 1e5, cy = code>.001?cy_():0.;
   if(code>.001) {
     float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), D = B*B-A*(dot(ro.xy, ro.xy)-76.);
     tc = (-B+sqrt(max(D, 0.)))/A;
@@ -112,13 +113,16 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
   float a2 = dot(rd.xy, rd.xy)+1e-6, b2 = dot(o2, rd.xy), c2 = dot(o2, o2)-rm*rm, saut = 0.;
   if(c2<0.)saut = clamp(floor((z0-.62-ro.z-rd.z*(-b2+sqrt(b2*b2-a2*c2))/a2)*.25)+1., 0., 40.);
   z0 -= 4.*saut;
+  // cl, vo : un anneau qui arrive au loin se dessine peu à peu, il n'apparaît pas d'un coup
+  vec3 cl = vec3(0.);
+  float vo = 0.;
   for(int i = 0;i<13;i++) {
     float zk = z0-4.*float(i);
-    if(zk<-29.)break;
+    if(zk<-31.99)break;
     float t = (zk-ro.z)*iz;
     if(t>tm)return vec4(0., 0., 0., -1.);
     if(t>tc)break;
-    float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
+    float k = (avz-zk)*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
     float t2 = (zk-.62-ro.z)*iz, r0 = rm+lz, r1 = rx+lz;
     vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
@@ -158,9 +162,12 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
       c = mix(c, em, smoothstep(.12, .70, code));
     }
     float f = 1.-exp(-t*.031);
-    return vec4(mix(c, brume(rd), f), t);
+    cl = mix(c, brume(rd), f);
+    vo = smoothstep(-32., -28., zk);
+    if(vo>.999)return vec4(cl, t);
+    break;
   }
-  if(tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
+  if(vo<.001&&tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
   if(tc<1e4) {
     if(tc>tm)return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
@@ -178,7 +185,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
   dc = mix(dc, vec3(.0035)+bru*.02, mo);
   c = mix(c, dc, di);
   c += sol*(.05+.95*soi)*ecl*ecl*.9*exp(-abs(l-R)*1.6)*(.6+.8*ns(vec2(atan(q.y, q.x)*5., time*.12)))*step(R*.99, l);
-  return vec4(c, 1e4);
+  return vec4(mix(c, cl, vo), 1e4);
 }
 `;
 
@@ -837,11 +844,12 @@ out vec4 o;
 uniform sampler2D T;
 uniform vec2 tx;
 uniform vec4 dom, sp[12], sd[6];
-uniform float dt, time, dte;
+// dec : quand il nage, l'eau défile sous lui. Toujours d'un nombre entier de points, pour ne rien ramollir
+uniform float dt, time, dte, dec;
 void main() {
-  vec2 w = dom.xy+uv*dom.zw;
-  vec4 c = texture(T, uv);
-  float m = (texture(T, uv+vec2(tx.x, 0.)).r+texture(T, uv-vec2(tx.x, 0.)).r+texture(T, uv+vec2(0., tx.y)).r+texture(T, uv-vec2(0., tx.y)).r)*.25;
+  vec2 w = dom.xy+uv*dom.zw, a = uv+vec2(0., dec);
+  vec4 c = texture(T, a);
+  float m = (texture(T, a+vec2(tx.x, 0.)).r+texture(T, a-vec2(tx.x, 0.)).r+texture(T, a+vec2(0., tx.y)).r+texture(T, a-vec2(0., tx.y)).r)*.25;
   float v = (c.g+(m-c.r)*1.05)*.9915, h = (c.r+v)*.9985;
   for(int i = 0;i<12;i++) {
     if(sp[i].z<=0.)continue;
@@ -855,8 +863,8 @@ void main() {
     vec2 q = w*.55+time*.03;
     float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
     vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
-    ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
-    dy = texture(T, uv-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
+    ve -= vec2(texture(T, a+vec2(tx.x, 0.)).r-texture(T, a-vec2(tx.x, 0.)).r, texture(T, a+vec2(0., tx.y)).r-texture(T, a-vec2(0., tx.y)).r)*1.6;
+    dy = texture(T, a-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
     for(int i = 0;i<6;i++) {
       if(sd[i].z<=0.)continue;
       vec2 d = (w-sd[i].xy)/sd[i].z;
@@ -866,7 +874,9 @@ void main() {
     }
   }
   vec2 b = smoothstep(vec2(0.), vec2(.02), uv)*smoothstep(vec2(0.), vec2(.02), 1.-uv);
-  h *= mix(.9, 1., min(b.x, b.y));
+  // ce qui entre dans le bassin est de l'eau calme
+  h *= mix(.9, 1., min(b.x, b.y))*step(0., a.y)*step(a.y, 1.);
+  dy *= step(0., a.y)*step(a.y, 1.);
   o = vec4(clamp(h, -1.2, 1.2), clamp(v, -1., 1.), clamp(dy, 0., 1.4));
 }
 `;
@@ -900,7 +910,7 @@ void main() {
       s = texture(TW, u);
       g = vec2(texture(TW, u+vec2(tw_.x, 0.)).r-texture(TW, u-vec2(tw_.x, 0.)).r, texture(TW, u+vec2(0., tw_.y)).r-texture(TW, u-vec2(0., tw_.y)).r)*3.4;
     }
-    vec2 f = w.xz*vec2(.9, 1.9);
+    vec2 wm = vec2(w.x, w.z-avz), f = wm*vec2(.9, 1.9);
     float n0 = ns(f+time*vec2(.21, .13)), n1 = ns(f*2.3-time*vec2(.17, .26));
     vec2 pe = vec2(ns(f+vec2(.4, 0.)+time*vec2(.21, .13))-n0+.5*(ns(f*2.3+vec2(.4, 0.)-time*vec2(.17, .26))-n1), ns(f+vec2(0., .4)+time*vec2(.21, .13))-n0+.5*(ns(f*2.3+vec2(0., .4)-time*vec2(.17, .26))-n1));
     vec3 n = normalize(vec3(-(g+pe*.055)/(1.+tw*.055), 1.).xzy);
@@ -915,7 +925,7 @@ void main() {
     if(s.a+s.b>.002) {
       vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
       vec3 ic = mix(enc, enb, sepa);
-      float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
+      float la_ = s.b*(.75+.5*fb(wm*2.2+time*.1)), en = s.a*(.7+.6*fb(wm*2.6-time*.08));
       c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
       c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
     }
@@ -1089,6 +1099,7 @@ precision highp float;
 in vec2 q;
 ${PRJ}uniform vec4 bil;
 uniform vec2 A, eti;
+uniform float prof;
 out vec2 u;
 out float kx;
 void main() {
@@ -1097,7 +1108,7 @@ void main() {
   float k = bil.w*F/c.w;
   kx = k;
   u = q*(1.25+1.15*length(eti));
-  gl_Position = vec4((p+u*k)/A, 0., 1.);
+  gl_Position = vec4((p+u*k)/A, prof*c.z/c.w, 1.);
 }
 `;
 const FBIL =
@@ -1107,6 +1118,7 @@ in vec2 u;
 in float kx;
 out vec4 o;
 uniform vec3 col, sol, bru, ldl;
+uniform vec4 brb;
 uniform float soi, lamp, time, ph, noir, al, mir, pxl;
 uniform vec2 eti;
 void main() {
@@ -1138,6 +1150,7 @@ void main() {
   c += vec3(1.)*(sp*(.4+1.6*lamp)+smoothstep(.20, .13, length((q-vec2(-.36, .44))*vec2(1., 1.35)))*(.35+.55*lamp));
   float g = length(n.xy/max(nv, .12));
   c += (bru*.5+sol*soi*.35)*pow(1.-nv, 4.)*(.4+.6*sin(8./max(g, .3)));
+  c = mix(c, brb.rgb, brb.a);
   o = vec4(ton(c), 1.)*a*al;
 }
 `;
@@ -1195,7 +1208,8 @@ uniform vec3 cam, camv, hc, hcv, bc, bcv, bh, fc, fcv;
 uniform vec3 ec[4], ei[4], ecv[4], eiv[4];
 uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
-uniform float F, Fv, hk, hkv, gp, fg, fs, fsv;
+// avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
+uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
 uniform int nbr;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
@@ -1203,7 +1217,16 @@ void main() {
   float z = 1.;
   for(int y = -1;y<=1;y++)for(int x = -1;x<=1;x++)z = min(z, texelFetch(ZP, clamp(c+ivec2(x, y), ivec2(0), mx), 0).r);
   o = vec4(0.);
-  if(z>.9999)return;
+  if(z>.9999) {
+    // le lieu, quand il défile : on cherche l'anneau qu'on voit ici. L'eau reflète le même tunnel, la tête en bas : même calcul
+    if(abs(dav)<1e-4)return;
+    vec2 r = (uv*2.-1.)*A+sh;
+    float a = dot(r, r)+1e-6, b = dot(cam.xy, r), t = (-b+sqrt(max(b*b-a*(dot(cam.xy, cam.xy)-53.), 0.)))/a, k = floor((cam.z-F*t-avz)*.25)*4.+avz;
+    if(k<-31.)return;
+    vec2 p = cam.xy+r*(cam.z-k)/F, m = (((p-camv.xy)*Fv/max(camv.z-k+dav, .1)-shv)-(r-sh0))/A*.5;
+    o = vec4(dot(m, m)<.0036?m:vec2(0.), 0., 1.);
+    return;
+  }
   float d = .2/(2.002-2.*z);
   vec3 P = cam+vec3(((uv*2.-1.)*A+sh)*d/F, -d), s = vec3(0.);
   // w : le poids d'un morceau, d'autant plus fort que le point est à sa surface

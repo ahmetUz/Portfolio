@@ -296,11 +296,13 @@ function confier() {
   });
 }
 
-/* ---- les boules et la fenêtre sont de vrais boutons : on les touche, ou on les lui apporte ---- */
+/* ---- les gouttes et la fenêtre sont de vrais boutons ----
+   Une goutte au loin : il nage jusqu'à elle. Une fenêtre : il l'avale, et c'est sa carte qui s'ouvre.
+   Un doigt qui glisse fait avancer dans le tunnel, il n'ouvre rien (voir traversee.js) */
 function poignee(b, g, clic) {
-  let d = null;
   b.type = 'button';
-  b.onpointerenter = () => {
+  b.onpointerenter = (e) => {
+    if (e.pointerType !== 'mouse') return;
     surv = g;
     if (g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
   };
@@ -310,41 +312,8 @@ function poignee(b, g, clic) {
   b.onfocus = () => {
     if (clavier) surv = g;
   };
-  b.onpointerdown = (e) => {
-    if (g.m !== 'libre' || L.occ) return;
-    d = [e.clientX, e.clientY, 0];
-    b.setPointerCapture(e.pointerId);
-    ptr = pxp(e.clientX, e.clientY);
-    vuP = 0;
-  };
-  b.onpointermove = (e) => {
-    if (!d) return;
-    if (!d[2] && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9) {
-      d[2] = 1;
-      g.m = 'tenue';
-      body.classList.add('tient');
-      E.oc = 1.3;
-    }
-  };
-  b.onpointerup = b.onpointercancel = (e) => {
-    if (!d) return;
-    const t = d[2];
-    d = null;
-    body.classList.remove('tient');
-    if (!t) return;
-    b.nog = 1;
-    setTimeout(() => (b.nog = 0), 60);
-    g.m = 'libre';
-    E.oc = 0.6;
-    const h = pj(versMonde([0, 0.3, 0])),
-      q = pj(g.P);
-    if (e.type === 'pointerup' && Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.34) {
-      retourDe = g.s || b;
-      ouvrir(g.id);
-    }
-  };
-  b.onclick = () => {
-    if (b.nog || g.m !== 'libre' || L.occ) return;
+  b.onclick = (e) => {
+    if ((VOY.bouge && e.detail) || g.m !== 'libre' || !enVoyage()) return; // au clavier, detail vaut 0
     clic();
   };
 }
@@ -358,128 +327,80 @@ for (const g of visibles) {
   g.b = b;
   boules.append(b);
   poignee(b, g, () => {
-    if (g.q) return montrerFenetre(g);
+    if (g.q || g !== etape()) return aller(g.j);
     retourDe = b;
     ouvrir(g.id);
   });
 }
-
-/* ---- les projets : un seul en fenêtre, les autres en boules ----
-   On passe sur une boule, ou on la touche : elle s'ouvre, et la fenêtre d'avant redevient une boule.
-   Un clic sur la fenêtre, et il l'avale : c'est sa carte qui s'ouvre */
-let cote = 1, // sur un téléphone, le côté où attendent les boules : 1 à droite, -1 à gauche
-  ouverteA = 0;
 for (const g of FEN) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
-  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><b>${ech(g.t)}</b>`;
+  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${ech(g.t)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
   g.s = b;
   SITES.append(b);
   poignee(b, g, () => {
-    if (performance.now() - ouverteA < 350) return; // c'est encore le clic qui vient de l'ouvrir
     retourDe = b;
     ouvrir(g.id);
   });
-  // à la souris, il suffit de passer sur la boule
-  let t = 0;
-  const entre = g.b.onpointerenter,
-    sort = g.b.onpointerleave;
-  g.b.onpointerenter = (e) => {
-    entre();
-    clearTimeout(t);
-    if (e.pointerType === 'mouse' && !e.buttons) t = setTimeout(montrerFenetre, 70, g);
-  };
-  g.b.onpointerleave = () => {
-    sort();
-    clearTimeout(t);
-  };
 }
-function montrerFenetre(g) {
-  if (g === vitrine || g.m !== 'libre' || L.id || L.occ || vue !== 'projets') return;
-  const tenait = document.activeElement === g.b;
-  vitrine = g;
-  cote = -cote;
-  ouverteA = performance.now();
-  mesurerSites();
-  maisons();
-  surv = g;
-  repos = 0;
-  sGoutte(520, 0.1);
-  [0, 2].forEach((k, i) => sNote(g.n + k, 0.04, i * 0.09));
-  if (clavier && tenait) apres(0.45, () => g.s.focus({ preventScroll: true }));
-}
-/* où se tient chaque projet. Sur un grand écran, c'est une liste : la fenêtre s'ouvre à la place de sa boule et pousse les autres.
-   Sur un téléphone, les boules attendent d'un côté ; celle qu'on touche s'ouvre de son côté, et les autres passent de l'autre.
-   Dans les deux cas, la fenêtre s'ouvre sous le doigt ou sous la souris : un deuxième clic au même endroit ouvre la carte.
-   Rend la ligne sous laquelle il se tient, sur un téléphone */
+/* la taille et la place de la fenêtre : en haut à gauche, ou en haut sur un téléphone. Toujours la même, d'un projet à l'autre :
+   la souris reste dessus. Rend la ligne où finit son texte */
 function mesurerSites() {
   const p = portrait(),
-    liste = !p && H_ >= 480,
-    A = FEN.filter((g) => g !== vitrine),
-    n = A.length,
-    r = 0.0382 * H_,
-    rang = 2 * r + 14, // la place d'une boule dans la liste
-    x0 = clamp(W_ * 0.034, 20, 52),
-    y0 = liste ? clamp(H_ * 0.15, 92, 170) : p ? 66 : 64,
-    col = p ? 66 : 62, // la colonne des boules, sur un téléphone
+    bas = H_ < 480,
+    x0 = p ? 0 : clamp(W_ * 0.034, 20, 52),
+    y0 = p ? 66 : bas ? 54 : clamp(H_ * 0.125, 100, 130),
+    // sur un téléphone, il doit rester dessous de quoi voir la lumière du fond, et lui devant (voir cadreNage)
     l = Math.round(
-      liste
-        ? clamp((H_ - y0 - 146 - n * rang - 58) / 0.625, 160, Math.min(W_ * 0.33, 620))
-        : Math.min(n ? (p ? W_ : W_ * 0.46) - 40 - col - 12 : W_ * 0.76, H_ * (p ? 0.34 : 0.42), 520),
+      p
+        ? Math.min(W_ - 40, (H_ * 0.848 - (H_ < 600 ? 338 : 382)) / 0.625, 540) // sous 600, sans la phrase : voir page.html
+        : Math.min(W_ * (bas ? 0.42 : 0.44), ((bas ? H_ - 108 : H_ * 0.62) - y0 - 26) / 0.625, 780),
     );
-  if (l !== SITES.l) {
-    SITES.l = l;
+  if (l !== SITES.l || SITES.H !== H_) {
+    Object.assign(SITES, { l, H: H_ });
     SITES.style.setProperty('--l', l + 'px');
     SITES.h = FEN[0].s.firstChild.offsetHeight;
+    SITES.t = Math.max(...FEN.map((g) => g.s.offsetHeight)) - SITES.h;
     SITES.style.setProperty('--h', SITES.h + 'px');
   }
-  boules.classList.toggle('liste', liste);
-  const h = SITES.h;
-  if (liste) {
-    let y = y0;
-    for (const g of FEN) {
-      const f = g === vitrine;
-      g.pl = f ? [x0 + l / 2, y + h / 2] : [x0 + r, y + rang / 2];
-      y += f ? h + 44 : rang;
-    }
-  } else {
-    const tout = l + (n ? col + 12 : 0),
-      x = p ? (W_ - tout) / 2 : 20,
-      gauche = n && cote < 0;
-    vitrine.pl = [x + (gauche ? col + 12 : 0) + l / 2, y0 + h / 2];
-    A.forEach((g, i) => (g.pl = [gauche ? x + col / 2 : x + l + 12 + col / 2, y0 + ((h + (n > 2 ? 26 : 0)) * (i + 0.5)) / n - 8]));
-  }
-  return y0 + h + 36;
+  for (const g of FEN) g.pl = [p ? W_ / 2 : x0 + l / 2, y0 + SITES.h / 2];
+  // la dernière étape : la goutte noire, au milieu
+  noire.pl = p ? [W_ * 0.5, H_ * 0.36] : [W_ * 0.46, H_ * (bas ? 0.42 : 0.46)];
+  return y0 + SITES.h + SITES.t;
 }
-/* chaque boule porte son nom ; la fenêtre suit la goutte dont elle sort, et rétrécit jusqu'à elle */
+/* où finit la fenêtre, à droite */
+const etapeBord = () => FEN[0].pl[0] + SITES.l / 2;
+/* la prochaine goutte porte son nom ; la fenêtre suit la goutte dont elle sort, et rétrécit jusqu'à elle */
 function suivreBoule(g) {
-  const la = scene === 'atelier',
+  const la = scene === 'atelier' && vue === 'projets',
     q = pj(g.P),
     x = ((q[0] / asp + 1) / 2) * W_,
     y = ((1 - q[1]) / 2) * H_,
     o = g.o,
     r = (((g.r * C.F) / q[2]) * H_) / 2,
-    v = la && !g.cache && (g.m === 'tenue' || (g.m === 'libre' && o < 0.2)) && g.r > g.rh * 0.5;
+    u = g.j - VOY.p,
+    v = la && g.m === 'libre' && !g.cache && o < 0.2 && u > -0.3 && u < 4.4 && g.r > g.rh * 0.5,
+    nom = v && (g === etape() ? (g.q ? 0 : 1) : u < 1.6 && VOY.n < 0.3 ? 1 : 0);
   if (v !== g.v) {
     g.v = v;
     g.b.classList.toggle('in', v);
     g.b.tabIndex = v ? 0 : -1;
   }
+  if (nom !== g.nomme) g.b.classList.toggle('nomme', !!(g.nomme = nom));
   if (v) {
-    const R = Math.round(2 * r + 20);
-    g.b.style.transform =
-      g.q && boules.classList.contains('liste')
-        ? `translate(${(x - R / 2).toFixed(1)}px,${(y - R / 2).toFixed(1)}px)`
-        : `translate(${x.toFixed(1)}px,${(y - r - 10).toFixed(1)}px) translate(-50%,0)`;
+    // au moins de quoi poser un doigt
+    const R = Math.max(44, Math.round(2 * r + 16));
+    g.b.style.transform = `translate(${x.toFixed(1)}px,${(y - R / 2).toFixed(1)}px) translate(-50%,0)`;
     if (R !== g.R) {
       g.R = R;
       g.b.style.setProperty('--r', R + 'px');
     }
+    if (g.R2 !== (g.R2 = Math.round(r + 6))) g.b.style.setProperty('--n', g.R2 + 'px');
   }
   if (!g.s) return;
-  const f = la && (o > 0.02 || g.m === 'tenue') && g.m !== 'absent',
-    pr = f && o > 0.6 && g.m === 'libre';
+  const f = scene === 'atelier' && o > 0.02 && g.m !== 'absent' && q[2] > 1,
+    pr = f && o > 0.6 && g.m === 'libre' && !g.cache;
   if (f !== g.f) g.s.classList.toggle('in', (g.f = f));
   if (pr !== g.pr) {
     g.s.classList.toggle('prete', (g.pr = pr));
@@ -488,7 +409,7 @@ function suivreBoule(g) {
   }
   if (!f) return;
   const { l, h } = SITES,
-    d = ((g.rh * C.F) / q[2]) * H_,
+    d = (((g.rc || g.rh) * C.F) / q[2]) * H_,
     // une fois ouverte, elle se pose, au pixel près : elle ne suit plus la goutte qui flotte, et le film ne tremble pas
     pose = ss(0.5, 0.97, o),
     X = mix(x - l / 2, Math.round(g.pl[0] - l / 2), pose),
@@ -524,6 +445,7 @@ for (const [k, t] of [
       if (vue === 'projets' && !L.id) {
         vue = 'parle';
         cadreAtelier();
+        seRelever();
         rangerGouttes();
         barre('centre');
         taire();
@@ -559,6 +481,11 @@ function etiquettes() {
   coller();
   collerVerre();
   for (const g of visibles) suivreBoule(g);
+  const v = enVoyage();
+  if (v !== REPERES.v) {
+    REPERES.classList.toggle('in', (REPERES.v = v));
+    REPERES.inert = !v;
+  }
 }
 
 /* ---- toucher ---- */

@@ -47,7 +47,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #passer{position:fixed;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);min-height:44px;padding:0 20px;font-size:16px;text-shadow:0 1px 12px #000a;opacity:0;visibility:hidden}:is([data-s=plongee],[data-s=eau]) #passer{opacity:1;visibility:visible}
 #remonter{display:none}[data-s=atelier] #remonter{display:block}:is([data-s=chambre],[data-s=plongee],[data-s=eau],[data-s=remonte]) #nav{opacity:0;visibility:hidden}#nav{transition:opacity .4s}
 .goutte{opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}.goutte.in{opacity:1;visibility:visible;transition:opacity .7s,visibility 0s}
-#nav,#lien,.goutte:not(.noire){text-shadow:0 1px 12px #000a}
+#nav,#lien{text-shadow:0 1px 3px #000a,0 1px 12px #000a}
 /* ce qu'il dit : les mots sèchent comme de l'encre */
 #dire{position:fixed;z-index:2;left:clamp(20px,3.4vw,52px);top:var(--dt,300px);width:var(--dl,300px);color:var(--blanc);font-size:clamp(19px,min(2.0vw,3.7vh),34px);line-height:1.16;letter-spacing:-.015em;font-weight:700;text-shadow:0 1px 14px #000c,0 0 3px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}#dire.in{opacity:1;visibility:visible;transition:none}#dire p{margin:0}#dire p span{white-space:nowrap;opacity:0;animation:seche .5s ease-out forwards}#dire .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);animation:none}@keyframes seche{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:none}}
 #dire .actes{margin-top:18px;gap:8px 20px;pointer-events:auto;letter-spacing:0;font-size:17px;line-height:1.2}#dire .actes>:first-child:not(:only-child){padding:0 18px;background:var(--blanc);color:var(--noir);text-decoration:none;text-shadow:none}#dire .actes>:first-child:not(:only-child):hover{background:#fff}
@@ -57,16 +57,18 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #chat{display:flex;border-radius:40px}#q{flex:1;height:100%;margin:0;padding:0 4px 0 28px;border:0;border-radius:40px;outline:0;background:none;color:#fff;caret-color:#fff;font:inherit;font-size:clamp(20px,1.25vw,24px);font-weight:700;text-shadow:0 1px 4px #000a;transition:opacity .22s,filter .22s,letter-spacing .22s}#q::placeholder{color:#fff;opacity:.82;font-weight:500}#q::selection{background:#ffffff55}.fond #q{opacity:0;filter:blur(8px);letter-spacing:.09em}
 #envoyer{flex:none;aspect-ratio:1;height:100%;display:grid;place-items:center;border-radius:50%}#envoyer svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#envoyer:focus-visible{outline-offset:-5px}
 .sug{height:44px;padding:0 20px;border-radius:30px;font-size:16px;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}.sug:focus-visible{outline-offset:3px}
-.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:16px;font-weight:700;line-height:1.15;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,70px);height:var(--r,70px);margin:0 auto;border-radius:50%}.goutte span{display:block;max-width:9em;padding:2px 4px 6px;text-wrap:balance}.noire span{max-width:none;white-space:nowrap;color:var(--noir);text-shadow:0 0 7px var(--blanc),0 0 3px var(--blanc),0 0 1px var(--blanc)}.goutte:hover span,.goutte:focus-visible span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}.tient .goutte{cursor:grabbing}
-/* les projets : un en fenêtre, les autres en boules. --l et --h : la taille de la fenêtre, --c : sa couleur */
+.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:15px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,44px);height:var(--r,44px);margin:0 auto;border-radius:50%}.goutte span{position:absolute;left:50%;top:calc(50% + var(--n,20px) + 4px);transform:translateX(-50%);white-space:nowrap;padding:4px 10px 5px;border-radius:20px;background:#0c0d10c7;text-shadow:none;opacity:0;transition:opacity .25s}.goutte.nomme span,.goutte:focus-visible span{opacity:1}@media(hover:hover){.goutte:hover span{opacity:1}}.noire.nomme span{font-size:18px}.goutte:hover span,.goutte:focus-visible span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}
+/* les repères de la traversée : un point par projet, au bord */
+#etapes{position:fixed;z-index:3;right:clamp(4px,1.6vw,26px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#etapes.in{opacity:1;visibility:visible;transition:opacity .5s .3s,visibility 0s}
+#etapes button{position:relative;display:flex;align-items:center;justify-content:flex-end;width:30px;height:min(26px,calc(34vh/var(--n)));padding-right:10px}#etapes i{width:8px;height:8px;border-radius:8px;background:var(--blanc);opacity:.5;box-shadow:0 0 6px #0009;transition:height .35s,opacity .35s}#etapes [aria-current] i{height:min(22px,calc(30vh/var(--n)));opacity:1}#etapes span{position:absolute;right:30px;white-space:nowrap;font-size:15px;font-weight:700;text-shadow:0 1px 12px #000c;opacity:0;pointer-events:none;transition:opacity .2s}#etapes button:focus-visible{outline:0}#etapes button:focus-visible i{outline:3px solid var(--blanc);outline-offset:3px}#etapes button:focus-visible span{opacity:1}@media(hover:hover){#etapes button:hover span,#etapes button:hover i{opacity:1}}
+/* les projets : un en fenêtre, les autres plus loin dans le tunnel. --l et --h : la taille de la fenêtre, --c : sa couleur */
 .site{position:fixed;left:0;top:0;z-index:2;display:block;width:var(--l);text-align:left;color:var(--blanc);touch-action:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(var(--l)/2) calc(var(--h)/2);will-change:transform}.site.in{visibility:visible}.site.prete{pointer-events:auto}
-.site b{display:block;margin-top:8px;font-size:18px;line-height:1.2;font-weight:700;text-shadow:0 1px 12px #000c;opacity:0;transition:opacity .12s}.site.prete b{opacity:1;transition:opacity .35s}.site:hover b,.site:focus-visible b{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.site:focus-visible{outline:0}.site:focus-visible .fenetre{outline:3px solid var(--blanc);outline-offset:4px}
+.legende{display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:baseline;margin-top:12px;font-size:17px;line-height:1.32;text-shadow:0 1px 12px #000c;opacity:0;transition:opacity .12s}.site.prete .legende{opacity:1;transition:opacity .35s}.legende b{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.legende u{font-weight:700;text-underline-offset:5px;text-decoration-thickness:2px}.legende span{grid-column:1/-1;text-wrap:pretty}.site:focus-visible{outline:0}.site:focus-visible .fenetre{outline:3px solid var(--blanc);outline-offset:4px}
 .fenetre{display:block;overflow:hidden;border-radius:9px;background:var(--blanc);color:var(--noir);box-shadow:0 14px 34px #0009}.fenetre small{display:block;padding:5px 11px 6px;font-size:13px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vue{display:block;box-shadow:0 -1px 0 #0000001f;aspect-ratio:16/10;overflow:hidden;background:var(--c)}.vue>*{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}.vue{position:relative}.vue video{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}.vue video.tourne{opacity:1}
-.liste .goutte:not(.noire){display:flex;align-items:center}.liste .goutte:not(.noire) i{flex:none}.liste .goutte:not(.noire) span{max-width:none;white-space:nowrap;padding:8px 12px 8px 0;font-size:18px}
 @media(hover:hover) and (min-aspect-ratio:95/100){.site .fenetre{transition:scale .35s,box-shadow .35s}.site.prete:hover .fenetre{scale:1.03;box-shadow:0 20px 44px #000b}}
-@media(max-aspect-ratio:95/100),(max-height:479px){.site b{margin-top:7px;font-size:16px}.fenetre small{font-size:12px}#gouttes .goutte:not(.noire) span{max-width:none;white-space:nowrap;font-size:13px;padding-top:0}}
-@media(max-height:479px) and (min-aspect-ratio:95/100){.fiche.projet .vue{width:min(100%,48vh);margin-bottom:12px}.fiche.projet>.actes{padding-top:8px}}
+@media(max-aspect-ratio:95/100),(max-height:479px){.legende{margin-top:9px;font-size:15px;gap:2px 14px}.legende b{font-size:20px}.fenetre small{font-size:12px}.goutte{font-size:14px}}
+@media(max-height:479px) and (min-aspect-ratio:95/100){.legende span{display:none}#dire .actes button{white-space:nowrap}.fiche.projet .vue{width:min(100%,48vh);margin-bottom:12px}.fiche.projet>.actes{padding-top:8px}}
 /* ce qui s'affiche sur lui */
 .fiche{position:fixed;padding:var(--pad);color:var(--noir);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #mesure{left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1}
@@ -93,7 +95,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
 #texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
-@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:136px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.goutte{font-size:15px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
+@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:136px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
+@media(max-height:599px) and (max-aspect-ratio:95/100){.legende span{display:none}}
 @media(max-height:640px){.fiche{font-size:16px;line-height:1.4}.fiche h2{font-size:28px}.fiche .dit{font-size:19px}.actes{margin-top:12px}}
 @media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:15px}#nav button{font-size:15px}}
 @media(max-height:480px) and (min-aspect-ratio:95/100){:root{--nom:36px}#titre{top:12px}#nav{top:6px;gap:16px}#nav button{font-size:14px}#dire,#dire.bas{font-size:15px;line-height:1.2}#dire .actes{margin-top:8px;font-size:14px;gap:4px 14px}#role{font-size:15px}#phrase{font-size:13px;margin-top:.8em}.sug{font-size:14px;padding:0 13px}#lien{display:none}.fiche,.fiche label{font-size:15px;line-height:1.35}.fiche h2{font-size:24px;margin-bottom:.35em}.fiche .dit{font-size:17px;margin-bottom:8px}.fiche p,.fiche li{margin-bottom:8px}.actes{margin-top:10px}.actes button,.actes a{min-height:44px}.fiche textarea{font-size:16px;padding:8px 12px;height:84px}.fiche.rdv h2{font-size:20px}.rdv form{grid-template-columns:1fr 1fr;gap:10px 14px}.rdv form>:is(.note,.actes){grid-column:1/-1}.fiche.rdv :is(input,textarea){height:52px;font-size:16px}.fiche ol li::before{font-size:22px}.fiche ol li{padding-left:30px}}
@@ -107,6 +110,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <header id="titre"><h1><button id="nom" type="button">Ahmet<br>Uzun</button></h1><p id="role"></p><p id="phrase"></p><button id="entrer" type="button"><span class="attend">J’arrive…</span><span class="pret_">Entrer dans l’ordi d’Ahmet</span></button></header>
 <div id="sites" role="group" aria-label="Ses projets"></div>
 <div id="gouttes"></div>
+<div id="etapes" role="group" aria-label="Aller à un projet" inert></div>
 <div id="dire" aria-live="polite" inert></div>
 <form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
 <div id="suggestions"></div>
@@ -1185,7 +1189,7 @@ const halton = (i, b) => {
   jeter = (...a) => gl.invalidateFramebuffer(gl.FRAMEBUFFER, a);
 /* rassembler, puis afficher un peu plus net */
 function rassembler(j) {
-  const N = [C.x, C.y, C.z, C.shx, C.sh],
+  const N = [C.x, C.y, C.z - avz, C.shx, C.sh],
     b =
       (Math.hypot(
         (N[0] - CP[0]) * 0.3,
@@ -1231,9 +1235,13 @@ const DOM = [-9, -17, 18, 27],
   TX = [1 / EW, 1 / EH],
   SP = new Float32Array(48),
   SD = new Float32Array(24);
-let ie = 0,
+/* avz : les mètres parcourus dans le tunnel (voir traversee.js). eauZ : ceux que l'eau a déjà rattrapés, par points entiers */
+let avz = 0,
+  eauZ = 0,
+  ie = 0,
   isd = 0,
   eau = [];
+const domEau = () => [DOM[0], DOM[1] + avz - eauZ, DOM[2], DOM[3]];
 const onde = (x, z, r, f) => {
     SP.set([x, z, r, f], ie * 4);
     ie = (ie + 1) % 12;
@@ -1247,11 +1255,25 @@ function pasEau(dt, t) {
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
   gl.viewport(0, 0, EW, EH);
-  const n = clamp(Math.round(dt * 120), 1, 5);
+  const n = clamp(Math.round(dt * 120), 1, 5),
+    pt = DOM[3] / EH,
+    k = Math.floor((avz - eauZ) / pt);
+  eauZ += k * pt;
+  const dom = domEau();
   for (let i = 0; i < n; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, eau[1].f);
     jeter(gl.COLOR_ATTACHMENT0);
-    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, dte: i === n - 1 ? n / 120 : 0, time: t });
+    uni('fond', {
+      T: eau[0].t,
+      tx: TX,
+      dom,
+      dec: i ? 0 : -k / EH,
+      sp: SP,
+      sd: SD,
+      dt: 1 / 120,
+      dte: i === n - 1 ? n / 120 : 0,
+      time: t,
+    });
     gl.bindVertexArray(V.fond);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     eau.reverse();
@@ -1472,7 +1494,8 @@ vec4 prj(vec3 w) {
    code : 1 = tout est écrit, 0 = tout est bâti. gra : ce qui reste gravé et luit un peu dans la pierre */
 const LIEU = `
 uniform vec3 sol, bru, lpo, ldi;
-uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC;
+// avz : les mètres parcourus dans le tunnel, d'un projet à l'autre. Lui et la caméra ne bougent pas : c'est le lieu qui défile
+uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz;
 uniform sampler2D TK;
 uniform vec4 pt;
 const float RA = 7.2;
@@ -1509,7 +1532,7 @@ vec3 lignes(vec2 u, float l) {
 // renvoie la couleur, et la distance (-1 : on a touché l'eau avant)
 vec4 decor(vec3 ro, vec3 rd, float tm) {
   if(rd.z>-.02)return vec4(bru*.10, 1e4);
-  float iz = 1./rd.z, z0 = floor((ro.z-.4)*.25)*4., tc = 1e5, cy = code>.001?cy_():0.;
+  float iz = 1./rd.z, z0 = floor((ro.z-avz-.4)*.25)*4.+avz, tc = 1e5, cy = code>.001?cy_():0.;
   if(code>.001) {
     float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), D = B*B-A*(dot(ro.xy, ro.xy)-76.);
     tc = (-B+sqrt(max(D, 0.)))/A;
@@ -1522,13 +1545,16 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
   float a2 = dot(rd.xy, rd.xy)+1e-6, b2 = dot(o2, rd.xy), c2 = dot(o2, o2)-rm*rm, saut = 0.;
   if(c2<0.)saut = clamp(floor((z0-.62-ro.z-rd.z*(-b2+sqrt(b2*b2-a2*c2))/a2)*.25)+1., 0., 40.);
   z0 -= 4.*saut;
+  // cl, vo : un anneau qui arrive au loin se dessine peu à peu, il n'apparaît pas d'un coup
+  vec3 cl = vec3(0.);
+  float vo = 0.;
   for(int i = 0;i<13;i++) {
     float zk = z0-4.*float(i);
-    if(zk<-29.)break;
+    if(zk<-31.99)break;
     float t = (zk-ro.z)*iz;
     if(t>tm)return vec4(0., 0., 0., -1.);
     if(t>tc)break;
-    float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
+    float k = (avz-zk)*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
     float t2 = (zk-.62-ro.z)*iz, r0 = rm+lz, r1 = rx+lz;
     vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
@@ -1568,9 +1594,12 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
       c = mix(c, em, smoothstep(.12, .70, code));
     }
     float f = 1.-exp(-t*.031);
-    return vec4(mix(c, brume(rd), f), t);
+    cl = mix(c, brume(rd), f);
+    vo = smoothstep(-32., -28., zk);
+    if(vo>.999)return vec4(cl, t);
+    break;
   }
-  if(tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
+  if(vo<.001&&tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
   if(tc<1e4) {
     if(tc>tm)return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
@@ -1588,7 +1617,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
   dc = mix(dc, vec3(.0035)+bru*.02, mo);
   c = mix(c, dc, di);
   c += sol*(.05+.95*soi)*ecl*ecl*.9*exp(-abs(l-R)*1.6)*(.6+.8*ns(vec2(atan(q.y, q.x)*5., time*.12)))*step(R*.99, l);
-  return vec4(c, 1e4);
+  return vec4(mix(c, cl, vo), 1e4);
 }
 `;
 
@@ -2247,11 +2276,12 @@ out vec4 o;
 uniform sampler2D T;
 uniform vec2 tx;
 uniform vec4 dom, sp[12], sd[6];
-uniform float dt, time, dte;
+// dec : quand il nage, l'eau défile sous lui. Toujours d'un nombre entier de points, pour ne rien ramollir
+uniform float dt, time, dte, dec;
 void main() {
-  vec2 w = dom.xy+uv*dom.zw;
-  vec4 c = texture(T, uv);
-  float m = (texture(T, uv+vec2(tx.x, 0.)).r+texture(T, uv-vec2(tx.x, 0.)).r+texture(T, uv+vec2(0., tx.y)).r+texture(T, uv-vec2(0., tx.y)).r)*.25;
+  vec2 w = dom.xy+uv*dom.zw, a = uv+vec2(0., dec);
+  vec4 c = texture(T, a);
+  float m = (texture(T, a+vec2(tx.x, 0.)).r+texture(T, a-vec2(tx.x, 0.)).r+texture(T, a+vec2(0., tx.y)).r+texture(T, a-vec2(0., tx.y)).r)*.25;
   float v = (c.g+(m-c.r)*1.05)*.9915, h = (c.r+v)*.9985;
   for(int i = 0;i<12;i++) {
     if(sp[i].z<=0.)continue;
@@ -2265,8 +2295,8 @@ void main() {
     vec2 q = w*.55+time*.03;
     float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
     vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
-    ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
-    dy = texture(T, uv-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
+    ve -= vec2(texture(T, a+vec2(tx.x, 0.)).r-texture(T, a-vec2(tx.x, 0.)).r, texture(T, a+vec2(0., tx.y)).r-texture(T, a-vec2(0., tx.y)).r)*1.6;
+    dy = texture(T, a-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
     for(int i = 0;i<6;i++) {
       if(sd[i].z<=0.)continue;
       vec2 d = (w-sd[i].xy)/sd[i].z;
@@ -2276,7 +2306,9 @@ void main() {
     }
   }
   vec2 b = smoothstep(vec2(0.), vec2(.02), uv)*smoothstep(vec2(0.), vec2(.02), 1.-uv);
-  h *= mix(.9, 1., min(b.x, b.y));
+  // ce qui entre dans le bassin est de l'eau calme
+  h *= mix(.9, 1., min(b.x, b.y))*step(0., a.y)*step(a.y, 1.);
+  dy *= step(0., a.y)*step(a.y, 1.);
   o = vec4(clamp(h, -1.2, 1.2), clamp(v, -1., 1.), clamp(dy, 0., 1.4));
 }
 `;
@@ -2310,7 +2342,7 @@ void main() {
       s = texture(TW, u);
       g = vec2(texture(TW, u+vec2(tw_.x, 0.)).r-texture(TW, u-vec2(tw_.x, 0.)).r, texture(TW, u+vec2(0., tw_.y)).r-texture(TW, u-vec2(0., tw_.y)).r)*3.4;
     }
-    vec2 f = w.xz*vec2(.9, 1.9);
+    vec2 wm = vec2(w.x, w.z-avz), f = wm*vec2(.9, 1.9);
     float n0 = ns(f+time*vec2(.21, .13)), n1 = ns(f*2.3-time*vec2(.17, .26));
     vec2 pe = vec2(ns(f+vec2(.4, 0.)+time*vec2(.21, .13))-n0+.5*(ns(f*2.3+vec2(.4, 0.)-time*vec2(.17, .26))-n1), ns(f+vec2(0., .4)+time*vec2(.21, .13))-n0+.5*(ns(f*2.3+vec2(0., .4)-time*vec2(.17, .26))-n1));
     vec3 n = normalize(vec3(-(g+pe*.055)/(1.+tw*.055), 1.).xzy);
@@ -2325,7 +2357,7 @@ void main() {
     if(s.a+s.b>.002) {
       vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
       vec3 ic = mix(enc, enb, sepa);
-      float la_ = s.b*(.75+.5*fb(w.xz*2.2+time*.1)), en = s.a*(.7+.6*fb(w.xz*2.6-time*.08));
+      float la_ = s.b*(.75+.5*fb(wm*2.2+time*.1)), en = s.a*(.7+.6*fb(wm*2.6-time*.08));
       c = mix(c, ton(vec3(.92)*li), smoothstep(.02, .9, la_)*.86);
       c = mix(c, ton(ic*(li*1.15+.10)), smoothstep(.02, .75, en)*.92);
     }
@@ -2499,6 +2531,7 @@ precision highp float;
 in vec2 q;
 ${PRJ}uniform vec4 bil;
 uniform vec2 A, eti;
+uniform float prof;
 out vec2 u;
 out float kx;
 void main() {
@@ -2507,7 +2540,7 @@ void main() {
   float k = bil.w*F/c.w;
   kx = k;
   u = q*(1.25+1.15*length(eti));
-  gl_Position = vec4((p+u*k)/A, 0., 1.);
+  gl_Position = vec4((p+u*k)/A, prof*c.z/c.w, 1.);
 }
 `;
 const FBIL =
@@ -2517,6 +2550,7 @@ in vec2 u;
 in float kx;
 out vec4 o;
 uniform vec3 col, sol, bru, ldl;
+uniform vec4 brb;
 uniform float soi, lamp, time, ph, noir, al, mir, pxl;
 uniform vec2 eti;
 void main() {
@@ -2548,6 +2582,7 @@ void main() {
   c += vec3(1.)*(sp*(.4+1.6*lamp)+smoothstep(.20, .13, length((q-vec2(-.36, .44))*vec2(1., 1.35)))*(.35+.55*lamp));
   float g = length(n.xy/max(nv, .12));
   c += (bru*.5+sol*soi*.35)*pow(1.-nv, 4.)*(.4+.6*sin(8./max(g, .3)));
+  c = mix(c, brb.rgb, brb.a);
   o = vec4(ton(c), 1.)*a*al;
 }
 `;
@@ -2605,7 +2640,8 @@ uniform vec3 cam, camv, hc, hcv, bc, bcv, bh, fc, fcv;
 uniform vec3 ec[4], ei[4], ecv[4], eiv[4];
 uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
-uniform float F, Fv, hk, hkv, gp, fg, fs, fsv;
+// avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
+uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
 uniform int nbr;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
@@ -2613,7 +2649,16 @@ void main() {
   float z = 1.;
   for(int y = -1;y<=1;y++)for(int x = -1;x<=1;x++)z = min(z, texelFetch(ZP, clamp(c+ivec2(x, y), ivec2(0), mx), 0).r);
   o = vec4(0.);
-  if(z>.9999)return;
+  if(z>.9999) {
+    // le lieu, quand il défile : on cherche l'anneau qu'on voit ici. L'eau reflète le même tunnel, la tête en bas : même calcul
+    if(abs(dav)<1e-4)return;
+    vec2 r = (uv*2.-1.)*A+sh;
+    float a = dot(r, r)+1e-6, b = dot(cam.xy, r), t = (-b+sqrt(max(b*b-a*(dot(cam.xy, cam.xy)-53.), 0.)))/a, k = floor((cam.z-F*t-avz)*.25)*4.+avz;
+    if(k<-31.)return;
+    vec2 p = cam.xy+r*(cam.z-k)/F, m = (((p-camv.xy)*Fv/max(camv.z-k+dav, .1)-shv)-(r-sh0))/A*.5;
+    o = vec4(dot(m, m)<.0036?m:vec2(0.), 0., 1.);
+    return;
+  }
   float d = .2/(2.002-2.*z);
   vec3 P = cam+vec3(((uv*2.-1.)*A+sh)*d/F, -d), s = vec3(0.);
   // w : le poids d'un morceau, d'autant plus fort que le point est à sa surface
@@ -4593,7 +4638,7 @@ let CK = 2.2;
 /* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
    mais elle ne passe plus jamais derrière un texte */
 const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5, ote: 0 },
-  horsChamp = () => Math.min(LA.at[0], -5.25 * asp - 1.5),
+  horsChamp = () => Math.min(LA.at[0], 5.25 * (Math.min(C.shx, 0) - asp) - 1.5),
   // ote : de 0 à 1, elle s'écarte aussi sur un grand écran, pour laisser la place aux fenêtres des projets
   lampeX = () => mix(LA.at[0], horsChamp(), portrait() ? 1 : LA.ote),
   CORDE = () => {
@@ -4672,24 +4717,41 @@ function etat(s) {
 }
 
 /* ---- où regarder ---- */
-function cadreAtelier() {
+/* chez les projets : la vue est au ras de l'eau, il nage à côté de la fenêtre, et les suivants flottent au loin devant la lumière */
+function cadreNage() {
   LT.large = 0;
   const p = portrait(),
-    bas = mesurerSites();
+    bas = mesurerSites(),
+    // la ligne d'eau, au loin. Sur un téléphone, la lumière commence juste sous le texte de la fenêtre : il reste sur du noir
+    eau = p ? clamp(bas + Math.max(W_ * 0.4, H_ * 0.152 + 6), H_ * 0.6, H_ - 206) : H_ * (H_ < 480 ? 0.6 : 0.68);
+  Object.assign(CT, { x: 0, y: VOY.y, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
+  VOY.hk = p ? 1.12 : 1.26;
+  let x = W_ / 2 + Math.min(W_ * 0.17, 90);
+  if (!p) {
+    // sur un grand écran, la lumière du fond se lève entre la fenêtre et lui : elle ne passe derrière aucun texte
+    const R = ((10.5 * CT.F) / (CT.z + 62)) * H_ * 0.5,
+      l = clamp(etapeBord() + R + 14, W_ * 0.5, W_ * 0.62);
+    CT.shx = -pxp(l, 0)[0];
+    x = clamp(l + R + H_ * 0.075, W_ * 0.6, W_ - H_ * 0.17);
+  }
+  VOY.x = mond(pxp(x, 0)[0], 0, -3, CT)[0];
+  maisons();
+}
+function cadreAtelier() {
+  if (vue === 'projets') return cadreNage();
+  LT.large = 0;
+  const p = portrait();
   Object.assign(CT, {
     x: p ? 0.42 : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
     y: 1.3,
     z: p ? 10.6 : 10,
     F: 2.4,
     shx: 0,
-    sh: vue === 'parle' ? 0.3 : 0.4,
+    sh: 0.3,
   });
   if (!p && asp < 1.3) CT.z = 10.6;
-  if (p) {
-    // sur un téléphone, sa tête commence sous le titre, ou sous les fenêtres des projets
-    const Y = vue === 'parle' ? 74 + W_ * 0.24 : bas;
-    CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, vue === 'parle' ? 0.62 : 0.68);
-  }
+  // sur un téléphone, sa tête commence sous le titre
+  if (p) CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * (74 + W_ * 0.24)) / H_), 0.12, 0.62);
   maisons();
 }
 function cadreEau() {
@@ -4876,25 +4938,23 @@ GT.forEach((g, i) =>
 );
 const gde = (i) => GT.find((g) => g.id === i),
   noire = gde('noir'),
-  FEN = GT.filter((g) => g.q), // les projets : des boules, sauf un, ouvert en fenêtre (voir ui.js)
+  FEN = GT.filter((g) => g.q), // les projets : des gouttes, et une fenêtre là où il s'arrête (voir traversee.js et ui.js)
   visibles = [...FEN, noire];
 let vitrine = FEN[0]; // celui qui est en fenêtre
+/* pl : la place de sa fenêtre à l'écran, voir mesurerSites() ; h : la même, dans le tunnel. rh : sa taille en goutte */
 function maisons() {
   const p = portrait();
   for (const g of GT) {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
-    g.rh = 0.35 * (p && g.q ? (FEN.length > 3 ? 0.62 : 0.8) : 1); // à quatre projets, il faut la place des noms
+    g.rh = g.q ? 0.46 : g === noire ? (p ? 0.62 : 0.8) : 0.35;
   }
-  // sur un petit téléphone, elle remonte un peu : son nom ne touche jamais la phrase du bas
-  noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 480 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);
-  noire.rh = p ? 0.4 : 0.5;
 }
 function vol(g, d, e) {
   const a = [...g.P],
     h = () => versMonde([0.02, 1.55, 0.12]),
     b = () => versMonde([0, 0.62, 0.05]);
   g.m = 'vol';
-  g.rc = g.rh;
+  g.rc = Math.min(g.rh, 0.42); // ce qu'il peut avaler
   anim(
     d * 0.66,
     (u) => {
@@ -4933,7 +4993,9 @@ function rendre(g) {
   g.P = versMonde([0, 0.8, 0.1]);
   g.V = [-1.5, 5.5, 1];
   g.r = 0.02;
-  g.rc = g.rh;
+  g.rc = 0;
+  g.D = null; // elle retrouve son chemin d'elle-même
+  g.cache = false;
   g.m = visibles.includes(g) ? 'libre' : 'part';
 }
 
@@ -5031,9 +5093,12 @@ function devenir(R) {
   L.genre = R.genre;
   L.R = R;
   marque();
-  if (gde(R.id)?.q) vitrine = gde(R.id); // en refermant, on retrouve la fenêtre du projet qu'on vient de lire
+  // en refermant, on retrouve la fenêtre du projet qu'on vient de lire. Pendant ce temps, le tunnel avance jusqu'à lui
+  const f = gde(R.id);
+  if (f?.q) vitrine = f;
+  if (f?.j != null && f.j !== VOY.vise) reprendre(f.j);
   if (R.genre !== 'geste') barre(R.genre === 'fiche' && H_ < 480 && !portrait() ? 'partie' : 'bas');
-  if (g.m !== 'libre' && g.m !== 'tenue') {
+  if (g.m !== 'libre') {
     if (g.m !== 'lancee') {
       g.P = av ? [HD[0].v - 1.2, Math.min(HD[1].v + 4, 8.4), -1] : [LA.at[0] + 1.3, 8.2, -1];
       g.r = 0.05;
@@ -5175,11 +5240,12 @@ function fermer(suite) {
   apres(0.34, () => {
     fondre();
     cadreAtelier();
-    E.hkc = 1.26;
+    E.hkc = vue === 'projets' ? VOY.hk : 1.26;
     if (LUM.ecl > 0.1) jour();
   });
   apres(0.95, () => {
-    E.f = 'corps';
+    if (vue === 'projets') Object.assign(E, { f: 'nage', x: placeX(VOY.l), z: -3 });
+    else Object.assign(E, { f: 'corps', x: 0, z: -3 });
     E.agit = 0.6;
     gouttes(3, [1, 1, E.z], 1);
     barre(vue === 'projets' ? 'bas' : 'centre');
@@ -5207,7 +5273,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          dire('À votre tour\u00a0: la goutte noire, c’est votre problème.', [], true);
+          dire('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', [], true);
       });
     } else devise();
   });
@@ -5245,18 +5311,19 @@ function envoyer() {
   if (L.id) fermer(go);
   else go();
 }
-/* les boules ne descendent que si l'on demande les projets */
+/* les gouttes ne sortent de l'eau que si l'on demande les projets, la plus proche d'abord */
 function rangerGouttes() {
   const v = vue === 'projets' && !L.id;
   for (const g of visibles) {
     if (v) {
-      if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7))
+      if (g.m === 'absent' || g.m === 'part' || g.cache)
         Object.assign(g, {
           m: 'libre',
-          P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
-          V: [0, -2, 0],
-          r: 0.05,
-          rc: g.rh,
+          D: [0, -1.5, 0],
+          V: [0, 0, 0],
+          r: 0,
+          rc: 0,
+          nait: 0.12 + 0.1 * Math.abs(g.j - VOY.vise),
         });
       g.cache = false;
     } else if (g.m === 'libre') g.cache = true;
@@ -5271,21 +5338,20 @@ function voirProjets() {
   finConte();
   if (L.id) return fermer(voirProjets);
   repos = 0;
+  if (vue === 'projets') return;
   vue = 'projets';
   if (LA.ote < 0.5) LA.w += 0.7;
+  reprendre(vitrine.j);
   cadreAtelier();
   barre('bas');
-  maisons();
   rangerGouttes();
-  visibles.forEach((g, i) => sNote(i, 0.045, i * 0.12));
-  apres(0.9, () => {
-    if (!L.id && vue === 'projets' && portrait()) surv = vitrine; // il regarde ce qu'on regarde
-  });
+  plongerNage();
+  visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
   dire(
     PROJETS.length > 1
-      ? PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en\u00a0un.'
+      ? PROJETS.length + ' problèmes qu’on lui a confiés. Faites défiler, je vous emmène.'
       : 'Un problème qu’on lui a confié. Donnez-le-moi.',
     [],
     true,
@@ -5410,6 +5476,8 @@ const VOL = (() => {
 function voler() {
   etat('plongee');
   nba = 0;
+  avz = eauZ = 0;
+  reprendre(vitrine.j);
   const Z = 10 + VOL.L,
     D0 = 2.2;
   Object.assign(LUM, { code: 1, eauC: 1, gra: 0, lamp: 0, soi: 0.45, ecl: 0 });
@@ -5687,6 +5755,8 @@ function devise() {
 /* sans animation : on arrive directement devant lui */
 function direct() {
   scene = 'atelier';
+  avz = eauZ = 0;
+  reprendre(vitrine.j);
   dejaVu = true;
   RM.part = false;
   nba = 0;
@@ -5778,29 +5848,21 @@ function vieDesGouttes(dt) {
       g.r = g.o = 0;
       continue;
     }
-    // o : de 0, une boule, à 1, une fenêtre
-    const but = g === vitrine && g.m === 'libre' && !g.cache && !L.id && vue === 'projets' ? 1 : 0;
-    g.o += (but - g.o) * (1 - Math.exp(-dt * (but ? 7.5 : g.m === 'vol' ? 5 : 10)));
+    // o : de 0, une goutte, à 1, une fenêtre. Elle s'ouvre quand la vue arrive devant elle
+    const la = g.m === 'libre' && !g.cache && vue === 'projets' && !L.id,
+      but = la && g.q && (g === etape() || VOY.doigt != null) ? ss(0.36, 0.12, Math.abs(g.j - VOY.p)) : 0;
+    g.o += (but - g.o) * (1 - Math.exp(-dt * (but > g.o ? 7.5 : g.m === 'vol' ? 5 : 10)));
     g.sur += ((g === surv ? 1 : 0) - g.sur) * (1 - Math.exp(-dt * 9));
-    if (g.m === 'libre') {
-      const f = g.q ? 0.45 : 1, // les projets flottent moins : ils sont rangés
-        h = g.cache
-          ? [g.h[0] * 1.1, ((1.32 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]
-          : [
-              g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07 * f,
-              g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1 * f,
-              -1,
-            ],
-        // la fenêtre se place vite, pour s'ouvrir juste là où était sa boule ; les boules, elles, ont du ressort
-        [k, c] = g.cache ? [9, 4.6] : but ? [60, 11] : g.q ? [26, 7] : [15, 4.6];
+    if (g.m === 'libre' && g.j != null && (vue === 'projets' || g.cache)) surChemin(g, dt);
+    else if (g.m === 'libre') {
+      // celle qui descend quand il s'ennuie : voir seul()
+      const h = [
+        g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07,
+        g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1,
+        -1,
+      ];
       for (let i = 0; i < 3; i++) {
-        g.V[i] += ((h[i] - g.P[i]) * k - g.V[i] * c) * dt;
-        g.P[i] += g.V[i] * dt;
-      }
-    } else if (g.m === 'tenue') {
-      const h = mond(ptr[0], ptr[1], -1);
-      for (let i = 0; i < 3; i++) {
-        g.V[i] += ((h[i] - g.P[i]) * 150 - g.V[i] * 17) * dt;
+        g.V[i] += ((h[i] - g.P[i]) * 15 - g.V[i] * 4.6) * dt;
         g.P[i] += g.V[i] * dt;
       }
     } else if (g.m === 'part') {
@@ -5811,9 +5873,10 @@ function vieDesGouttes(dt) {
         g.r = 0;
       }
     }
-    g.r += ((g.rc || g.rh) * (1 + 0.22 * g.sur) * (1 - ss(0.1, 0.6, g.o)) - g.r) * (1 - Math.exp(-dt * 9));
+    const r = g.m === 'libre' && (g.cache || g.nait > 0) ? 0 : (g.rc || g.rh) * (1 + 0.22 * g.sur);
+    g.r += (r * (1 - ss(0.1, 0.6, g.o)) - g.r) * (1 - Math.exp(-dt * (g.cache ? 5 : 9)));
     const d = C.z - g.P[2],
-      m = g.m === 'vol' ? 0.05 : g.cache ? 0.03 : 0.1;
+      m = g.m === 'vol' ? 0.05 : 0.1;
     for (let i = 0; i < 2; i++)
       g.e[i] += (clamp(g.V[i] * m, -0.75, 0.75) - g.e[i]) * (1 - Math.exp(-dt * 14));
   }
@@ -5830,6 +5893,8 @@ function regard(dt) {
   else if (E.peineC)
     c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
+  else if (VOY.voit > 0.9 && vue === 'projets') c = etape().P; // ce qui vient de s'ouvrir, puis nous
+  else if (VOY.voit > 0) c = [0, 1.6, 9];
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
   // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
   else
@@ -5838,6 +5903,12 @@ function regard(dt) {
   frappe -= dt;
   regarde(c);
   E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  if (E.f === 'nage' && VOY.n > 0.01) {
+    // il regarde où il va, et se balance à peine
+    E.rc[0] = mix(E.rc[0], VOY.cap, ss(0, 0.3, VOY.n));
+    E.rc[1] = mix(E.rc[1], 0, VOY.n);
+    E.rc[2] += 0.05 * VOY.n * Math.sin(T * 3.1);
+  }
   if (E.f === 'corps') {
     E.rc[1] = Math.min(0.52, E.rc[1] + 0.2);
     E.lc[1] = Math.min(1, E.lc[1] + 0.35);
@@ -5883,6 +5954,7 @@ function pas(dt, eauAussi = true) {
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
   E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
+  voyager(dt);
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);
@@ -5926,19 +5998,20 @@ function pas(dt, eauAussi = true) {
     acc = 0;
   }
 }
-/* seul un moment, il se sert lui-même : un projet descend, il l'attrape */
+/* seul un moment, il se sert lui-même : un projet descend, il l'attrape. Chez les projets, il nage jusqu'au suivant */
 function seul() {
-  const g = vue === 'projets' ? vitrine : FEN[seuls++ % FEN.length];
   if (L.id || L.occ) return;
+  if (vue === 'projets') return void (VOY.vise < FEN.length - 1 && aller(VOY.vise + 1));
+  const g = FEN[seuls++ % FEN.length];
   taire();
-  if (vue === 'projets') return ouvrir(g.id);
   if (g.m !== 'libre' || g.cache)
     (Object.assign(g, {
       m: 'libre',
       cache: false,
       h: mond(portrait() ? -0.3 : -0.7, portrait() ? -0.5 : -0.1, -1, CT),
       r: 0.05,
-      rc: g.rh,
+      rc: 0.32,
+      nait: 0,
     }),
       (g.P = [g.h[0], ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]),
       (g.V = [0, -2, 0]));
@@ -5983,6 +6056,7 @@ function seul() {
 }
 
 /* ---- dessin ---- */
+const BRUME_ = [0.075, 0.08, 0.09]; // la couleur du tunnel, au loin
 function boite(lo, hi, mir) {
   let a = [9, 9],
     b = [-9, -9];
@@ -6035,7 +6109,7 @@ const enHaut = () => scene === 'chambre' || scene === 'haut';
 /* de l'image d'avant à celle-ci, chaque morceau de lui a bougé : le shader « mou » en déduit d'où vient chaque point */
 let HIER = null;
 function suivreMouvement(f, U0, sh0) {
-  const c = { f, cam: U0.cam, F: U0.F, sh: sh0 },
+  const c = { f, cam: U0.cam, F: U0.F, sh: sh0, avz },
     a = HIER && HIER.f.nbr === f.nbr ? HIER : c;
   HIER = c;
   gl.disable(gl.BLEND);
@@ -6051,6 +6125,7 @@ function suivreMouvement(f, U0, sh0) {
     ZP: T_.s.z,
     si: [iw, ih],
     sh0,
+    dav: avz - a.avz,
     shv: a.sh,
     camv: a.cam,
     Fv: a.F,
@@ -6165,6 +6240,7 @@ function dessine() {
       code: LUM.code,
       gra: LUM.gra * (1 - 0.55 * LUM.ecl),
       eauC: LUM.eauC,
+      avz,
       TK: V.tk,
       TS: ECR.t || V.tk,
       pt: LUM.pt,
@@ -6209,9 +6285,14 @@ function dessine() {
     encres = (mir, h) => {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      for (const g of AV.length ? GT.concat(AV) : GT)
-        if (g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans') {
-          const c = g.noir ? [0.006, 0.005, 0.009] : g.enc.map((v, i) => mix(v, g.enb[i], 0.22) * 1.25);
+      // les plus lointaines d'abord : elles se perdent dans la brume, et celles qu'on dépasse s'effacent tout près de nous
+      const E_ = (AV.length ? GT.concat(AV) : GT).filter(
+        (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && g.P[2] < C.z - 0.9 && g.P[2] > -58,
+      );
+      for (const g of E_.sort((a, b) => a.P[2] - b.P[2])) {
+          const d = C.z - g.P[2],
+            loin = 1 - Math.exp(-Math.max(0, d - 12) * 0.03),
+            c = g.noir ? [0.006, 0.005, 0.009] : g.enc.map((v, i) => mix(v, g.enb[i], 0.22) * 1.25);
           uni('bil', U0, {
             mir,
             bil: [...g.P, g.r],
@@ -6219,10 +6300,12 @@ function dessine() {
             noir: g.noir ? 1 : 0.1,
             ldl: [lpo[0] - g.P[0], lpo[1] - g.P[1], lpo[2] - g.P[2] + 3],
             ph: g.ph,
-            al: 1,
+            al: g.j != null ? ss(1.2, 3.6, d) * ss(58, 46, -g.P[2]) : 1,
             pxl: 2 / h,
             eti: g.e,
             soi: so,
+            prof: g.j != null && g.m === 'libre' ? 1 : 0,
+            brb: [...BRUME_, loin],
           });
           carre('bil');
         }
@@ -6277,7 +6360,7 @@ function dessine() {
     sepa: E.sepa,
     amb: 1,
     voile: 0,
-    dom: DOM,
+    dom: domEau(),
     TW: eau[0].t,
     TR: T_.r.t,
     trs: [rw / T_.r.w, rh / T_.r.h],
@@ -6535,9 +6618,9 @@ function ajuster(n) {
 }
 
 /* ================= LES PROJETS EN FENÊTRES =================
-   Un projet se montre d'abord comme une fenêtre : son site, en petit. On la touche, ou on la fait glisser vers lui :
-   elle s'envole, rétrécit jusqu'à n'être plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte.
-   Une seule fenêtre à la fois : les autres projets attendent en boules (voir ui.js) */
+   Un projet se montre d'abord comme une fenêtre : son site, en petit. On la touche : elle s'envole, rétrécit jusqu'à n'être
+   plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte.
+   Une seule fenêtre à la fois : les autres projets attendent plus loin dans le tunnel (voir traversee.js) */
 
 /* ---- ce qu'on voit dans la fenêtre : la capture du site, ou son nom s'il n'y en a pas ---- */
 const VUES = {};
@@ -6573,18 +6656,23 @@ const vueDe = (p) =>
       ? `<img src="${VUES[p.img]}" alt="" draggable="false">`
       : `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${affiche(p)}</svg>`
   }${p.film ? `<video data-film="${p.film}" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>` : ''}</span>`;
-/* le film de la page : chargé la première fois qu'on ouvre la fenêtre, arrêté dès qu'on ne la regarde plus.
+/* le film de la page : arrêté dès qu'on ne la regarde plus.
    S'il ne peut pas tourner (économie d'énergie, réseau), la capture reste dessous */
 function filmer(e, oui) {
   const v = e?.querySelector('video');
   if (!v || calme || navigator.connection?.saveData) return;
   if (!oui) return v.src && v.pause();
-  if (!v.src) {
-    v.muted = true;
-    v.onplaying = () => v.classList.add('tourne');
-    v.src = v.dataset.film;
-  }
+  amorcer(e);
   if (v.paused) v.play().catch(() => {});
+}
+/* il se charge dès qu'on part vers lui : à l'arrivée, il est prêt */
+function amorcer(e) {
+  const v = e?.querySelector('video');
+  if (!v || v.src || calme || navigator.connection?.saveData) return;
+  v.muted = true;
+  v.preload = 'auto';
+  v.onplaying = () => v.classList.add('tourne');
+  v.src = v.dataset.film;
 }
 
 /* ================= INTERFACE ================= */
@@ -6885,11 +6973,13 @@ function confier() {
   });
 }
 
-/* ---- les boules et la fenêtre sont de vrais boutons : on les touche, ou on les lui apporte ---- */
+/* ---- les gouttes et la fenêtre sont de vrais boutons ----
+   Une goutte au loin : il nage jusqu'à elle. Une fenêtre : il l'avale, et c'est sa carte qui s'ouvre.
+   Un doigt qui glisse fait avancer dans le tunnel, il n'ouvre rien (voir traversee.js) */
 function poignee(b, g, clic) {
-  let d = null;
   b.type = 'button';
-  b.onpointerenter = () => {
+  b.onpointerenter = (e) => {
+    if (e.pointerType !== 'mouse') return;
     surv = g;
     if (g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
   };
@@ -6899,41 +6989,8 @@ function poignee(b, g, clic) {
   b.onfocus = () => {
     if (clavier) surv = g;
   };
-  b.onpointerdown = (e) => {
-    if (g.m !== 'libre' || L.occ) return;
-    d = [e.clientX, e.clientY, 0];
-    b.setPointerCapture(e.pointerId);
-    ptr = pxp(e.clientX, e.clientY);
-    vuP = 0;
-  };
-  b.onpointermove = (e) => {
-    if (!d) return;
-    if (!d[2] && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9) {
-      d[2] = 1;
-      g.m = 'tenue';
-      body.classList.add('tient');
-      E.oc = 1.3;
-    }
-  };
-  b.onpointerup = b.onpointercancel = (e) => {
-    if (!d) return;
-    const t = d[2];
-    d = null;
-    body.classList.remove('tient');
-    if (!t) return;
-    b.nog = 1;
-    setTimeout(() => (b.nog = 0), 60);
-    g.m = 'libre';
-    E.oc = 0.6;
-    const h = pj(versMonde([0, 0.3, 0])),
-      q = pj(g.P);
-    if (e.type === 'pointerup' && Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.34) {
-      retourDe = g.s || b;
-      ouvrir(g.id);
-    }
-  };
-  b.onclick = () => {
-    if (b.nog || g.m !== 'libre' || L.occ) return;
+  b.onclick = (e) => {
+    if ((VOY.bouge && e.detail) || g.m !== 'libre' || !enVoyage()) return; // au clavier, detail vaut 0
     clic();
   };
 }
@@ -6947,128 +7004,80 @@ for (const g of visibles) {
   g.b = b;
   boules.append(b);
   poignee(b, g, () => {
-    if (g.q) return montrerFenetre(g);
+    if (g.q || g !== etape()) return aller(g.j);
     retourDe = b;
     ouvrir(g.id);
   });
 }
-
-/* ---- les projets : un seul en fenêtre, les autres en boules ----
-   On passe sur une boule, ou on la touche : elle s'ouvre, et la fenêtre d'avant redevient une boule.
-   Un clic sur la fenêtre, et il l'avale : c'est sa carte qui s'ouvre */
-let cote = 1, // sur un téléphone, le côté où attendent les boules : 1 à droite, -1 à gauche
-  ouverteA = 0;
 for (const g of FEN) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
-  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><b>${ech(g.t)}</b>`;
+  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${ech(g.t)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
   g.s = b;
   SITES.append(b);
   poignee(b, g, () => {
-    if (performance.now() - ouverteA < 350) return; // c'est encore le clic qui vient de l'ouvrir
     retourDe = b;
     ouvrir(g.id);
   });
-  // à la souris, il suffit de passer sur la boule
-  let t = 0;
-  const entre = g.b.onpointerenter,
-    sort = g.b.onpointerleave;
-  g.b.onpointerenter = (e) => {
-    entre();
-    clearTimeout(t);
-    if (e.pointerType === 'mouse' && !e.buttons) t = setTimeout(montrerFenetre, 70, g);
-  };
-  g.b.onpointerleave = () => {
-    sort();
-    clearTimeout(t);
-  };
 }
-function montrerFenetre(g) {
-  if (g === vitrine || g.m !== 'libre' || L.id || L.occ || vue !== 'projets') return;
-  const tenait = document.activeElement === g.b;
-  vitrine = g;
-  cote = -cote;
-  ouverteA = performance.now();
-  mesurerSites();
-  maisons();
-  surv = g;
-  repos = 0;
-  sGoutte(520, 0.1);
-  [0, 2].forEach((k, i) => sNote(g.n + k, 0.04, i * 0.09));
-  if (clavier && tenait) apres(0.45, () => g.s.focus({ preventScroll: true }));
-}
-/* où se tient chaque projet. Sur un grand écran, c'est une liste : la fenêtre s'ouvre à la place de sa boule et pousse les autres.
-   Sur un téléphone, les boules attendent d'un côté ; celle qu'on touche s'ouvre de son côté, et les autres passent de l'autre.
-   Dans les deux cas, la fenêtre s'ouvre sous le doigt ou sous la souris : un deuxième clic au même endroit ouvre la carte.
-   Rend la ligne sous laquelle il se tient, sur un téléphone */
+/* la taille et la place de la fenêtre : en haut à gauche, ou en haut sur un téléphone. Toujours la même, d'un projet à l'autre :
+   la souris reste dessus. Rend la ligne où finit son texte */
 function mesurerSites() {
   const p = portrait(),
-    liste = !p && H_ >= 480,
-    A = FEN.filter((g) => g !== vitrine),
-    n = A.length,
-    r = 0.0382 * H_,
-    rang = 2 * r + 14, // la place d'une boule dans la liste
-    x0 = clamp(W_ * 0.034, 20, 52),
-    y0 = liste ? clamp(H_ * 0.15, 92, 170) : p ? 66 : 64,
-    col = p ? 66 : 62, // la colonne des boules, sur un téléphone
+    bas = H_ < 480,
+    x0 = p ? 0 : clamp(W_ * 0.034, 20, 52),
+    y0 = p ? 66 : bas ? 54 : clamp(H_ * 0.125, 100, 130),
+    // sur un téléphone, il doit rester dessous de quoi voir la lumière du fond, et lui devant (voir cadreNage)
     l = Math.round(
-      liste
-        ? clamp((H_ - y0 - 146 - n * rang - 58) / 0.625, 160, Math.min(W_ * 0.33, 620))
-        : Math.min(n ? (p ? W_ : W_ * 0.46) - 40 - col - 12 : W_ * 0.76, H_ * (p ? 0.34 : 0.42), 520),
+      p
+        ? Math.min(W_ - 40, (H_ * 0.848 - (H_ < 600 ? 338 : 382)) / 0.625, 540) // sous 600, sans la phrase : voir page.html
+        : Math.min(W_ * (bas ? 0.42 : 0.44), ((bas ? H_ - 108 : H_ * 0.62) - y0 - 26) / 0.625, 780),
     );
-  if (l !== SITES.l) {
-    SITES.l = l;
+  if (l !== SITES.l || SITES.H !== H_) {
+    Object.assign(SITES, { l, H: H_ });
     SITES.style.setProperty('--l', l + 'px');
     SITES.h = FEN[0].s.firstChild.offsetHeight;
+    SITES.t = Math.max(...FEN.map((g) => g.s.offsetHeight)) - SITES.h;
     SITES.style.setProperty('--h', SITES.h + 'px');
   }
-  boules.classList.toggle('liste', liste);
-  const h = SITES.h;
-  if (liste) {
-    let y = y0;
-    for (const g of FEN) {
-      const f = g === vitrine;
-      g.pl = f ? [x0 + l / 2, y + h / 2] : [x0 + r, y + rang / 2];
-      y += f ? h + 44 : rang;
-    }
-  } else {
-    const tout = l + (n ? col + 12 : 0),
-      x = p ? (W_ - tout) / 2 : 20,
-      gauche = n && cote < 0;
-    vitrine.pl = [x + (gauche ? col + 12 : 0) + l / 2, y0 + h / 2];
-    A.forEach((g, i) => (g.pl = [gauche ? x + col / 2 : x + l + 12 + col / 2, y0 + ((h + (n > 2 ? 26 : 0)) * (i + 0.5)) / n - 8]));
-  }
-  return y0 + h + 36;
+  for (const g of FEN) g.pl = [p ? W_ / 2 : x0 + l / 2, y0 + SITES.h / 2];
+  // la dernière étape : la goutte noire, au milieu
+  noire.pl = p ? [W_ * 0.5, H_ * 0.36] : [W_ * 0.46, H_ * (bas ? 0.42 : 0.46)];
+  return y0 + SITES.h + SITES.t;
 }
-/* chaque boule porte son nom ; la fenêtre suit la goutte dont elle sort, et rétrécit jusqu'à elle */
+/* où finit la fenêtre, à droite */
+const etapeBord = () => FEN[0].pl[0] + SITES.l / 2;
+/* la prochaine goutte porte son nom ; la fenêtre suit la goutte dont elle sort, et rétrécit jusqu'à elle */
 function suivreBoule(g) {
-  const la = scene === 'atelier',
+  const la = scene === 'atelier' && vue === 'projets',
     q = pj(g.P),
     x = ((q[0] / asp + 1) / 2) * W_,
     y = ((1 - q[1]) / 2) * H_,
     o = g.o,
     r = (((g.r * C.F) / q[2]) * H_) / 2,
-    v = la && !g.cache && (g.m === 'tenue' || (g.m === 'libre' && o < 0.2)) && g.r > g.rh * 0.5;
+    u = g.j - VOY.p,
+    v = la && g.m === 'libre' && !g.cache && o < 0.2 && u > -0.3 && u < 4.4 && g.r > g.rh * 0.5,
+    nom = v && (g === etape() ? (g.q ? 0 : 1) : u < 1.6 && VOY.n < 0.3 ? 1 : 0);
   if (v !== g.v) {
     g.v = v;
     g.b.classList.toggle('in', v);
     g.b.tabIndex = v ? 0 : -1;
   }
+  if (nom !== g.nomme) g.b.classList.toggle('nomme', !!(g.nomme = nom));
   if (v) {
-    const R = Math.round(2 * r + 20);
-    g.b.style.transform =
-      g.q && boules.classList.contains('liste')
-        ? `translate(${(x - R / 2).toFixed(1)}px,${(y - R / 2).toFixed(1)}px)`
-        : `translate(${x.toFixed(1)}px,${(y - r - 10).toFixed(1)}px) translate(-50%,0)`;
+    // au moins de quoi poser un doigt
+    const R = Math.max(44, Math.round(2 * r + 16));
+    g.b.style.transform = `translate(${x.toFixed(1)}px,${(y - R / 2).toFixed(1)}px) translate(-50%,0)`;
     if (R !== g.R) {
       g.R = R;
       g.b.style.setProperty('--r', R + 'px');
     }
+    if (g.R2 !== (g.R2 = Math.round(r + 6))) g.b.style.setProperty('--n', g.R2 + 'px');
   }
   if (!g.s) return;
-  const f = la && (o > 0.02 || g.m === 'tenue') && g.m !== 'absent',
-    pr = f && o > 0.6 && g.m === 'libre';
+  const f = scene === 'atelier' && o > 0.02 && g.m !== 'absent' && q[2] > 1,
+    pr = f && o > 0.6 && g.m === 'libre' && !g.cache;
   if (f !== g.f) g.s.classList.toggle('in', (g.f = f));
   if (pr !== g.pr) {
     g.s.classList.toggle('prete', (g.pr = pr));
@@ -7077,7 +7086,7 @@ function suivreBoule(g) {
   }
   if (!f) return;
   const { l, h } = SITES,
-    d = ((g.rh * C.F) / q[2]) * H_,
+    d = (((g.rc || g.rh) * C.F) / q[2]) * H_,
     // une fois ouverte, elle se pose, au pixel près : elle ne suit plus la goutte qui flotte, et le film ne tremble pas
     pose = ss(0.5, 0.97, o),
     X = mix(x - l / 2, Math.round(g.pl[0] - l / 2), pose),
@@ -7113,6 +7122,7 @@ for (const [k, t] of [
       if (vue === 'projets' && !L.id) {
         vue = 'parle';
         cadreAtelier();
+        seRelever();
         rangerGouttes();
         barre('centre');
         taire();
@@ -7148,6 +7158,11 @@ function etiquettes() {
   coller();
   collerVerre();
   for (const g of visibles) suivreBoule(g);
+  const v = enVoyage();
+  if (v !== REPERES.v) {
+    REPERES.classList.toggle('in', (REPERES.v = v));
+    REPERES.inert = !v;
+  }
 }
 
 /* ---- toucher ---- */
@@ -7536,6 +7551,321 @@ cv.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   location.reload();
 });
+
+/* ================= LA TRAVERSÉE : les projets, l'un derrière l'autre dans le tunnel =================
+   Chaque projet est une goutte posée au-dessus de l'eau, à PAS mètres de la précédente. On fait défiler : sa tête glisse
+   sur l'eau jusqu'à la suivante, la vue le suit, et la goutte où il s'arrête s'ouvre en fenêtre (voir ui.js). Un clic, et il l'avale : c'est sa carte.
+   Tout au bout attend la goutte noire : « Votre problème ».
+   Lui et la caméra restent à leur place : c'est le tunnel qui défile, avec l'eau et les gouttes. avz, dans gl.js : les mètres parcourus */
+const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor retombe toujours à la même place
+  ETAPES = visibles,
+  VOY = {
+    vise: 0, // l'étape où l'on va
+    p: 0, // où en est la vue, en étapes, et sa vitesse
+    v: 0,
+    l: 0, // où il en est, lui : il part devant
+    vl: 0,
+    z0: 0, // les mètres parcourus à l'étape 0
+    doigt: null, // où le doigt tient la vue pendant qu'il glisse
+    attend: 0, // le temps de plonger, avant de partir
+    route: false,
+    n: 0, // de 0, il flotte, à 1, il nage à pleine vitesse
+    cap: 0, // vers où il est tourné
+    sens: -1, // de quel côté il se retourne
+    x: 2.6, // sa place, à côté de la fenêtre
+    hk: 1.26,
+    voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
+    y: 1.3,
+  };
+ETAPES.forEach((g, j) => (g.j = j));
+const enVoyage = () =>
+    vue === 'projets' && scene === 'atelier' && !L.id && !L.occ && VOY.attend <= 0 && $('texte').hidden,
+  etape = () => ETAPES[VOY.vise],
+  // il change de côté à chaque étape sur un téléphone, où la fenêtre est au milieu : la goutte suivante est toujours de l'autre
+  placeX = (j) => {
+    if (!portrait()) return VOY.x;
+    const i = Math.floor(j),
+      s = (k) => (k % 2 ? -1 : 1) * VOY.x;
+    return mix(s(i), s(i + 1), ss(0, 1, j - i));
+  };
+
+/* où flotte une goutte : de loin, à fleur d'eau, un coup à gauche, un coup à droite ; quand on arrive, à la place de sa fenêtre */
+function chemin(g) {
+  const u = g.j - VOY.p,
+    k = ss(0.04, 0.94, u),
+    p = portrait(),
+    b = calme ? 0 : 1;
+  return [
+    mix(g.h[0], (g.j % 2 ? -1 : 1) * 1.8 - (p ? 0 : 0.5), k) + Math.sin(T * 0.7 + g.ph) * 0.05 * b,
+    // les hauteurs alternent aussi : de n'importe où, on les voit toutes, sans qu'elles se cachent
+    mix(g.h[1], (g.j + 1) % 4 < 2 ? 1.7 : 0.75, k) + Math.sin(T * 1.05 + g.ph * 1.3) * 0.08 * b,
+    -1 - PAS * u,
+  ];
+}
+/* D : son écart à ce chemin, quand elle sort de l'eau ou qu'il vient de la rendre. Il se referme comme un ressort */
+function surChemin(g, dt) {
+  if (g.cache) {
+    // on quitte les projets : elle s'envole et disparaît
+    g.V[1] += 5 * dt;
+    for (let i = 0; i < 3; i++) g.P[i] += g.V[i] * dt;
+    if (g.r < 0.02) g.m = 'absent';
+    return;
+  }
+  const h = chemin(g);
+  g.D ||= h.map((v, i) => g.P[i] - v);
+  if (g.nait > 0) g.nait -= dt;
+  else
+    for (let i = 0; i < 3; i++) {
+      g.V[i] += (-g.D[i] * 30 - g.V[i] * 6.6) * dt;
+      g.D[i] += g.V[i] * dt;
+    }
+  for (let i = 0; i < 3; i++) g.P[i] = h[i] + g.D[i];
+}
+
+/* ---- le voyage ---- */
+const tirer_ = (x, v, c, w, m, dt) => {
+  v = clamp(v + ((c - x) * w * w - 2 * w * v) * dt, -m, m);
+  return [x + v * dt, v];
+};
+/* tout ce qui flotte dans le tunnel recule quand on avance */
+function defileLieu(d) {
+  if (!d) return;
+  for (const g of GO) if (g.r > 0.002) g.p[2] += d;
+  for (const g of AV) g.P[2] += d;
+  for (const g of GLY) if (g.on) g.z += d;
+  for (let i = 0; i < V.nP; i++) {
+    const o = i * 4 + 2;
+    V.dP[o] += d;
+    while (V.dP[o] > 7) V.dP[o] -= 16;
+    while (V.dP[o] < -9) V.dP[o] += 16;
+  }
+}
+function voyager(dt) {
+  const but = VOY.doigt ?? VOY.vise,
+    au = VOY.doigt != null, // sous le doigt, tout suit de près
+    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6); // d'un bout à l'autre, il file
+  if (VOY.attend > 0) VOY.attend -= dt;
+  else {
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9, m, dt);
+  }
+  const z = VOY.z0 + PAS * VOY.p;
+  defileLieu(z - avz);
+  avz = z;
+  const la = E.f === 'nage' && vue === 'projets' && !L.id,
+    vit = Math.abs(VOY.vl),
+    n = la ? ss(0.14, 0.75, vit) : 0;
+  VOY.n += (n - VOY.n) * (1 - Math.exp(-dt * (n > VOY.n ? 8 : 4)));
+  if (!la) return;
+  // le cap suit sa trajectoire
+  const x = placeX(VOY.l),
+    dx = clamp((x - E.x) / Math.max(dt, 1e-3), -9, 9),
+    a = Math.atan2(dx, PAS * Math.max(vit, 0.3));
+  E.x = x;
+  E.z = -3 - PAS * (VOY.l - VOY.p);
+  if (vit > 0.14) VOY.cap = VOY.vl > 0 ? VOY.sens * PI - a : a;
+  sillage(dt, vit);
+  // plus il va vite, plus la vue s'ouvre et se rapproche de l'eau
+  if (!L.occ) {
+    const q = calme ? 0 : ss(0, 1.5, Math.abs(VOY.v));
+    CT.y = VOY.y - 0.34 * q;
+    CT.F = 2.4 - 0.22 * q;
+  }
+  if (VOY.voit > 0) VOY.voit -= dt;
+  if (VOY.route && !au && Math.abs(VOY.vise - VOY.l) < 0.06 && vit < 0.35) {
+    VOY.route = false;
+    accoster(etape());
+  }
+}
+/* comme à la rencontre, seule sa tête glisse sur l'eau. Derrière lui, elle s'ouvre, et un peu de lait s'y perd */
+function sillage(dt, vit) {
+  if (vit < 0.1) return;
+  const s = VOY.vl > 0 ? 1 : -1, // derrière lui
+    f = Math.min(1, vit) * VOY.n,
+    q = E.hk / 1.26;
+  for (const c of [-1, 1]) teinte(HD[0].v + c * (0.55 + rr(-0.16, 0.16)) * q, HD[2].v + s * 1.2 * q, 0.26, 22 * f);
+  if ((VOY.si = (VOY.si || 0) + dt) < 0.05) return;
+  VOY.si = 0;
+  // quand il revient vers nous, il fait moins de vagues : elles passeraient sous le menu
+  onde(HD[0].v + rr(-0.25, 0.25), HD[2].v + s * 0.8, 0.45, (s > 0 ? 9 : 3) * f);
+}
+/* il se retourne et regarde ce qui s'ouvre */
+function accoster(g) {
+  VOY.voit = 2.4;
+  E.nb = 0.25;
+  E.saut.w += 2;
+  sGoutte(520, 0.1);
+  [0, 2].forEach((k, i) => sNote(g.n + k, 0.045, i * 0.09));
+  if (g.noir) {
+    dire('Le prochain, c’est peut-être le vôtre.', [['Raconter mon problème', 'noir']]);
+    VOY.mot = true;
+  }
+  if (clavier && VOY.clavier) (g.s || g.b).focus({ preventScroll: true });
+  VOY.clavier = false;
+}
+/* vers une étape. Au bout, on ne va pas plus loin : l'eau résiste */
+function aller(j) {
+  const b = clamp(j, 0, ETAPES.length - 1),
+    d = b - VOY.vise;
+  repos = 0;
+  if (!d) {
+    if (j !== b && VOY.doigt == null) VOY.vl += (j - b) * 1.1;
+    return false;
+  }
+  // il se retourne du côté du chemin
+  if (VOY.n < 0.2) VOY.sens = E.x > 0 ? -1 : 1;
+  VOY.vise = b;
+  VOY.route = true;
+  VOY.voit = 0;
+  const g = etape(),
+    f = document.activeElement;
+  VOY.clavier = clavier && !!f?.closest?.('.site,.goutte,#etapes');
+  if (g.q) {
+    vitrine = g;
+    amorcer(g.s);
+  }
+  surv = null;
+  if (VOY.mot || $('dire').classList.contains('in')) taire();
+  VOY.mot = false;
+  bruit(260, 900, 0.1, 1.1, 0.6, 'lowpass');
+  sGoutte(300, 0.12);
+  marquerEtape();
+  if (calme) {
+    VOY.p = VOY.l = b;
+    VOY.v = VOY.vl = 0;
+  }
+  return true;
+}
+/* les gouttes sont cachées : on se replace une étape avant, sans que le tunnel ne saute, et on n'a plus qu'un pas à faire */
+function reprendre(j, avant = 1) {
+  VOY.vise = j;
+  VOY.p = VOY.l = calme ? j : j - avant;
+  VOY.v = VOY.vl = 0;
+  VOY.doigt = null;
+  VOY.z0 = avz - PAS * VOY.p;
+  marquerEtape();
+}
+/* il se laisse glisser dans l'eau : il ne reste que sa tête, et il part vers le premier projet */
+function plongerNage() {
+  E.f = 'nage';
+  E.hkc = VOY.hk;
+  E.agit = 1;
+  E.oc = 0.6;
+  E.penche = 0;
+  VOY.attend = calme ? 0 : 0.55;
+  VOY.route = true;
+  VOY.sens = VOY.x > 0 ? -1 : 1;
+  sPlouf(0.34);
+  gouttes(5, [2.2, 0.6, -1.6], 1.2);
+  for (let i = 0; i < 4; i++) onde(rr(0.8, 4.6), rr(-3.4, -1), 0.8, 15);
+  teinte(2.6, -2.2, 1.4, 5);
+  amorcer(etape().s);
+}
+/* et il se redresse quand on quitte les projets */
+function seRelever() {
+  if (E.f !== 'nage') return;
+  Object.assign(E, { f: 'corps', x: 0, z: -3, hkc: 1.26, agit: 1 });
+  VOY.n = 0;
+  sPlouf(0.26);
+  gouttes(5, [1.6, 0.4, -1.6], 1.2);
+  for (let i = 0; i < 4; i++) onde(rr(0.8, 5), rr(-3.4, -1), 0.8, 13);
+  teinte(2.6, -2, 1.5, 4);
+}
+
+/* ---- la molette, le doigt, les flèches ---- */
+const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true };
+/* un cran de molette, ou un geste sur le pavé tactile, fait une étape. L'élan du pavé continue bien après le geste :
+   tant qu'il retombe, il ne compte pas */
+addEventListener(
+  'wheel',
+  (e) => {
+    if (!enVoyage()) return;
+    const k = e.deltaMode ? 30 : 1,
+      d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * k,
+      a = Math.abs(d),
+      t = e.timeStamp;
+    if (!a || e.ctrlKey) return;
+    if (t - ROUE.t > 150) Object.assign(ROUE, { s: 0, a: 0, libre: true });
+    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430)))
+      Object.assign(ROUE, { s: 0, libre: true });
+    ROUE.t = t;
+    ROUE.a = mix(ROUE.a, a, 0.6);
+    if (!ROUE.libre) return;
+    ROUE.s += d;
+    if (Math.abs(ROUE.s) < 24) return;
+    Object.assign(ROUE, { libre: false, fait: t });
+    aller(VOY.vise + Math.sign(ROUE.s));
+  },
+  { passive: true },
+);
+let tire = null;
+/* a : l'axe du geste, choisi au premier mouvement. Vers le haut ou vers la gauche, on avance */
+addEventListener(
+  'pointerdown',
+  (e) => {
+    VOY.bouge = false;
+    if (!enVoyage() || e.button || !e.isPrimary || !e.target.closest?.('canvas,.site,.goutte')) return;
+    tire = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, j: VOY.vise, a: '', d: 0, v: 0 };
+  },
+  true,
+);
+addEventListener('pointermove', (e) => {
+  if (!tire || e.pointerId !== tire.id) return;
+  const x = tire.x - e.clientX,
+    y = tire.y - e.clientY;
+  if (!tire.a) {
+    if (Math.hypot(x, y) < 9) return;
+    tire.a = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+  }
+  if (!enVoyage()) return lacher(0);
+  const d = tire.a === 'x' ? x : y,
+    dt = Math.max(1, e.timeStamp - tire.t);
+  tire.v = mix(tire.v, (d - tire.d) / dt, 0.5);
+  Object.assign(tire, { d, t: e.timeStamp });
+  VOY.bouge = true;
+  repos = 0;
+  VOY.doigt = clamp(tire.j + clamp(d / (H_ * 0.5), -1, 1), -0.16, ETAPES.length - 0.84);
+});
+function lacher(s) {
+  const j = tire.j + s;
+  tire = null;
+  VOY.doigt = null;
+  aller(j);
+}
+for (const t of ['pointerup', 'pointercancel'])
+  addEventListener(t, (e) => {
+    if (!tire || e.pointerId !== tire.id) return;
+    if (!VOY.bouge) return (tire = null);
+    const { d, v } = tire,
+      vif = e.timeStamp - tire.t < 80 && Math.abs(v) > 0.3 && v * d > 0;
+    lacher(Math.abs(d) > H_ * 0.09 || vif ? Math.sign(d) : 0);
+  });
+addEventListener('keydown', (e) => {
+  if (!enVoyage() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = document.activeElement;
+  if (/^(INPUT|TEXTAREA)$/.test(a?.tagName) && (a.value || !/^(Arrow|Page)(Up|Down)$/.test(e.key))) return;
+  const s = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
+  if (!s && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  aller(s ? VOY.vise + s : e.key === 'Home' ? 0 : ETAPES.length - 1);
+});
+
+/* ---- les repères, au bord : où l'on en est, et un raccourci vers chaque projet ---- */
+const REPERES = $('etapes');
+REPERES.style.setProperty('--n', ETAPES.length);
+for (const g of ETAPES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = `<span>${ech(g.nom)}</span><i></i>`;
+  b.onclick = () => enVoyage() && aller(g.j);
+  g.i = b;
+  REPERES.append(b);
+}
+function marquerEtape() {
+  for (const g of ETAPES)
+    g === etape() ? g.i.setAttribute('aria-current', 'true') : g.i.removeAttribute('aria-current');
+}
+marquerEtape();
 
 /* ================= LA CONVERSATION ================= */
 const champQ = $('q'),
@@ -8610,7 +8940,10 @@ function repondre(rep) {
     vue = 'parle';
     if (!L.id) {
       cadreAtelier();
-      if (rep.geste) barre('centre');
+      if (rep.geste) {
+        seRelever();
+        barre('centre');
+      }
     }
   }
   const g = gde('question'),

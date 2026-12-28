@@ -47,7 +47,7 @@ let CK = 2.2;
 /* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
    mais elle ne passe plus jamais derrière un texte */
 const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5, ote: 0 },
-  horsChamp = () => Math.min(LA.at[0], -5.25 * asp - 1.5),
+  horsChamp = () => Math.min(LA.at[0], 5.25 * (Math.min(C.shx, 0) - asp) - 1.5),
   // ote : de 0 à 1, elle s'écarte aussi sur un grand écran, pour laisser la place aux fenêtres des projets
   lampeX = () => mix(LA.at[0], horsChamp(), portrait() ? 1 : LA.ote),
   CORDE = () => {
@@ -126,24 +126,41 @@ function etat(s) {
 }
 
 /* ---- où regarder ---- */
-function cadreAtelier() {
+/* chez les projets : la vue est au ras de l'eau, il nage à côté de la fenêtre, et les suivants flottent au loin devant la lumière */
+function cadreNage() {
   LT.large = 0;
   const p = portrait(),
-    bas = mesurerSites();
+    bas = mesurerSites(),
+    // la ligne d'eau, au loin. Sur un téléphone, la lumière commence juste sous le texte de la fenêtre : il reste sur du noir
+    eau = p ? clamp(bas + Math.max(W_ * 0.4, H_ * 0.152 + 6), H_ * 0.6, H_ - 206) : H_ * (H_ < 480 ? 0.6 : 0.68);
+  Object.assign(CT, { x: 0, y: VOY.y, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
+  VOY.hk = p ? 1.12 : 1.26;
+  let x = W_ / 2 + Math.min(W_ * 0.17, 90);
+  if (!p) {
+    // sur un grand écran, la lumière du fond se lève entre la fenêtre et lui : elle ne passe derrière aucun texte
+    const R = ((10.5 * CT.F) / (CT.z + 62)) * H_ * 0.5,
+      l = clamp(etapeBord() + R + 14, W_ * 0.5, W_ * 0.62);
+    CT.shx = -pxp(l, 0)[0];
+    x = clamp(l + R + H_ * 0.075, W_ * 0.6, W_ - H_ * 0.17);
+  }
+  VOY.x = mond(pxp(x, 0)[0], 0, -3, CT)[0];
+  maisons();
+}
+function cadreAtelier() {
+  if (vue === 'projets') return cadreNage();
+  LT.large = 0;
+  const p = portrait();
   Object.assign(CT, {
     x: p ? 0.42 : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
     y: 1.3,
     z: p ? 10.6 : 10,
     F: 2.4,
     shx: 0,
-    sh: vue === 'parle' ? 0.3 : 0.4,
+    sh: 0.3,
   });
   if (!p && asp < 1.3) CT.z = 10.6;
-  if (p) {
-    // sur un téléphone, sa tête commence sous le titre, ou sous les fenêtres des projets
-    const Y = vue === 'parle' ? 74 + W_ * 0.24 : bas;
-    CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, vue === 'parle' ? 0.62 : 0.68);
-  }
+  // sur un téléphone, sa tête commence sous le titre
+  if (p) CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * (74 + W_ * 0.24)) / H_), 0.12, 0.62);
   maisons();
 }
 function cadreEau() {
@@ -330,25 +347,23 @@ GT.forEach((g, i) =>
 );
 const gde = (i) => GT.find((g) => g.id === i),
   noire = gde('noir'),
-  FEN = GT.filter((g) => g.q), // les projets : des boules, sauf un, ouvert en fenêtre (voir ui.js)
+  FEN = GT.filter((g) => g.q), // les projets : des gouttes, et une fenêtre là où il s'arrête (voir traversee.js et ui.js)
   visibles = [...FEN, noire];
 let vitrine = FEN[0]; // celui qui est en fenêtre
+/* pl : la place de sa fenêtre à l'écran, voir mesurerSites() ; h : la même, dans le tunnel. rh : sa taille en goutte */
 function maisons() {
   const p = portrait();
   for (const g of GT) {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
-    g.rh = 0.35 * (p && g.q ? (FEN.length > 3 ? 0.62 : 0.8) : 1); // à quatre projets, il faut la place des noms
+    g.rh = g.q ? 0.46 : g === noire ? (p ? 0.62 : 0.8) : 0.35;
   }
-  // sur un petit téléphone, elle remonte un peu : son nom ne touche jamais la phrase du bas
-  noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 480 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);
-  noire.rh = p ? 0.4 : 0.5;
 }
 function vol(g, d, e) {
   const a = [...g.P],
     h = () => versMonde([0.02, 1.55, 0.12]),
     b = () => versMonde([0, 0.62, 0.05]);
   g.m = 'vol';
-  g.rc = g.rh;
+  g.rc = Math.min(g.rh, 0.42); // ce qu'il peut avaler
   anim(
     d * 0.66,
     (u) => {
@@ -387,7 +402,9 @@ function rendre(g) {
   g.P = versMonde([0, 0.8, 0.1]);
   g.V = [-1.5, 5.5, 1];
   g.r = 0.02;
-  g.rc = g.rh;
+  g.rc = 0;
+  g.D = null; // elle retrouve son chemin d'elle-même
+  g.cache = false;
   g.m = visibles.includes(g) ? 'libre' : 'part';
 }
 
@@ -485,9 +502,12 @@ function devenir(R) {
   L.genre = R.genre;
   L.R = R;
   marque();
-  if (gde(R.id)?.q) vitrine = gde(R.id); // en refermant, on retrouve la fenêtre du projet qu'on vient de lire
+  // en refermant, on retrouve la fenêtre du projet qu'on vient de lire. Pendant ce temps, le tunnel avance jusqu'à lui
+  const f = gde(R.id);
+  if (f?.q) vitrine = f;
+  if (f?.j != null && f.j !== VOY.vise) reprendre(f.j);
   if (R.genre !== 'geste') barre(R.genre === 'fiche' && H_ < 480 && !portrait() ? 'partie' : 'bas');
-  if (g.m !== 'libre' && g.m !== 'tenue') {
+  if (g.m !== 'libre') {
     if (g.m !== 'lancee') {
       g.P = av ? [HD[0].v - 1.2, Math.min(HD[1].v + 4, 8.4), -1] : [LA.at[0] + 1.3, 8.2, -1];
       g.r = 0.05;
@@ -629,11 +649,12 @@ function fermer(suite) {
   apres(0.34, () => {
     fondre();
     cadreAtelier();
-    E.hkc = 1.26;
+    E.hkc = vue === 'projets' ? VOY.hk : 1.26;
     if (LUM.ecl > 0.1) jour();
   });
   apres(0.95, () => {
-    E.f = 'corps';
+    if (vue === 'projets') Object.assign(E, { f: 'nage', x: placeX(VOY.l), z: -3 });
+    else Object.assign(E, { f: 'corps', x: 0, z: -3 });
     E.agit = 0.6;
     gouttes(3, [1, 1, E.z], 1);
     barre(vue === 'projets' ? 'bas' : 'centre');
@@ -661,7 +682,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          dire('À votre tour\u00a0: la goutte noire, c’est votre problème.', [], true);
+          dire('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', [], true);
       });
     } else devise();
   });
@@ -699,18 +720,19 @@ function envoyer() {
   if (L.id) fermer(go);
   else go();
 }
-/* les boules ne descendent que si l'on demande les projets */
+/* les gouttes ne sortent de l'eau que si l'on demande les projets, la plus proche d'abord */
 function rangerGouttes() {
   const v = vue === 'projets' && !L.id;
   for (const g of visibles) {
     if (v) {
-      if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7))
+      if (g.m === 'absent' || g.m === 'part' || g.cache)
         Object.assign(g, {
           m: 'libre',
-          P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
-          V: [0, -2, 0],
-          r: 0.05,
-          rc: g.rh,
+          D: [0, -1.5, 0],
+          V: [0, 0, 0],
+          r: 0,
+          rc: 0,
+          nait: 0.12 + 0.1 * Math.abs(g.j - VOY.vise),
         });
       g.cache = false;
     } else if (g.m === 'libre') g.cache = true;
@@ -725,21 +747,20 @@ function voirProjets() {
   finConte();
   if (L.id) return fermer(voirProjets);
   repos = 0;
+  if (vue === 'projets') return;
   vue = 'projets';
   if (LA.ote < 0.5) LA.w += 0.7;
+  reprendre(vitrine.j);
   cadreAtelier();
   barre('bas');
-  maisons();
   rangerGouttes();
-  visibles.forEach((g, i) => sNote(i, 0.045, i * 0.12));
-  apres(0.9, () => {
-    if (!L.id && vue === 'projets' && portrait()) surv = vitrine; // il regarde ce qu'on regarde
-  });
+  plongerNage();
+  visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
   dire(
     PROJETS.length > 1
-      ? PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en\u00a0un.'
+      ? PROJETS.length + ' problèmes qu’on lui a confiés. Faites défiler, je vous emmène.'
       : 'Un problème qu’on lui a confié. Donnez-le-moi.',
     [],
     true,
@@ -864,6 +885,8 @@ const VOL = (() => {
 function voler() {
   etat('plongee');
   nba = 0;
+  avz = eauZ = 0;
+  reprendre(vitrine.j);
   const Z = 10 + VOL.L,
     D0 = 2.2;
   Object.assign(LUM, { code: 1, eauC: 1, gra: 0, lamp: 0, soi: 0.45, ecl: 0 });
@@ -1141,6 +1164,8 @@ function devise() {
 /* sans animation : on arrive directement devant lui */
 function direct() {
   scene = 'atelier';
+  avz = eauZ = 0;
+  reprendre(vitrine.j);
   dejaVu = true;
   RM.part = false;
   nba = 0;
@@ -1232,29 +1257,21 @@ function vieDesGouttes(dt) {
       g.r = g.o = 0;
       continue;
     }
-    // o : de 0, une boule, à 1, une fenêtre
-    const but = g === vitrine && g.m === 'libre' && !g.cache && !L.id && vue === 'projets' ? 1 : 0;
-    g.o += (but - g.o) * (1 - Math.exp(-dt * (but ? 7.5 : g.m === 'vol' ? 5 : 10)));
+    // o : de 0, une goutte, à 1, une fenêtre. Elle s'ouvre quand la vue arrive devant elle
+    const la = g.m === 'libre' && !g.cache && vue === 'projets' && !L.id,
+      but = la && g.q && (g === etape() || VOY.doigt != null) ? ss(0.36, 0.12, Math.abs(g.j - VOY.p)) : 0;
+    g.o += (but - g.o) * (1 - Math.exp(-dt * (but > g.o ? 7.5 : g.m === 'vol' ? 5 : 10)));
     g.sur += ((g === surv ? 1 : 0) - g.sur) * (1 - Math.exp(-dt * 9));
-    if (g.m === 'libre') {
-      const f = g.q ? 0.45 : 1, // les projets flottent moins : ils sont rangés
-        h = g.cache
-          ? [g.h[0] * 1.1, ((1.32 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]
-          : [
-              g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07 * f,
-              g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1 * f,
-              -1,
-            ],
-        // la fenêtre se place vite, pour s'ouvrir juste là où était sa boule ; les boules, elles, ont du ressort
-        [k, c] = g.cache ? [9, 4.6] : but ? [60, 11] : g.q ? [26, 7] : [15, 4.6];
+    if (g.m === 'libre' && g.j != null && (vue === 'projets' || g.cache)) surChemin(g, dt);
+    else if (g.m === 'libre') {
+      // celle qui descend quand il s'ennuie : voir seul()
+      const h = [
+        g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07,
+        g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1,
+        -1,
+      ];
       for (let i = 0; i < 3; i++) {
-        g.V[i] += ((h[i] - g.P[i]) * k - g.V[i] * c) * dt;
-        g.P[i] += g.V[i] * dt;
-      }
-    } else if (g.m === 'tenue') {
-      const h = mond(ptr[0], ptr[1], -1);
-      for (let i = 0; i < 3; i++) {
-        g.V[i] += ((h[i] - g.P[i]) * 150 - g.V[i] * 17) * dt;
+        g.V[i] += ((h[i] - g.P[i]) * 15 - g.V[i] * 4.6) * dt;
         g.P[i] += g.V[i] * dt;
       }
     } else if (g.m === 'part') {
@@ -1265,9 +1282,10 @@ function vieDesGouttes(dt) {
         g.r = 0;
       }
     }
-    g.r += ((g.rc || g.rh) * (1 + 0.22 * g.sur) * (1 - ss(0.1, 0.6, g.o)) - g.r) * (1 - Math.exp(-dt * 9));
+    const r = g.m === 'libre' && (g.cache || g.nait > 0) ? 0 : (g.rc || g.rh) * (1 + 0.22 * g.sur);
+    g.r += (r * (1 - ss(0.1, 0.6, g.o)) - g.r) * (1 - Math.exp(-dt * (g.cache ? 5 : 9)));
     const d = C.z - g.P[2],
-      m = g.m === 'vol' ? 0.05 : g.cache ? 0.03 : 0.1;
+      m = g.m === 'vol' ? 0.05 : 0.1;
     for (let i = 0; i < 2; i++)
       g.e[i] += (clamp(g.V[i] * m, -0.75, 0.75) - g.e[i]) * (1 - Math.exp(-dt * 14));
   }
@@ -1284,6 +1302,8 @@ function regard(dt) {
   else if (E.peineC)
     c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
+  else if (VOY.voit > 0.9 && vue === 'projets') c = etape().P; // ce qui vient de s'ouvrir, puis nous
+  else if (VOY.voit > 0) c = [0, 1.6, 9];
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
   // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
   else
@@ -1292,6 +1312,12 @@ function regard(dt) {
   frappe -= dt;
   regarde(c);
   E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  if (E.f === 'nage' && VOY.n > 0.01) {
+    // il regarde où il va, et se balance à peine
+    E.rc[0] = mix(E.rc[0], VOY.cap, ss(0, 0.3, VOY.n));
+    E.rc[1] = mix(E.rc[1], 0, VOY.n);
+    E.rc[2] += 0.05 * VOY.n * Math.sin(T * 3.1);
+  }
   if (E.f === 'corps') {
     E.rc[1] = Math.min(0.52, E.rc[1] + 0.2);
     E.lc[1] = Math.min(1, E.lc[1] + 0.35);
@@ -1337,6 +1363,7 @@ function pas(dt, eauAussi = true) {
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
   E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
+  voyager(dt);
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);
@@ -1380,19 +1407,20 @@ function pas(dt, eauAussi = true) {
     acc = 0;
   }
 }
-/* seul un moment, il se sert lui-même : un projet descend, il l'attrape */
+/* seul un moment, il se sert lui-même : un projet descend, il l'attrape. Chez les projets, il nage jusqu'au suivant */
 function seul() {
-  const g = vue === 'projets' ? vitrine : FEN[seuls++ % FEN.length];
   if (L.id || L.occ) return;
+  if (vue === 'projets') return void (VOY.vise < FEN.length - 1 && aller(VOY.vise + 1));
+  const g = FEN[seuls++ % FEN.length];
   taire();
-  if (vue === 'projets') return ouvrir(g.id);
   if (g.m !== 'libre' || g.cache)
     (Object.assign(g, {
       m: 'libre',
       cache: false,
       h: mond(portrait() ? -0.3 : -0.7, portrait() ? -0.5 : -0.1, -1, CT),
       r: 0.05,
-      rc: g.rh,
+      rc: 0.32,
+      nait: 0,
     }),
       (g.P = [g.h[0], ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]),
       (g.V = [0, -2, 0]));
@@ -1437,6 +1465,7 @@ function seul() {
 }
 
 /* ---- dessin ---- */
+const BRUME_ = [0.075, 0.08, 0.09]; // la couleur du tunnel, au loin
 function boite(lo, hi, mir) {
   let a = [9, 9],
     b = [-9, -9];
@@ -1489,7 +1518,7 @@ const enHaut = () => scene === 'chambre' || scene === 'haut';
 /* de l'image d'avant à celle-ci, chaque morceau de lui a bougé : le shader « mou » en déduit d'où vient chaque point */
 let HIER = null;
 function suivreMouvement(f, U0, sh0) {
-  const c = { f, cam: U0.cam, F: U0.F, sh: sh0 },
+  const c = { f, cam: U0.cam, F: U0.F, sh: sh0, avz },
     a = HIER && HIER.f.nbr === f.nbr ? HIER : c;
   HIER = c;
   gl.disable(gl.BLEND);
@@ -1505,6 +1534,7 @@ function suivreMouvement(f, U0, sh0) {
     ZP: T_.s.z,
     si: [iw, ih],
     sh0,
+    dav: avz - a.avz,
     shv: a.sh,
     camv: a.cam,
     Fv: a.F,
@@ -1619,6 +1649,7 @@ function dessine() {
       code: LUM.code,
       gra: LUM.gra * (1 - 0.55 * LUM.ecl),
       eauC: LUM.eauC,
+      avz,
       TK: V.tk,
       TS: ECR.t || V.tk,
       pt: LUM.pt,
@@ -1663,9 +1694,14 @@ function dessine() {
     encres = (mir, h) => {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      for (const g of AV.length ? GT.concat(AV) : GT)
-        if (g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans') {
-          const c = g.noir ? [0.006, 0.005, 0.009] : g.enc.map((v, i) => mix(v, g.enb[i], 0.22) * 1.25);
+      // les plus lointaines d'abord : elles se perdent dans la brume, et celles qu'on dépasse s'effacent tout près de nous
+      const E_ = (AV.length ? GT.concat(AV) : GT).filter(
+        (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && g.P[2] < C.z - 0.9 && g.P[2] > -58,
+      );
+      for (const g of E_.sort((a, b) => a.P[2] - b.P[2])) {
+          const d = C.z - g.P[2],
+            loin = 1 - Math.exp(-Math.max(0, d - 12) * 0.03),
+            c = g.noir ? [0.006, 0.005, 0.009] : g.enc.map((v, i) => mix(v, g.enb[i], 0.22) * 1.25);
           uni('bil', U0, {
             mir,
             bil: [...g.P, g.r],
@@ -1673,10 +1709,12 @@ function dessine() {
             noir: g.noir ? 1 : 0.1,
             ldl: [lpo[0] - g.P[0], lpo[1] - g.P[1], lpo[2] - g.P[2] + 3],
             ph: g.ph,
-            al: 1,
+            al: g.j != null ? ss(1.2, 3.6, d) * ss(58, 46, -g.P[2]) : 1,
             pxl: 2 / h,
             eti: g.e,
             soi: so,
+            prof: g.j != null && g.m === 'libre' ? 1 : 0,
+            brb: [...BRUME_, loin],
           });
           carre('bil');
         }
@@ -1731,7 +1769,7 @@ function dessine() {
     sepa: E.sepa,
     amb: 1,
     voile: 0,
-    dom: DOM,
+    dom: domEau(),
     TW: eau[0].t,
     TR: T_.r.t,
     trs: [rw / T_.r.w, rh / T_.r.h],

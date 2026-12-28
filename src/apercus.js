@@ -1,7 +1,7 @@
 /* ================= LES PROJETS EN FENÊTRES =================
-   Un projet se montre d'abord comme une fenêtre : son site, en petit. On la touche, ou on la fait glisser vers lui :
-   elle s'envole, rétrécit jusqu'à n'être plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte.
-   Une seule fenêtre à la fois : les autres projets attendent en boules (voir ui.js) */
+   Un projet se montre d'abord comme une fenêtre : son site, en petit. On la touche : elle s'envole, rétrécit jusqu'à n'être
+   plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte.
+   Une seule fenêtre à la fois : les autres projets attendent plus loin dans le tunnel (voir traversee.js) */
 
 /* ---- ce qu'on voit dans la fenêtre : la capture du site, ou son nom s'il n'y en a pas ---- */
 const VUES = {};
@@ -37,16 +37,21 @@ const vueDe = (p) =>
       ? `<img src="${VUES[p.img]}" alt="" draggable="false">`
       : `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${affiche(p)}</svg>`
   }${p.film ? `<video data-film="${p.film}" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>` : ''}</span>`;
-/* le film de la page : chargé la première fois qu'on ouvre la fenêtre, arrêté dès qu'on ne la regarde plus.
+/* le film de la page : arrêté dès qu'on ne la regarde plus.
    S'il ne peut pas tourner (économie d'énergie, réseau), la capture reste dessous */
 function filmer(e, oui) {
   const v = e?.querySelector('video');
   if (!v || calme || navigator.connection?.saveData) return;
   if (!oui) return v.src && v.pause();
-  if (!v.src) {
-    v.muted = true;
-    v.onplaying = () => v.classList.add('tourne');
-    v.src = v.dataset.film;
-  }
+  amorcer(e);
   if (v.paused) v.play().catch(() => {});
+}
+/* il se charge dès qu'on part vers lui : à l'arrivée, il est prêt */
+function amorcer(e) {
+  const v = e?.querySelector('video');
+  if (!v || v.src || calme || navigator.connection?.saveData) return;
+  v.muted = true;
+  v.preload = 'auto';
+  v.onplaying = () => v.classList.add('tourne');
+  v.src = v.dataset.film;
 }

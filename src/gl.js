@@ -256,7 +256,7 @@ const halton = (i, b) => {
   jeter = (...a) => gl.invalidateFramebuffer(gl.FRAMEBUFFER, a);
 /* rassembler, puis afficher un peu plus net */
 function rassembler(j) {
-  const N = [C.x, C.y, C.z, C.shx, C.sh],
+  const N = [C.x, C.y, C.z - avz, C.shx, C.sh],
     b =
       (Math.hypot(
         (N[0] - CP[0]) * 0.3,
@@ -302,9 +302,13 @@ const DOM = [-9, -17, 18, 27],
   TX = [1 / EW, 1 / EH],
   SP = new Float32Array(48),
   SD = new Float32Array(24);
-let ie = 0,
+/* avz : les mètres parcourus dans le tunnel (voir traversee.js). eauZ : ceux que l'eau a déjà rattrapés, par points entiers */
+let avz = 0,
+  eauZ = 0,
+  ie = 0,
   isd = 0,
   eau = [];
+const domEau = () => [DOM[0], DOM[1] + avz - eauZ, DOM[2], DOM[3]];
 const onde = (x, z, r, f) => {
     SP.set([x, z, r, f], ie * 4);
     ie = (ie + 1) % 12;
@@ -318,11 +322,25 @@ function pasEau(dt, t) {
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
   gl.viewport(0, 0, EW, EH);
-  const n = clamp(Math.round(dt * 120), 1, 5);
+  const n = clamp(Math.round(dt * 120), 1, 5),
+    pt = DOM[3] / EH,
+    k = Math.floor((avz - eauZ) / pt);
+  eauZ += k * pt;
+  const dom = domEau();
   for (let i = 0; i < n; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, eau[1].f);
     jeter(gl.COLOR_ATTACHMENT0);
-    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, dte: i === n - 1 ? n / 120 : 0, time: t });
+    uni('fond', {
+      T: eau[0].t,
+      tx: TX,
+      dom,
+      dec: i ? 0 : -k / EH,
+      sp: SP,
+      sd: SD,
+      dt: 1 / 120,
+      dte: i === n - 1 ? n / 120 : 0,
+      time: t,
+    });
     gl.bindVertexArray(V.fond);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     eau.reverse();

@@ -23,7 +23,9 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 3. S'il y a une animation à montrer, poser une vidéo muette de quelques secondes dans `films/` (MP4 H.264, 832 × 520, moins de 500 Ko) et l'indiquer dans `film`. Elle n'est chargée qu'à l'ouverture de la fenêtre.
 4. Lancer `python3 construire.py`.
 
-La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Un seul projet s'affiche en fenêtre, le premier de la liste pour commencer ; les autres attendent en boules, à sa couleur, et s'ouvrent quand on passe dessus ou qu'on les touche.
+La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules.
+
+Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
 
 ### À remplacer avant de partager
 
@@ -36,7 +38,8 @@ La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour tou
 | `src/contenu.js` | tous les textes |
 | `src/cerveau.js` | comprend les questions, fautes de frappe comprises |
 | `src/dialogue.js` | les réponses et les gestes du géant |
-| `src/scene.js` | la mise en scène : chambre, plongée, tunnel, projets |
+| `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
+| `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |
 | `src/code.js` | le code à l'écran, sur les murs et qui tombe |

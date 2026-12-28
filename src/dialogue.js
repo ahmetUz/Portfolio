@@ -1071,7 +1071,10 @@ function repondre(rep) {
     vue = 'parle';
     if (!L.id) {
       cadreAtelier();
-      if (rep.geste) barre('centre');
+      if (rep.geste) {
+        seRelever();
+        barre('centre');
+      }
     }
   }
   const g = gde('question'),
