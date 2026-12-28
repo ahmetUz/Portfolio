@@ -1089,7 +1089,7 @@ function repondre(rep) {
     ENC = encreAuHasard();
   });
   if (rep.mots != null) R_.mots = rep.mots || R_.mots;
-  if (rep.quand) preselect(rep.quand);
+  if (rep.quand != null) R_.heure = rep.quand;
   const R =
     rep.v != null
       ? { id: 'mot', genre: 'mot', g, v: rep.v, d: rep.d, act: rep.act }
@@ -1118,18 +1118,6 @@ function repondre(rep) {
   rangerGouttes();
   lancer(R);
   devenir(R);
-}
-function preselect(a) {
-  const J = jours();
-  let j = -1;
-  if (a.j != null) j = J.findIndex((x) => x.startsWith(JOURS[a.j]));
-  else if (a.dans) {
-    const d = new Date();
-    d.setDate(d.getDate() + a.dans);
-    j = J.indexOf(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
-  }
-  const h = a.h == null ? -1 : HEURES.findIndex((x) => Math.abs(x[1] + x[2] / 60 - a.h) < 0.01);
-  if (j >= 0 && h >= 0) R_.rdv = J[j] + h;
 }
 function agir(k) {
   repos = 0;

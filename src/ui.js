@@ -3,21 +3,10 @@ const body = document.body,
   comp = $('comp'),
   jauge = $('mesure'),
   ech = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const R_ = { mots: '', rdv: null, css: null };
+const R_ = { mots: '', heure: null, css: null };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
-/* la première date demandée au navigateur est lente : on la demande pendant le chargement */
-const jours = () => {
-  const d = new Date(),
-    J = [];
-  while (J.length < 3) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() % 6)
-      J.push(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
-  }
-  return J;
-};
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
 const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0');
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
@@ -61,21 +50,15 @@ function contenu(R) {
       `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'))}</form>`
     );
   if (id === 'rdv') {
-    const c = R_.css || co;
+    const c = R_.css || co,
+      m = R_.mots.trim();
     return (
-      h('On en parle quand\u00a0?', c) +
-      (R_.mots
-        ? `<p class="dit petit">«\u00a0${ech(R_.mots.length > 110 ? R_.mots.slice(0, 108).trim() + '…' : R_.mots)}\u00a0»</p><p>C’est noté. J’en ai déjà pris la couleur.</p>`
+      `<div class="tete">${h('On en parle quand\u00a0?', c)}${fin()}</div>` +
+      (m
+        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon mot</a></p>`
         : '') +
-      `<div class="jours">${jours()
-        .map(
-          (j) =>
-            `<div><h3>${j}</h3>${HEURES.map(([t], i) => `<button type="button" data-j="${j}" data-h="${i}" aria-pressed="${R_.rdv === j + i}">${t}</button>`).join('')}</div>`,
-        )
-        .join('')}</div>` +
-      fin(
-        `<a class="a" id="envoi" style="--c:${c}" ${R_.rdv ? `href="${lienMail()}"` : 'hidden'}>Envoyer la demande</a>`,
-      )
+      `<iframe class="agenda" title="Choisir un créneau dans l’agenda d’Ahmet" src="${ech(AGENDA_CADRE)}"></iframe>` +
+      `<p class="secours">Rien ne s’affiche\u00a0? <a href="${ech(AGENDA)}" target="_blank" rel="noopener">Ouvrir l’agenda à part</a></p>`
     );
   }
   return (
@@ -86,11 +69,8 @@ function contenu(R) {
     fin()
   );
 }
-function lienMail() {
-  const j = R_.rdv.slice(0, -1),
-    t = HEURES[+R_.rdv.slice(-1)][0];
-  return `mailto:${MAIL}?subject=${encodeURIComponent('Rendez-vous ' + j + ' à ' + t)}&body=${encodeURIComponent((R_.mots ? 'Ce qui me bloque : ' + R_.mots + '\n\n' : '') + 'Je vous propose ' + j + ' à ' + t + '.')}`;
-}
+const lienMail = (m) =>
+  `mailto:${MAIL}?subject=${encodeURIComponent('Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
 const basDe = () => (portrait() ? H_ - 72 : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - 62));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : gde(R.id)?.q ? 'projet' : R.id);
 function mesure(R) {
@@ -103,10 +83,11 @@ function mesure(R) {
   jauge.className = classe(R);
   jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
   // la carte d'un projet défile : sur un téléphone, elle s'arrête sous sa tête pour qu'on le voie toujours
-  const h = Math.min(
-    jauge.offsetHeight,
-    bas - (p ? (R.g.q ? H_ * 0.3 : 118) : clamp(H_ * 0.19, 46, 140)),
-  );
+  // l'agenda, lui, prend toute la place qu'il peut
+  const h =
+    R.id === 'rdv'
+      ? Math.min(bas - (p ? H_ * 0.2 : clamp(H_ * 0.19, 46, 140)), 700)
+      : Math.min(jauge.offsetHeight, bas - (p ? (R.g.q ? H_ * 0.3 : 118) : clamp(H_ * 0.19, 46, 140)));
   jauge.textContent = '';
   return [w, Math.round(h)];
 }
@@ -138,9 +119,10 @@ function montrer(R) {
   comp.offsetWidth;
   comp.classList.add('in');
   comp.inert = false;
-  if (R.id === 'rdv' && R_.rdv) {
-    const h = HEURES[+R_.rdv.slice(-1)];
-    reglerHorloge(h[1], h[2]);
+  // « dispo demain à 14 h ? » : son horloge se met à l'heure demandée
+  if (R.id === 'rdv' && R_.heure != null) {
+    reglerHorloge(Math.floor(R_.heure), (R_.heure % 1) * 60);
+    R_.heure = null;
   }
   if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
@@ -196,17 +178,6 @@ comp.addEventListener('click', (e) => {
   else if (b.dataset.a === 'suite') {
     const i = PROJETS.findIndex((_, i) => 'p' + i === L.id);
     ouvrir('p' + ((i + 1) % PROJETS.length));
-  } else if (b.dataset.h) {
-    const h = +b.dataset.h;
-    R_.rdv = b.dataset.j + h;
-    comp.querySelectorAll('[data-h]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    const a = $('envoi');
-    a.hidden = false;
-    a.href = lienMail();
-    reglerHorloge(HEURES[h][1], HEURES[h][2]);
-    sClic();
-    sNote(h * 2, 0.06);
-    E.tou = [E.fc[0], E.fc[1] + 1.2 * E.fs.v, E.fc[2] + 0.6, 0.35];
   }
 });
 comp.addEventListener('submit', (e) => {
@@ -842,7 +813,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,
@@ -946,7 +917,6 @@ function demarrer(d) {
       V.tg = alphabet();
       avancer(0.78);
       await souffler();
-      jours();
       preparerSon();
       await souffler();
       await etalonner((v) => avancer(0.78 + 0.2 * v));

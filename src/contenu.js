@@ -2,6 +2,10 @@
 const NOM = 'Ahmet Uzun',
   METIER = 'Ingénieur informatique, expert en architecture';
 const MAIL = 'pro.ahmetuzn@gmail.com'; // l'adresse qui reçoit les demandes
+const AGENDA = 'https://calendar.app.google/nDZJ39EcBwswfwx79'; // la page de rendez-vous : les créneaux se règlent dans Google Agenda
+// la même page, faite pour s'afficher dans le site : Google Agenda, « Partager », « Intégrer au site Web », l'adresse après src=
+const AGENDA_CADRE =
+  'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1cU8mdv0CSbf88_uj55efwCqEJxjrsGE5W4Y17mKzdB7xlUJ-3FQpBJvIewQ1WTdYdNPWK_sw4?gv=true';
 const BIO =
   'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
 const TARIF = '',
@@ -142,11 +146,6 @@ const METHODE = [
   'D’abord, il écoute. Sans proposer de solution.',
   'Il redit le problème avec vos mots, jusqu’à ce que ce soit le bon.',
   'Il montre vite une première version, puis vous l’améliorez ensemble.',
-];
-const HEURES = [
-  ['10 h', 10, 0],
-  ['14 h', 14, 0],
-  ['16 h 30', 16, 30],
 ];
 
 /* vos propres réponses : si la question contient un de ces mots, il devient « v » et dit « d » */

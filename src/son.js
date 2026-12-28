@@ -132,11 +132,11 @@ for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
     },
     { capture: true, passive: true },
   );
-/* un lien mail ouvre une autre application : au doigt, on baisse le son avant que le téléphone ne le coupe */
+/* un lien mail ou l'agenda ouvre une autre application : au doigt, on baisse le son avant que le téléphone ne le coupe */
 addEventListener(
   'click',
   (e) => {
-    if (!e.target.closest?.('a[href^="mailto:"]') || !matchMedia('(pointer:coarse)').matches) return;
+    if (!e.target.closest?.('a[href^="mailto:"],a[target="_blank"]') || !matchMedia('(pointer:coarse)').matches) return;
     partirSon();
     setTimeout(() => revenirSon(), 1500); // finalement, on est resté sur la page
   },

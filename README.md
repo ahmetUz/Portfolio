@@ -8,7 +8,7 @@ Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance. Seul le ch
 
 ## Changer les textes
 
-Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, parcours, méthode, horaires, adresse mail. Ensuite :
+Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, parcours, méthode, adresse mail, lien de l'agenda (les créneaux, eux, se règlent dans Google Agenda). Ensuite :
 
 ```sh
 python3 construire.py

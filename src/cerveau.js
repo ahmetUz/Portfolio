@@ -214,15 +214,10 @@ function ecart(a, b, max) {
   }
   return q[b.length];
 }
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+/* l'heure demandée, s'il y en a une : « 16 h 30 » rend 16.5 */
 const quand = (t) => {
-  const h = /\b(\d{1,2}) ?h ?(\d\d)?\b/.exec(t),
-    j = JOURS.findIndex((d) => t.includes(d));
-  return {
-    h: h ? +h[1] + (h[2] ? h[2] / 60 : 0) : null,
-    j: j < 0 ? null : j,
-    dans: /apres demain/.test(t) ? 2 : /demain/.test(t) ? 1 : null,
-  };
+  const h = /\b(\d{1,2}) ?h ?(\d\d)?\b/.exec(t);
+  return h && h[1] < 24 ? +h[1] + (h[2] ? h[2] / 60 : 0) : null;
 };
 /* les règles, de la plus précise à la plus large */
 const REGLES = [
