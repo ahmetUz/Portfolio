@@ -490,7 +490,7 @@ const REP = {
   },
   // lui, et Ahmet
   qui: () => ({
-    v: 'Son âme',
+    v: 'Le premier',
     d: ESPRIT.bio,
     act: [
       ['Raconte ton histoire', 'q:Raconte ton histoire'],
@@ -532,11 +532,11 @@ const REP = {
   }),
   grand: () => ({
     v: 'Uzun',
-    d: 'C’est son nom. En turc, ça veut dire «\u00a0long\u00a0». Et j’ai porté beaucoup de problèmes.',
+    d: 'C’est le nom d’Ahmet. En turc, ça veut dire «\u00a0long\u00a0». Moi, je grandis à chaque problème qu’on me confie.',
   }),
   humain: () => ({
-    v: 'Presque',
-    d: 'Ahmet, lui, l’est complètement. Vous pouvez le rencontrer.',
+    v: 'Pas moi',
+    d: 'Je suis né d’un problème. Ahmet, lui, est bien humain. Vous pouvez le rencontrer.',
     act: [['Le rencontrer', 'rdv']],
   }),
   ia: () =>
@@ -553,13 +553,13 @@ const REP = {
     geste() {
       GESTES.tete();
     },
-    d: 'Elle s’est fêlée à force de réfléchir. C’est par là que vos problèmes entrent.',
+    d: 'Elle s’est fêlée à force d’écouter. C’est par là que vos problèmes entrent.',
   }),
   encre: () => ({
     geste() {
       GESTES.tete();
     },
-    d: 'Chaque goutte est un problème qu’on lui a confié. J’en prends la couleur.',
+    d: 'Chaque goutte est un problème qu’on a confié à Ahmet. J’en prends la couleur.',
   }),
   blanc: () => ({
     geste() {
@@ -573,13 +573,13 @@ const REP = {
     geste() {
       GESTES.montre([-3, 3, 2]);
     },
-    d: 'Dans l’ordi d’Ahmet, sous le code. C’est ici que les problèmes arrivent, et que je les transforme.',
+    d: 'Dans l’ordi d’Ahmet, sous le code. Ce qu’on me confie arrive ici, et je le remonte à Ahmet.',
   }),
   egout: () => ({
     geste() {
       GESTES.montre([0, 0.2, 2]);
     },
-    d: 'Un peu, oui. Tout ce qui pèse aux gens coule jusqu’ici. Moi, je nettoie.',
+    d: 'Un peu, oui. Tout ce qui pèse coule jusqu’ici. Moi, je trie, et je remonte le reste à Ahmet.',
   }),
   eau: () => ({
     geste() {
@@ -866,7 +866,7 @@ const REP = {
       `<div class="essais">${['Qui est Ahmet ?', 'Qui es-tu ?', 'Raconte ton histoire', 'Montre-moi ses projets', 'Pourquoi il fait ce métier ?', '12 × 7', 'Deviens rouge', 'Danse', 'Éteins la lumière'].map((t) => `<button type="button" data-q="${ech(t)}">${ech(t.replace(' ?', NB + '?'))}</button>`).join('')}</div><div class="actes">${FERMER}</div>`,
   }),
   ca_va: () => ({ v: 'Ça va', d: `Un peu fêlé, comme toujours. Et vous${NB}?` }),
-  merci: () => ({ v: 'De rien', d: 'C’est un peu mon métier. Enfin, le sien.' }),
+  merci: () => ({ v: 'De rien', d: 'Moi, j’écoute. C’est Ahmet qui fait le plus dur.' }),
   compliment: () => ({
     ink: PAL[2],
     geste() {

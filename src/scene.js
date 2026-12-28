@@ -792,7 +792,7 @@ function plongerDans(suite) {
   if (suite) apresPlongee = suite;
   if (!monde) {
     attend = true;
-    $('entrer').firstElementChild.textContent = 'On entre dès qu’il est prêt…';
+    $('entrer').firstElementChild.textContent = 'On entre dès que je suis prêt…';
     return;
   }
   attend = null;

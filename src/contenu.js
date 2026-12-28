@@ -11,21 +11,23 @@ const OUTILS = ['JavaScript', 'WebGL', 'HTML', 'CSS']; // ce que vous maîtrisez
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
 const DEVISE = 'Dites-moi ce qui vous pèse. Vous repartirez plus léger.';
 
-/* dans son ordi vit celui qu'on ne voit pas : l'âme d'Ahmet, qui récupère les problèmes et les transforme */
+/* QUI EST-IL ? Un compagnon, pas Ahmet. Il est né du premier problème qu'on a confié à Ahmet, et il est resté dans l'ordi.
+   Lui écoute, prend la couleur de ce qu'on lui confie et le remonte ; Ahmet, là-haut, trouve la solution.
+   Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Tout texte ajouté doit suivre cette histoire */
 const ESPRIT = {
   recit: [
     'Vous entrez dans l’ordi d’Ahmet.', // pendant qu'on traverse le code
-    'Ici, sous le code, arrivent les problèmes des gens.', // il sort de l'eau et vous découvre
-    'Moi, je suis l’âme d’Ahmet. Je les récupère, et je les transforme.', // il a allumé la lampe
-    'Dites-moi ce qui vous pèse.',
+    'Plus bas, sous le code, quelqu’un vous écoute.', // il sort de l'eau et vous découvre
+    'Je suis né du premier problème qu’on a confié à Ahmet.', // il a allumé la lampe
+    'Depuis, j’écoute. Dites-moi ce qui vous pèse.',
   ],
-  repos: 'Ici arrivent les problèmes des gens. Je les récupère, et je les transforme.', // ce qui reste écrit ensuite
-  bio: 'Ahmet est là-haut, devant son écran. Moi, je suis ce qu’on ne voit pas : je prends les problèmes, et je les rends simples.',
+  repos: 'Confiez-moi ce qui vous pèse. J’en prends la couleur, et je le remonte à Ahmet.', // ce qui reste écrit ensuite
+  bio: 'Je suis né du premier problème qu’on a confié à Ahmet. Depuis, j’écoute. Lui, là-haut, trouve la solution.',
   histoire: [
     'Au début, il n’y avait que du code. Bien rangé, tout sec.',
-    'Puis quelqu’un a confié un problème à Ahmet. Il a coulé jusqu’ici, et je suis né dedans.',
-    'Depuis, chaque problème me donne sa couleur, et je cherche avec lui.',
-    'Les gens repartent plus légers. Moi, un peu plus grand.',
+    'Puis quelqu’un a confié un premier problème à Ahmet. Il a coulé jusqu’ici, et je suis né dedans.',
+    'Depuis, j’accueille les suivants, et chacun me donne sa couleur.',
+    'Là-haut, Ahmet les résout. Les gens repartent plus légers, et moi, un peu plus grand.',
   ],
 };
 
