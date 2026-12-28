@@ -699,8 +699,11 @@ function boucle(n) {
   if (tenir || document.hidden || ms <= 0 || ms < pas_ - ECRAN.e * 0.5) return;
   avant = n;
   if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
-  const d = clamp(ms / 1000, 0.004, 0.034);
-  for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
+  // une image en retard fait avancer la scène d'autant, en plusieurs petits pas : il ne bouge jamais au ralenti
+  const s = clamp(ms / 1000, 0.004, 0.1),
+    np = Math.ceil(s / 0.034 - 0.01) * vite,
+    d = (s * vite) / np;
+  for (let i = 0; i < np; i++) pas(d, i === np - 1);
   if (enAttente && !L.occ && !VB.envoi) {
     const q = enAttente;
     enAttente = '';

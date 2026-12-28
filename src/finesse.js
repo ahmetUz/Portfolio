@@ -1,14 +1,26 @@
 /* ================= FINESSE : la page se règle sur la machine ================= */
 /* le temps entre deux rafraîchissements de l'écran (16,7 ms à 60 Hz, 8,3 à 120), lu sur les appels du navigateur.
-   Une page trop chargée les espace : on retient le quart le plus rapide, et on ne croit à un écran plus lent que si la carte suit */
+   Une page trop chargée les espace : on retient le quart le plus rapide, et on ne croit à un écran plus lent que si la carte suit.
+   En économie d'énergie, un iPhone n'appelle la page que 30 fois par seconde : c'est l'écran qui ralentit, pas la carte qui peine */
 const ECRAN = { e: 16.7, R: [] };
 function rythme(r) {
   if (r < 4 || r > 60) return;
   const { R } = ECRAN;
-  if (R.push(r) < 60) return;
-  const v = R.sort((x, y) => x - y)[15];
+  if (R.push(r) < 24) return;
+  const v = R.sort((x, y) => x - y)[6],
+    change = Math.abs(v / ECRAN.e - 1) > 0.15;
   R.length = 0;
-  if (v < ECRAN.e * 1.15 || SUIVI.g < ECRAN.e * 0.75) ECRAN.e = v;
+  if (v > ECRAN.e * 1.15 && SUIVI.g > ECRAN.e * 0.8) return;
+  ECRAN.e = v;
+  if (!change || !monde) return;
+  // l'écran a changé de rythme : on se cale dessus. Plus lent, il laisse plus de temps : la finesse reste, puis monte
+  const { pas, mp } = choisir(FIN.a, FIN.b),
+    moins = pas < FIN.pas * 0.9;
+  Object.assign(FIN, { pas, mp: clamp(moins ? Math.min(mp, FIN.mp) : FIN.mp, FIN.min, FIN.tot) });
+  Object.assign(SUIVI, { trop: 0, tard: 0, change: performance.now(), haut: 9 });
+  TEMPS.length = 0;
+  lent = pas;
+  taille();
 }
 
 /* une image coûte a ms quoi qu'il arrive, plus b ms par million de points calculés.
@@ -120,7 +132,7 @@ async function etalonner(avance) {
 /* une image sur cinq, on chronomètre la carte elle-même. L'intervalle entre deux images ne dit rien :
    un navigateur peut limiter une page intégrée à 30 images par seconde sans que la machine peine */
 const TEMPS = [],
-  SUIVI = { g: 0, trop: 0, change: 0, attente: 8000, monte: 0, haut: 9, oubli: 0 },
+  SUIVI = { g: 0, trop: 0, tard: 0, change: 0, attente: 8000, monte: 0, haut: 9, oubli: 0 },
   canal = new MessageChannel();
 let garde = null,
   nch = 0,
@@ -156,7 +168,9 @@ function ajuster(n) {
   if (TEMPS.length < 2) return;
   const g = (SUIVI.g = [...TEMPS].sort((x, y) => x - y)[TEMPS.length >> 1]),
     { pas, a, mp } = FIN,
-    charge = Math.max(g / pas, lent > pas * 1.35 ? 1 : 0),
+    // des images en retard alors que la carte suit : on laisse d'abord à rythme() le temps de voir si c'est l'écran
+    tard = (SUIVI.tard = lent > pas * 1.35 ? SUIVI.tard + 1 : 0),
+    charge = Math.max(g / pas, tard > 7 ? 1 : 0),
     cadence = (p, m) => {
       Object.assign(FIN, { pas: p, mp: clamp(m, FIN.min, FIN.tot) });
       Object.assign(SUIVI, { trop: 0, change: n });
