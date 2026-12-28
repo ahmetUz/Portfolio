@@ -502,8 +502,39 @@ const surEcran = () => {
     const q = dansVue(-0.026, 0.012);
     return Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.13;
   };
+/* le code à l'écran défile : au doigt, à la souris ou à la molette. Lui reste à sa place, en bas à droite.
+   Un toucher sans glisser entre toujours dans l'écran */
+let glisse = null,
+  aGlisse = false;
+const ligneDe = () => 692 / (SCR[3] * 2.4 * RM.m * H_), // un point de page, en points de l'écran d'Ahmet
+  defiler = (d) => (ECR.lu = clamp((ECR.lu ?? ECR.def) + d, 0, ECR.max));
+cv.addEventListener('pointerdown', (e) => {
+  aGlisse = false;
+  if (scene !== 'haut' || RM.part || !ECR.max || !surEcran()) return;
+  glisse = { id: e.pointerId, y0: e.clientY, y: e.clientY, t: e.timeStamp, v: 0 };
+  ECR.elan = 0;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!glisse || e.pointerId !== glisse.id) return;
+  if (!aGlisse && Math.abs(e.clientY - glisse.y0) < 7) return;
+  if (!aGlisse) glisse.y = e.clientY;
+  aGlisse = ECR.tient = true;
+  const d = (glisse.y - e.clientY) * ligneDe(),
+    dt = Math.max(1, e.timeStamp - glisse.t) / 1000;
+  defiler(d);
+  glisse.v = mix(glisse.v, d / dt, 0.5);
+  Object.assign(glisse, { y: e.clientY, t: e.timeStamp });
+});
+for (const t of ['pointerup', 'pointercancel'])
+  cv.addEventListener(t, (e) => {
+    if (!glisse || e.pointerId !== glisse.id) return;
+    if (aGlisse && e.timeStamp - glisse.t < 90) ECR.elan = clamp(glisse.v, -4000, 4000);
+    ECR.tient = false;
+    glisse = null;
+  });
 cv.addEventListener('click', () => {
-  if (scene !== 'haut') return;
+  if (scene !== 'haut' || aGlisse) return;
   if (surLampe()) {
     RM.lamp = RM.lamp > 0.5 ? 0 : 1;
     reveiller();
@@ -513,7 +544,14 @@ cv.addEventListener('click', () => {
 addEventListener(
   'wheel',
   (e) => {
-    if (scene === 'haut' && e.deltaY > 8 && $('texte').hidden) plongerDans();
+    if (scene !== 'haut' || RM.part || !$('texte').hidden) return;
+    ptr = pxp(e.clientX, e.clientY);
+    // sur l'écran, la molette fait défiler le code ; ailleurs, vers le bas, elle fait entrer
+    if (ECR.max && surEcran()) {
+      vuP = 0;
+      ECR.elan = 0;
+      defiler(e.deltaY * (e.deltaMode ? 30 : 1) * 1.2);
+    } else if (e.deltaY > 8) plongerDans();
   },
   { passive: true },
 );

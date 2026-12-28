@@ -114,7 +114,11 @@ const PROG = [
   'aider(vous);',
 ];
 // charge, vue, vit, joie, temps, mot : le chargement, voir chargement.js
+// lu : où le visiteur a fait défiler le code (null : l'écran suit ce qui s'écrit), elan : ce qui reste du geste
 const ECR = {
+  lu: null,
+  elan: 0,
+  max: 0,
   k: null,
   x: null,
   t: null,
@@ -163,6 +167,8 @@ function ecranD_Ahmet(dt) {
     '/' +
     (E_.def || 0).toFixed(1) +
     '/' +
+    (E_.lu == null ? '' : E_.lu.toFixed(1)) +
+    '/' +
     (((T * 2.4) | 0) % 2) +
     '/' +
     E_.yeux.toFixed(2) +
@@ -197,7 +203,18 @@ function ecranD_Ahmet(dt) {
     nl = 0;
   for (let q = r; nl < PROG.length - 1 && q > PROG[nl].length; nl++) q -= PROG[nl].length + 1;
   const D_ = Math.max(0, nl - 7) * LH;
-  E_.def = E_.def == null ? D_ : E_.def + (D_ - E_.def) * (1 - Math.exp(-dt * 7));
+  E_.max = D_;
+  if (E_.lu != null) {
+    if (E_.elan) {
+      E_.lu += E_.elan * dt;
+      E_.elan *= Math.exp(-dt * 4);
+      if (Math.abs(E_.elan) < 8) E_.elan = 0;
+    }
+    if (E_.lu >= D_ && E_.elan >= 0 && !E_.tient) E_.lu = null; // revenu en bas : il se remet à suivre
+    else E_.lu = clamp(E_.lu, 0, D_);
+  }
+  E_.def =
+    E_.def == null ? D_ : E_.def + ((E_.lu ?? D_) - E_.def) * (1 - Math.exp(-dt * (E_.lu == null ? 7 : 24)));
   let Y = 92 - E_.def,
     cx = 0,
     cy = Y;
@@ -223,6 +240,15 @@ function ecranD_Ahmet(dt) {
     x.fillRect(cx + 4, cy - 34, 20, 42);
   }
   x.restore();
+  // une barre fine : il y a du code plus haut
+  if (D_ > 0) {
+    const h = 622,
+      b = Math.max(70, (h * 638) / (638 + D_));
+    x.fillStyle = '#4a4860';
+    x.beginPath();
+    x.roundRect(1184, 62 + (h - b) * clamp(E_.def / D_), 8, b, 4);
+    x.fill();
+  }
   if (E_.yeux > 0.02) {
     const X = 930,
       B = 692 + 128 - E_.yeux * 196;
