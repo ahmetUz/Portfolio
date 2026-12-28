@@ -6947,7 +6947,8 @@ function raconter() {
   ];
   temps.forEach((f, i) =>
     apres(0.05 + i * duree, () => {
-      if (n !== conte || L.id || (L.occ && i) || scene !== 'atelier') return;
+      // au premier temps, il avale encore la question : c'est son propre geste, pas une interruption
+      if (n !== conte || (i && (L.id || L.occ)) || scene !== 'atelier') return;
       repos = 0;
       dire(
         S[i] || '',
