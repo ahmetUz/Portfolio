@@ -136,6 +136,45 @@ const PROJETS = [
     css: '#5d321c',
     n: 2,
   },
+  {
+    t: 'Lignum',
+    adr: 'Projet personnel, arrêté',
+    img: 'lignum',
+    q: 'Un client décrit son meuble avec ses mots. À quel prix ?',
+    d: 'Lignum transformait cette phrase en meuble, pièce par pièce, puis en prix. Il était fait pour les ateliers d’agencement sur mesure.',
+    suite: [
+      [
+        'Ce qu’il a fait',
+        [
+          'Une IA traduit la demande écrite en plan structuré. Elle appelle elle-même les outils dont elle a besoin.',
+          'Le prix, lui, ne vient pas de l’IA : un moteur de calcul le déduit, de la plus petite pièce au meuble entier.',
+          'Un optimiseur range les pièces sur les panneaux, pour perdre moins de bois.',
+          'L’IA relit aussi les plans et les devis du projet, et cite la page où elle a trouvé une cote.',
+        ],
+      ],
+      [
+        'Pourquoi il s’est arrêté',
+        'Il y avait du potentiel. Mais la charge de travail augmentait de façon exponentielle, sans les fonds ni le temps pour suivre. Il faut savoir s’arrêter au bon moment.',
+      ],
+    ],
+    avec: [
+      'Python',
+      'FastAPI',
+      'Pydantic',
+      'PostgreSQL',
+      'pgvector',
+      'VoyageAI',
+      'API Claude',
+      'React',
+      'TypeScript',
+    ],
+    mots: ['menuiserie', 'menuisier'],
+    fo: 3,
+    enc: [0.86, 0.17, 0.01],
+    enb: [0.05, 0.025, 0.26],
+    css: '#b93705',
+    n: 3,
+  },
 ];
 const PARCOURS = [
   'Votre premier déclic : ce qui vous a mis devant un écran.',
