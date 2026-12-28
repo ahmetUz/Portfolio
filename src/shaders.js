@@ -245,7 +245,7 @@ float tore(vec3 p, float R, float r) {
 }
 // ce qu'il peut devenir
 float forme(vec3 p) {
-  float a = sin(ft*.5)*.34+(fo==2?.75:fo==7?-.10:.16), d = 9.;
+  float a = sin(ft*.5)*.34+(fo==2?.75:fo==7?-.10:fo==10?.04:.16), d = 9.;
   p.xz = mat2(cos(a), -sin(a), sin(a), cos(a))*p.xz;
   if(fo==1) {
     d = bte(p-vec3(0., .50, 0.), vec3(.64, .56, .46), .09);
@@ -332,6 +332,37 @@ float forme(vec3 p) {
       d = sm(d, length(p-vec3(cos(f)*.36, 1.15+sin(g)*.34, sin(f)*.30))-(.27+.07*sin(t*1.3+float(i)*1.9)), .24);
     }
     d += .045*sin(p.x*6.+t*2.)*sin(p.y*5.-t*1.6)*sin(p.z*6.+t);
+  }  else if(fo==9) {
+    // un livre ouvert, une pousse en sort
+    float t = .09*sin(ft*1.3);
+    vec3 u = p-vec3(0., .52, .05);
+    u.yz = mat2(.866, -.5, .5, .866)*u.yz;
+    float x = abs(u.x);
+    d = bte(vec3(x-.47, u.y+.02, u.z), vec3(.50, .035, .62), .03);
+    d = sm(d, .8*bte(vec3(x-.45, u.y-.30*sqrt(x+.01)*(1.-.62*x)-.02, u.z), vec3(.45, .085, .55), .03), .02);
+    d = sm(d, cap(p, vec3(0., -.1, -.1), vec3(0., .42, -.1), .34, .16), .10);
+    d = sm(d, cap(p, vec3(0., .50, 0.), vec3(.04, 1.16, 0.), .075, .055), .10);
+    for(int i = 0;i<2;i++) {
+      float g = i==0?.80+t:2.40+t*.8, L = i==0?.98:.80, w = i==0?.29:.24, R = (L*L*.25+w*w)/(2.*w);
+      vec3 q = p-vec3(.04, 1.12, 0.);
+      q.xy = mat2(cos(g), -sin(g), sin(g), cos(g))*q.xy;
+      float y = abs(q.y), e = length(vec2(q.x-L*.5, y+R-w))-R;
+      q.z -= .30*y+.10*q.x*q.x;
+      d = sm(d, length(vec2(max(e+.05, 0.), q.z))-.05, .06);
+    }
+  }  else if(fo==10) {
+    // 42, en chiffres ronds
+    float r = .135;
+    p.y -= .03*sin(ft*1.7+p.x*2.);
+    d = cap(p, vec3(-.22, -.1, 0.), vec3(-.22, 1.90, 0.), r, r);
+    d = sm(d, cap(p, vec3(-.22, 1.90, 0.), vec3(-.82, .96, 0.), r, r), .05);
+    d = sm(d, cap(p, vec3(-.82, .96, 0.), vec3(-.02, .96, 0.), r, r), .05);
+    vec2 q = vec2(abs(p.x-.54), p.y-1.60);
+    float b = length(vec2(-.375*q.x>.927*q.y?length(q-vec2(.927, -.375)*.31):abs(length(q)-.31), p.z))-r;
+    b = sm(b, cap(p, vec3(.827, 1.484, 0.), vec3(.26, .50, 0.), r, r), .05);
+    b = sm(b, cap(p, vec3(.26, .50, 0.), vec3(.88, .50, 0.), r, r), .05);
+    b = sm(b, cap(p, vec3(.57, -.1, 0.), vec3(.57, .45, 0.), .11, .075), .10);
+    d = sm(d, b, .03);
   }
   return d;
 }

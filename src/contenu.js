@@ -229,11 +229,55 @@ const PROJETS = [
     n: 4,
   },
 ];
+
+/* SON PARCOURS se lit en faisant défiler, du début à aujourd'hui. À chaque étape, la sculpture d'à côté change.
+   quand : les dates ; t : le lieu ; q : ce qu'il y a été, ou ce qu'il en a rapporté ; d : ce qu'il y a fait, en deux ou trois phrases
+   projet : le nom d'un projet de la liste au-dessus. L'étape prend alors sa sculpture et ses couleurs, et un bouton l'ouvre
+   sinon, comme pour un projet : deux couleurs, la couleur du titre (css) et la sculpture (fo) :
+   1 maison, 2 oiseau, 3 arbre, 4 planète, 5 barres qui montent, 6 galets, 7 horloge, 8 matière qui bouge, 9 livre et jeune pousse, 10 le nombre 42 */
 const PARCOURS = [
-  'Votre premier déclic : ce qui vous a mis devant un écran.',
-  'Votre poste ou votre mission la plus marquante.',
-  'Ce que vous construisez en ce moment, et avec quels outils.',
-]; // À REMPLACER
+  {
+    quand: '2018 – 2021',
+    t: 'Le lycée',
+    q: 'Tout commence par un bac général, maths et informatique.',
+    d: 'Au lycée François Truffaut, avec la spécialité NSI : numérique et sciences informatiques.',
+    fo: 9,
+    enc: [0.03, 0.032, 0.04],
+    enb: [0.35, 0.36, 0.38],
+    css: '#2a2c31',
+  },
+  {
+    quand: '2022 – 2026',
+    t: 'École 42',
+    q: 'Il en sort expert en architecture informatique, niveau bac+5 (RNCP 7).',
+    d: 'D’abord les fondations : C, C++, algorithmes, mémoire, réseaux. Puis l’IA : un réseau de neurones écrit de zéro, et un autre qui reconnaît les maladies d’une plante à ses feuilles.',
+    fo: 10,
+    enc: [0.9, 0.3, 0.02],
+    enb: [0.8, 0.03, 0.24],
+    css: '#b44300',
+  },
+  {
+    quand: 'Sept. 2024 – avril 2026',
+    t: 'Goodwave',
+    q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
+    d: 'Dans une équipe de six : la refonte, l’application mobile, puis le back-office, là où circule l’argent. Plus d’un million de salariés y ont leurs avantages.',
+    projet: 'UniCSE',
+  },
+  {
+    quand: 'Depuis 2025',
+    t: 'Nesil France',
+    q: 'Développeur full-stack, de l’architecture à la mise en production.',
+    d: 'Il a construit en autonomie l’application qui prépare leurs bons à tirer. Ce qui prenait environ deux heures ne prend plus que 10 à 20 minutes.',
+    projet: 'Nesil France',
+  },
+  {
+    quand: 'Aujourd’hui',
+    t: 'ESTER',
+    q: 'Développeur full-stack .NET.',
+    d: 'Il construit les outils que les équipes utilisent en interne : données de marché, calcul des prix, relation client.',
+    projet: 'ESTER',
+  },
+];
 const METHODE = [
   'D’abord, il écoute. Sans proposer de solution.',
   'Il redit le problème avec vos mots, jusqu’à ce que ce soit le bon.',

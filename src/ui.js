@@ -21,18 +21,25 @@ const suiteDe = (g) =>
         `<h3>${fr_(t)}</h3>${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
+/* une étape de son parcours */
+const jalonDe = (e) =>
+  `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3><p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`;
+/* ces cartes se lisent en faisant défiler : un projet, son parcours */
+const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
 function contenu(R) {
   const id = R.id,
     g = gde(id) || R.g,
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button></div>`,
-    A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`;
+    A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
+    lire = (t, x = '') =>
+      `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
       `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
-      `<div class="bord"><button type="button" class="lire" data-a="lire" style="--c:${co}" aria-label="Lire la suite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>` +
+      lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         (g.lien
           ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
@@ -50,18 +57,23 @@ function contenu(R) {
       `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'))}</form>`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
-  return (
-    h(g.nom) +
-    (id === 'methode' ? '<ol>' : '<ul>') +
-    (id === 'methode' ? METHODE : PARCOURS).map((x) => `<li>${ech(x)}</li>`).join('') +
-    (id === 'methode' ? '</ol>' : '</ul>') +
-    fin()
-  );
+  if (g.jalons)
+    return (
+      `<div class="defile" tabindex="0">${g.jalons
+        .map(
+          (e, i) =>
+            `<section class="jalon" style="--c:${e.css}">${i ? '' : h(g.nom, e.css)}${jalonDe(e)}${e.carte ? `<button type="button" data-a="carte" data-p="${e.carte}">Voir ${ech(e.projet)}</button>` : ''}</section>`,
+        )
+        .join('')}</div>` +
+      lire('Étape suivante') +
+      fin()
+    );
+  return h(g.nom) + `<ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol>` + fin();
 }
 const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
 const basDe = () => (portrait() ? H_ - 72 : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - 62));
-const classe = (R) => 'fiche ' + (R.corps ? 'libre' : gde(R.id)?.q ? 'projet' : R.id);
+const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
 function mesure(R) {
   const p = portrait(),
     w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, W_ * 0.52)),
@@ -71,12 +83,16 @@ function mesure(R) {
   jauge.style.width = w + 'px';
   jauge.className = classe(R);
   jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
-  // la carte d'un projet défile : sur un téléphone, elle s'arrête sous sa tête pour qu'on le voie toujours
+  // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
-  const h = Math.min(
-    jauge.querySelector('.agenda') ? 700 : jauge.offsetHeight,
-    bas - (p ? H_ * (R.g.q ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140)),
-  );
+  // son parcours se lit étape par étape : la carte a la hauteur de la plus longue
+  const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
+    h = Math.min(
+      jauge.querySelector('.agenda')
+        ? 700
+        : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
+      bas - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140)),
+    );
   jauge.textContent = '';
   return [w, Math.round(h)];
 }
@@ -88,7 +104,11 @@ function poserFiche() {
     width: r.w + 'px',
     height: r.h + 'px',
   });
-  bords(comp.querySelector('.defile'));
+  const d = comp.querySelector('.defile'),
+    e = jalonsDe(d);
+  // un téléphone qu'on tourne : on reste sur l'étape qu'on lisait
+  if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
+  bords(d);
 }
 let clavier = false;
 function montrer(R) {
@@ -104,6 +124,8 @@ function montrer(R) {
   comp.className = classe(R);
   comp.innerHTML = contenu(R);
   comp.scrollTop = 0;
+  lue = 0;
+  if (gde(R.id)?.jalons) comp.style.setProperty('--c', R.g.css);
   poserFiche();
   comp.offsetWidth;
   comp.classList.add('in');
@@ -113,6 +135,22 @@ function montrer(R) {
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'noir') taper(true);
   if (R.id === 'rdv') montrerRdv();
+}
+/* ---- son parcours : la sculpture suit l'étape qu'on lit ---- */
+let lue = 0;
+const jalonsDe = (d) => [...(d?.querySelectorAll('.jalon') || [])],
+  /* là où faire défiler pour qu'une étape commence en haut de la carte */
+  hautDe = (d, e) => e.offsetTop - parseFloat(getComputedStyle(d).paddingTop);
+/* c'est la dernière dont le titre a passé, à peu près, le milieu de la carte */
+const jalonLu = (d, e) =>
+  Math.max(1, e.filter((x) => x.offsetTop <= d.scrollTop + d.clientHeight * 0.6).length) - 1;
+function suivreJalons(d) {
+  if (!gde(L.id)?.jalons || L.occ) return;
+  const i = jalonLu(d, jalonsDe(d));
+  if (i === lue) return;
+  lue = i;
+  comp.style.setProperty('--c', JALONS[i].css);
+  resculpter(JALONS[i]);
 }
 /* le texte se dissout au bord de la carte, en haut et en bas, tant qu'il en reste à lire */
 function bords(d) {
@@ -132,9 +170,20 @@ comp.addEventListener(
   'scroll',
   (e) => {
     repos = 0;
-    if (e.target !== comp) bords(e.target);
+    if (e.target === comp) return;
+    suivreJalons(e.target);
+    bords(e.target);
   },
   { capture: true, passive: true },
+);
+/* la molette fait défiler la carte ouverte, même quand la souris est sur la sculpture */
+addEventListener(
+  'wheel',
+  (e) => {
+    const d = comp.classList.contains('in') && $('texte').hidden && comp.querySelector('.defile');
+    if (d && !e.ctrlKey && !d.contains(e.target)) d.scrollTop += e.deltaY * (e.deltaMode ? 30 : 1);
+  },
+  { passive: true },
 );
 function cacher() {
   filmer(comp, false);
@@ -160,9 +209,16 @@ comp.addEventListener('click', (e) => {
   if (b.dataset.a === 'fermer') fermer();
   else if (b.dataset.a === 'noir') ouvrir('noir');
   else if (b.dataset.a === 'lire') {
-    const d = comp.querySelector('.defile');
-    d.scrollBy({ top: d.clientHeight * 0.8, behavior: calme ? 'auto' : 'smooth' });
-  }
+    const d = comp.querySelector('.defile'),
+      y = d.scrollTop,
+      v = d.clientHeight,
+      n = jalonsDe(d).find((e) => hautDe(d, e) > y + 4),
+      bout = n ? n.offsetTop - v : Infinity; // de là, on voit la fin de l'étape. Si on la voit déjà, à peu près : la suivante
+    d.scrollTo({
+      top: bout <= y + 20 ? hautDe(d, n) : Math.min(y + v * 0.8, bout),
+      behavior: calme ? 'auto' : 'smooth',
+    });
+  } else if (b.dataset.a === 'carte') ouvrir(b.dataset.p);
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
@@ -741,7 +797,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

@@ -338,7 +338,7 @@ const REGLES = [
   ],
   [
     'cv',
-    /\b(parcours|cv|curriculum|experiences?|etudes?|formations?|diplomes?|carriere|depuis (quand|combien)|annees d)\b/,
+    /\b(parcours|cv|curriculum|experiences?|etudes?|etudie|ecoles?|lycee|formations?|diplomes?|carriere|depuis (quand|combien)|annees d)\b/,
   ],
   [
     'aide',

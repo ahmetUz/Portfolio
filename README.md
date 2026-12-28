@@ -27,9 +27,13 @@ La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour tou
 
 Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
 
-### À remplacer avant de partager
+### Ajouter une étape au parcours
 
-- [ ] `PARCOURS` : les trois phrases sont des consignes, pas mon parcours
+Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes se suivent du début à aujourd'hui.
+
+À gauche, la sculpture change à chaque étape. Si l'étape correspond à un projet, écrire son nom dans `projet` : elle prend sa sculpture et ses couleurs, et un bouton ouvre sa carte. Sinon, choisir une sculpture dans la liste écrite au-dessus de `PARCOURS`. Pour en modeler une nouvelle, l'ajouter dans `forme()`, dans `src/shaders.js`.
+
+Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se mettent à jour toutes seules.
 
 ## Où se trouve quoi
 

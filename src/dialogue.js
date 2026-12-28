@@ -1079,7 +1079,7 @@ function repondre(rep) {
   }
   const g = gde('question'),
     p = rep.ouvre ? gde(rep.ouvre) : null,
-    k = rep.ink || (p && (p.q || p.noir) ? p : ENC);
+    k = rep.ink || (p && (p.q || p.noir || p.jalons) ? p : ENC);
   Object.assign(g, {
     enc: [...k.enc],
     enb: [...k.enb],

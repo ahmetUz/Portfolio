@@ -203,15 +203,18 @@ function cadreComp() {
       H = Math.min(top * 0.6, 170);
     E.fcT = [f[0], f[1] - 0.16, zp - 0.06];
     E.fsT = H / (2.05 * ppu);
+    E.recul = 1.5;
     E.hpos = [-0.46, 0];
   } else {
     const f = mond(pxp(gx * 0.5, 0)[0], 0, zp, k),
       H = Math.min(H_ * 0.52, gx * 0.86);
     E.fcT = [f[0], 0, zp];
     E.fsT = H / (2.12 * ppu);
+    E.recul = 0;
     E.hpos = [-0.6, 0];
   }
-  E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, 1.26);
+  // sur un grand écran tout en hauteur, sa tête ne grossit pas plus que la carte : la sculpture garde sa place
+  E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
 }
 /* le mot tient debout sur le plancher, la tête posée sur ses lettres */
 function cadreMot(t, parole = 0) {
@@ -320,13 +323,27 @@ function placer(d = 0) {
 
 /* ---- les gouttes d'encre ---- */
 const NOIR = { enc: [0.004, 0.004, 0.006], enb: [0.03, 0.016, 0.05] },
-  GRIS = { enc: [0.03, 0.032, 0.04], enb: [0.35, 0.36, 0.38] },
   OCRE = { enc: [0.62, 0.33, 0.04], enb: [0.05, 0.03, 0.02] },
   NUIT = { enc: [0.1, 0.008, 0.3], enb: [0.95, 0.2, 0.1] };
+/* les étapes de son parcours : celle d'un projet prend sa sculpture et ses couleurs */
+const JALONS = PARCOURS.map((e) => {
+  const i = PROJETS.findIndex((p) => p.t === e.projet),
+    { fo, enc, enb, css } = PROJETS[i] || {};
+  return { fo, enc, enb, css, ...e, carte: i < 0 ? '' : 'p' + i };
+});
 const GT = [
   ...PROJETS.map((p, i) => ({ id: 'p' + i, nom: p.t, ...p })),
   { id: 'noir', nom: 'Votre problème', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
-  { id: 'parcours', nom: 'Parcours', ...GRIS, fo: 5, css: '#2a2c31', n: 1 },
+  {
+    id: 'parcours',
+    nom: 'Parcours',
+    enc: JALONS[0].enc,
+    enb: JALONS[0].enb,
+    css: JALONS[0].css,
+    fo: JALONS[0].fo,
+    n: 1,
+    jalons: JALONS,
+  },
   { id: 'methode', nom: 'Méthode', ...OCRE, fo: 6, css: '#7d4e00', n: 6 },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
@@ -630,6 +647,28 @@ function lever(R, d) {
       if (E.fo === 7) reglerHorloge(10, 10);
     });
   }
+}
+/* la sculpture s'enfonce et ressort sous une autre forme, dans une autre encre.
+   On peut défiler aussi vite qu'on veut : elle ne remonte que pour la dernière demandée */
+let plonge_ = null;
+function resculpter(s) {
+  const R = L.R;
+  teindre(s, 0.8);
+  if (plonge_?.R === R) return void (plonge_.s = s);
+  const c = (plonge_ = { R, s });
+  E.fgc = 0;
+  sGoutte(300, 0.09);
+  onde(E.fc[0], E.fc[2] + 1, 0.7, 6);
+  apres(0.3, () => {
+    if (plonge_ === c) plonge_ = null;
+    if (L.R !== R || L.occ) return; // on a refermé pendant qu'elle était sous l'eau
+    E.fo = c.s.fo;
+    E.fgc = 1;
+    E.neuve = 1.3;
+    if (E.fo === 7) reglerHorloge(10, 10);
+    sNote(JALONS.indexOf(c.s), 0.05);
+    onde(E.fc[0], E.fc[2] + 1, 0.8, 8);
+  });
 }
 const ouvrir = (id) => devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
 function fermer(suite) {
@@ -1298,6 +1337,8 @@ function regard(dt) {
       L.id === 'noir'
         ? [E.bc[0], E.bc[1], 2]
         : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+  // une sculpture vient de sortir : il la regarde
+  else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
   else if (E.peineC)
     c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
@@ -1310,6 +1351,7 @@ function regard(dt) {
     c =
       VB.mode === 'absente' || VB.mode === 'partie' ? [0, 2, 9] : mond(...pxp(VB.g[0].x.v, VB.g[0].y.v), 3.2);
   frappe -= dt;
+  E.neuve = Math.max(0, E.neuve - dt);
   regarde(c);
   E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
   if (E.f === 'nage' && VOY.n > 0.01) {

@@ -40,6 +40,8 @@ const E = {
   fo: 0,
   fg: nb(),
   fgc: 0,
+  neuve: 0, // tant qu'il regarde la sculpture qui vient de sortir
+  recul: 0, // sur un téléphone, elle s'enfonce derrière la carte, jamais à travers le texte
   fs: nb(1.5),
   fsc: 1.5,
   fc: [0, 0, 0],
@@ -486,7 +488,8 @@ function forme_() {
   if (gp > 0.01) g(...bc, bh[0] + 0.3, bh[1] + 0.3, bh[2] + 0.3);
   const fg = clamp(E.fg.v, 0, 1.4),
     fs = Math.max(0.02, E.fs.v * (0.25 + 0.75 * fg)),
-    fc = [E.fc[0], E.fc[1] - (1 - Math.min(fg, 1)) * 1.2 * E.fsc, E.fc[2]];
+    sous = 1 - Math.min(fg, 1),
+    fc = [E.fc[0], E.fc[1] - sous * 1.2 * E.fsc, E.fc[2] - sous * E.recul];
   if (fg > 0.02) g(fc[0], fc[1] + fs, fc[2], fs * 1.2 + 0.2, fs * 1.6 + 0.2);
   const tg = clamp(E.tg.v, 0, 1.12),
     tt = E.tt;
