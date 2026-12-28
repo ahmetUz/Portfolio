@@ -633,9 +633,6 @@ $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
   `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>«\u00a0${ech(p.q)}\u00a0» ${ech(p.d)}</p>`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
-/* le son attend le premier geste : les navigateurs l'exigent */
-for (const t of ['pointerdown', 'keydown'])
-  addEventListener(t, () => reveiller(), { once: true, capture: true });
 
 /* ---- boucle ---- */
 let tenir = false,
@@ -753,10 +750,6 @@ function demarrer(d) {
     });
   addEventListener('resize', cadrerTout);
 }
-document.addEventListener('visibilitychange', () => {
-  const c = SON.c;
-  if (c && c.state !== 'closed') document.hidden ? c.suspend() : SON.on && c.resume();
-});
 cv.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   location.reload();

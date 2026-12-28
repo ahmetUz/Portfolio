@@ -1,7 +1,8 @@
 /* ================= SON : l'ambiance du tunnel est une boucle ; tout le reste est fabriqué ici ================= */
 /* debut, duree : la boucle, en secondes. Le fichier déborde un peu de chaque côté, pour un raccord inaudible */
 const BOUCLE = { debut: 0.25, duree: 48, force: 0.4 };
-const SON = { on: true, c: null, m: null, r: null, a: null };
+/* p : la présence, un volume à part qui s'efface quand on quitte la page et remonte quand on revient */
+const SON = { on: true, c: null, m: null, r: null, a: null, p: null, essai: -1e9, bloque: false };
 /* dans la chambre, on entend le tunnel de loin, étouffé dans l'ordi ; il s'ouvre quand on entre */
 function sLieu(vite = 0.9) {
   if (!SON.a) return;
@@ -33,6 +34,7 @@ function ambiance(c, m) {
   c.decodeAudioData(
     SOUFFLE.b.buffer.slice(0),
     (buffer) => {
+      if (c !== SON.c) return; // le moteur a été refait entre-temps
       const s = c.createBufferSource(),
         f = c.createBiquadFilter(),
         g = c.createGain();
@@ -58,10 +60,13 @@ function reveiller() {
     preparerSon();
     const c = (SON.c = new A({ latencyHint: 'balanced' })),
       m = (SON.m = c.createGain()),
-      k = c.createDynamicsCompressor();
+      k = c.createDynamicsCompressor(),
+      p = (SON.p = c.createGain());
+    SON.essai = performance.now();
     m.gain.value = 0;
     m.connect(k);
-    k.connect(c.destination);
+    k.connect(p);
+    p.connect(c.destination);
     m.gain.linearRampToValueAtTime(0.75, c.currentTime + 1.2);
     const n = (c.sampleRate * 1.5) | 0,
       b = c.createBuffer(2, n, c.sampleRate);
@@ -77,8 +82,75 @@ function reveiller() {
     SON.c = null;
   }
 }
+/* on quitte la page : le son s'efface en un clin d'œil, puis le moteur s'arrête. L'arrêter net ferait claquer le haut-parleur */
+let dodo = 0;
+function presence(v, d) {
+  const g = SON.p.gain,
+    t = SON.c.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(v, t + d);
+}
+function partirSon() {
+  const c = SON.c;
+  if (!c || c.state !== 'running') return;
+  presence(0, 0.05);
+  clearTimeout(dodo);
+  dodo = setTimeout(() => document.hidden && c === SON.c && c.suspend().catch(() => {}), 160);
+}
+/* on revient : il repart. Un téléphone peut refuser tant qu'on n'a pas touché l'écran : le toucher suivant réessaie,
+   et si le moteur ne répond toujours pas, on le refait */
+function revenirSon(geste) {
+  if (!SON.on || !SON.c || document.hidden) return;
+  if (geste && SON.bloque) {
+    SON.c.close().catch(() => {});
+    SON.c = SON.a = null;
+    SON.bloque = false;
+    return reveiller();
+  }
+  const c = SON.c,
+    t = c.currentTime;
+  clearTimeout(dodo);
+  presence(1, 0.5);
+  if (geste) SON.essai = performance.now();
+  if (c.state !== 'running') c.resume().catch(() => {});
+  setTimeout(() => {
+    if (c === SON.c && SON.on && !document.hidden && c.currentTime === t && (geste || c.state === 'running'))
+      SON.bloque = true;
+  }, 900);
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? partirSon() : revenirSon()));
+addEventListener('pagehide', partirSon);
+addEventListener('pageshow', (e) => e.persisted && revenirSon());
+/* le son attend le premier geste : les navigateurs l'exigent. Au doigt, seul le moment où l'on relâche compte */
+for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+  addEventListener(
+    t,
+    () => {
+      if (!SON.c) reveiller();
+      else if (SON.bloque || SON.c.state !== 'running') revenirSon(true);
+    },
+    { capture: true, passive: true },
+  );
+/* un lien mail ouvre une autre application : au doigt, on baisse le son avant que le téléphone ne le coupe */
+addEventListener(
+  'click',
+  (e) => {
+    if (!e.target.closest?.('a[href^="mailto:"]') || !matchMedia('(pointer:coarse)').matches) return;
+    partirSon();
+    setTimeout(() => revenirSon(), 1500); // finalement, on est resté sur la page
+  },
+  true,
+);
+
+/* moteur arrêté : on ne joue rien, sinon tous les bruitages partiraient d'un coup au retour */
 const jouer = (f) => {
-  if (SON.c && SON.on && SON.c.state !== 'closed' && !SON.muet)
+  if (
+    SON.c &&
+    SON.on &&
+    !SON.muet &&
+    (SON.c.state === 'running' || (SON.c.state === 'suspended' && performance.now() - SON.essai < 600))
+  )
     try {
       f(SON.c, SON.c.currentTime);
     } catch (e) {}
@@ -186,8 +258,10 @@ function volume(on) {
   SON.on = on;
   if (on) {
     reveiller();
-    SON.c?.resume?.();
-    SON.m?.gain.linearRampToValueAtTime(0.75, SON.c.currentTime + 0.4);
+    if (!SON.c) return;
+    revenirSon(true);
+    SON.m.gain.cancelScheduledValues(SON.c.currentTime);
+    SON.m.gain.setTargetAtTime(0.75, SON.c.currentTime, 0.15);
   } else if (SON.c) {
     SON.m.gain.cancelScheduledValues(SON.c.currentTime);
     SON.m.gain.setTargetAtTime(0, SON.c.currentTime, 0.08);
