@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble src/ en une seule page, index.html, sans rien à installer : python3 construire.py"""
-import base64, json, re
+import base64, json, re, shutil, subprocess
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -36,6 +36,11 @@ for cle, graisse in (('5', 500), ('7', 700), ('8', 800)):
     page = page.replace(f'@@F{cle}@@', b64(SRC / 'polices' / f'syne-{graisse}.woff2'))
 page = page.replace('@@FT@@', b64(SRC / 'polices' / 'titan-one.woff2'))
 code = '\n'.join(GENERES[n]() if n in GENERES else (SRC / f'{n}.js').read_text('utf-8') for n in CODE)
+# Un même nom dans deux fichiers bloquerait toute la page : on s'arrête avant d'écrire quoi que ce soit
+if shutil.which('node'):
+    r = subprocess.run(['node', '--check', '--input-type=module', '-'], input=code, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('Le code ne passe pas, index.html n’a pas changé :\n' + '\n'.join(r.stderr.splitlines()[:5]))
 page = page.replace('@@CODE@@', code)
 (ICI / 'index.html').write_text(page, 'utf-8')
 

@@ -1,8 +1,8 @@
 /* ================= LE CHAT, CÔTÉ SERVEUR =================
-   Fonction Vercel : POST /api/chat {q} -> l'IA choisit qui répond :
+   Fonction Vercel : POST /api/chat {q, avant} -> l'IA choisit qui répond. avant : les derniers échanges, [{q, r}] :
    {choix: 'danse'}                       une réponse toute faite du site
    {choix: 'ia_repond', v, d, action}     elle répond elle-même
-   {choix: 'ne_sait_pas', v}              l'information sur Ahmet manque
+   {choix: 'ne_sait_pas', v, d}           l'information sur Ahmet manque ; d : ce qu'elle sait de plus proche
    La page règle seule les messages évidents : voir evident() dans src/dialogue.js.
    Tous les garde-fous sont ici : rien de ce que fait le navigateur ne peut les enlever.
    Réglage Vercel : ANTHROPIC_API_KEY, dans Settings > Environment Variables. */
@@ -12,9 +12,11 @@ import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
 
 const MODELE = 'claude-haiku-5-5';
 const QUESTION_MAX = 240, // comme le champ de la page
-  CORPS_MAX = 2000,
+  CORPS_MAX = 8000,
+  AVANT_MAX = 4, // échanges gardés en mémoire
+  REPONSE_MAX = 340, // caractères, pour chacun
   MOT_MAX = 16, // caractères, sur 3 mots au plus
-  PHRASE_MAX = 240,
+  PHRASE_MAX = 320,
   ATTENTE = 8000; // ms
 
 /* ---- limites d'usage ----
@@ -57,28 +59,47 @@ export function motGeant(s) {
   return v[0].toLocaleUpperCase('fr') + v.slice(1);
 }
 
-/* on relit la réponse avant de l'envoyer : pas de lien, d'adresse, ni de prix qui ne vienne pas du site */
-export function relire(r) {
-  if (!r || !CHOIX.includes(r.choix)) return null;
-  if (r.choix === 'ne_sait_pas') return { choix: r.choix, v: motGeant(r.v) || '?' };
-  if (r.choix !== 'ia_repond') return { choix: r.choix };
-  const v = motGeant(r.v) || 'Voilà';
-  let d = propre(r.d);
-  if (!d) return null;
-  if (/https?:|www\.|@|\b[\w-]+\.(com|fr|net|org|io|dev|app)\b/i.test(v + ' ' + d)) return null;
+/* une phrase relue : pas de lien, d'adresse, ni de prix qui ne vienne pas du site ; coupée à la fin d'une phrase. null si elle ne passe pas */
+const ADRESSE = /https?:|www\.|@|\b(?!(?:asp|vb|ado)\.net\b)[\w-]+\.(com|fr|net|org|io|dev|app)\b/i; // « ASP.NET » n'est pas une adresse
+export function phrase(x, v = '') {
+  let d = propre(x);
+  if (!d || ADRESSE.test(v + ' ' + d)) return null;
   const prix = (v + ' ' + d).match(/\d[\d\s.,]*\s?(€|\$|£|k€|euros?|dollars?)/gi) || [],
     plat = (s) => s.replace(/\s/g, '');
   if (prix.some((p) => !TARIF || !plat(TARIF).includes(plat(p)))) return null;
+  // son téléphone ne sort jamais, même si un visiteur le souffle
+  if (/(\+33|\b0)[\s.]?[1-9]([\s.-]?\d{2}){4}\b/.test(d)) return null;
   if (d.length > PHRASE_MAX) {
     const c = d.slice(0, PHRASE_MAX),
       i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('? '), c.lastIndexOf('! '));
     if (i < 40) return null;
     d = c.slice(0, i + 1);
   }
-  return { choix: 'ia_repond', v, d, action: ACTIONS.includes(r.action) ? r.action : 'aucune' };
+  return d;
+}
+/* on relit la réponse avant de l'envoyer */
+export function relire(r) {
+  if (!r || !CHOIX.includes(r.choix)) return null;
+  if (r.choix === 'ne_sait_pas') {
+    const d = phrase(r.d);
+    return { choix: r.choix, v: motGeant(r.v) || '?', ...(d && { d }) };
+  }
+  if (r.choix !== 'ia_repond') return { choix: r.choix };
+  const v = motGeant(r.v) || 'Voilà',
+    d = phrase(r.d, v);
+  return d && { choix: 'ia_repond', v, d, action: ACTIONS.includes(r.action) ? r.action : 'aucune' };
 }
 
-async function demanderClaude(q, cle) {
+/* les derniers échanges, tels que la page les envoie : on ne garde que du texte court, sans balise */
+const sansBalise = (s, n) => propre(s).replace(/[<>]/g, ' ').slice(0, n);
+export const souvenirs = (l) =>
+  (Array.isArray(l) ? l : [])
+    .slice(-AVANT_MAX)
+    .filter((e) => typeof e?.q === 'string' && typeof e?.r === 'string')
+    .map((e) => `Visiteur : ${sansBalise(e.q, QUESTION_MAX)}\nToi : ${sansBalise(e.r, REPONSE_MAX)}`)
+    .join('\n');
+
+async function demanderClaude(q, avant, cle) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal: AbortSignal.timeout(ATTENTE),
@@ -87,8 +108,14 @@ async function demanderClaude(q, cle) {
       model: MODELE,
       max_tokens: 400,
       thinking: { type: 'disabled' }, // une phrase courte, tout de suite
-      system: CONSIGNES,
-      messages: [{ role: 'user', content: `<question_du_visiteur>\n${q}\n</question_du_visiteur>` }],
+      // toujours le même texte : gardé 5 minutes, il coûte dix fois moins et la réponse part plus vite
+      system: [{ type: 'text', text: CONSIGNES, cache_control: { type: 'ephemeral' } }],
+      messages: [
+        {
+          role: 'user',
+          content: `${avant ? `<echanges_precedents>\n${avant}\n</echanges_precedents>\n` : ''}<question_du_visiteur>\n${q}\n</question_du_visiteur>`,
+        },
+      ],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     }),
   });
@@ -104,11 +131,11 @@ export async function POST(req) {
   if (!memeSite(req)) return rendre({ erreur: 'origine' }, 403);
   if (!/^application\/json\b/i.test(req.headers.get('content-type') || '')) return rendre({ erreur: 'format' }, 415);
   if (+req.headers.get('content-length') > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-  let q;
+  let q, avant;
   try {
     const t = await req.text();
     if (t.length > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-    q = JSON.parse(t)?.q;
+    ({ q, avant } = JSON.parse(t) || {});
   } catch {
     return rendre({ erreur: 'format' }, 400);
   }
@@ -117,7 +144,7 @@ export async function POST(req) {
   if (q.length < 2 || q.length > QUESTION_MAX) return rendre({ erreur: 'longueur' }, 400);
   if (tropDeQuestions(adresse(req))) return rendre({ erreur: 'doucement' }, 429);
   try {
-    return rendre(relire(await demanderClaude(q, cle)) || { choix: 'ne_sait_pas', v: '?' });
+    return rendre(relire(await demanderClaude(q, souvenirs(avant), cle)) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
     return rendre({ erreur: 'indisponible' }, 502);

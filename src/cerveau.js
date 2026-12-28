@@ -86,8 +86,37 @@ const FORMES = {
   horloge: 7,
   montre: 0,
 };
+/* les autres noms d'un outil */
+const ALIAS = {
+  cpp: 'C++',
+  csharp: 'C#',
+  langagec: 'C',
+  net: '.NET',
+  dotnet: '.NET',
+  asp: 'ASP.NET',
+  js: 'JavaScript',
+  ts: 'TypeScript',
+  node: 'Node.js',
+  nest: 'NestJS',
+  next: 'Next.js',
+  postgres: 'PostgreSQL',
+  postgre: 'PostgreSQL',
+  mongo: 'MongoDB',
+  torch: 'PyTorch',
+  powerbi: 'Power BI',
+  mssql: 'SQL Server',
+  sql: 'PostgreSQL et SQL Server',
+  cloudflare: 'Cloudflare R2',
+  claude: 'API Claude',
+  whisper: 'whisper.cpp',
+  llama: 'llama.cpp',
+};
+const LISTE = OUTILS.flatMap(([, o]) => o),
+  serre = (s) => plat(s).replace(/[^a-z0-9+#]/g, '');
+/* un outil de sa liste, ou '' */
+const saitFaire = (m) => LISTE.find((o) => serre(o) === m && m !== 'c') || ALIAS[m] || '';
 const TECHNOS =
-  'javascript typescript react vue angular svelte next nuxt node python django flask php laravel symfony wordpress shopify java kotlin swift flutter ruby rails go rust docker aws azure sql mysql postgres mongodb graphql figma photoshop three threejs webgl html css sass tailwind bootstrap unity c++ c# gcp firebase electron arduino'.split(
+  'javascript typescript react vue angular svelte next nuxt node python django flask php laravel symfony wordpress shopify java kotlin swift flutter ruby rails go rust docker aws azure sql mysql postgres mongodb graphql figma photoshop three threejs webgl html css sass tailwind bootstrap unity cpp csharp gcp firebase electron arduino svelte remix kubernetes k8s terraform jenkins kafka elasticsearch spark tensorflow keras pandas numpy scala perl haskell elixir spring hibernate symfony jquery redux solidity blockchain sap salesforce oracle mariadb sqlite cobol matlab blender unreal git github gitlab linux'.split(
     ' ',
   );
 /* les projets où il s'est servi d'un outil : « nest », « nestjs » et « nest.js » se valent */
@@ -231,8 +260,51 @@ const quand = (t) => {
     dans: /apres demain/.test(t) ? 2 : /demain/.test(t) ? 1 : /aujourd ?hui|ce (soir|matin|midi)|cet apres midi/.test(t) ? 0 : null,
   };
 };
+/* « je cherche un dev pour mon site » raconte un besoin, pas une offre d'emploi */
+const SON_PROJET = /\b(mon|ma|mes|notre|nos) (site|appli\w*|boutique|commerce|projet|logiciel|outil|idee|asso\w*|restaurant|magasin)\b/;
 /* les règles, de la plus précise à la plus large */
 const REGLES = [
+  // sur Ahmet : ce qu'un recruteur ou un client demande. « il », « Ahmet » ou « vous » ; « tu », c'est le géant
+  [
+    'age_ahmet',
+    /\b(quel age (a t il|a ahmet|il a|ahmet a|avez vous)|(il|ahmet|vous) (a|avez) quel age|son age|l age (d ahmet|de ton)|ahmet a combien d ans|il a combien d ans|(il|ahmet) est ne (quand|en))\b/,
+  ],
+  [
+    'langues',
+    /\blangues?\b|\b(il|ahmet|vous) (parle|parlez|comprend|comprenez|ecrit) (bien |couramment |t il )*(le |l |en )?(anglais|turc|francais|espagnol|arabe|allemand|italien)\b|\bparle t (il|ahmet)\b|\b(son|niveau (d |en |de )?|bon en |a l aise en )(l )?(anglais|turc)\b|\b(bilingue|trilingue)\b/,
+  ],
+  ['permis', /\b((le|un|son|ton|votre) permis|permis (b|de conduire)|(il|ahmet) (sait )?condui(t|re)|conduit il)\b/],
+  ['telephone', /\b(telephone|numero|whatsapp|sms|portable)\b/],
+  ['linkedin', /\blinkedin\b/],
+  ['github', /\b(son|le|un|ton) github\b(?! du site)|^ github $|\bgithub d ahmet\b/],
+  [
+    'salaire',
+    /\b(salaires?|remunerations?|pretentions?( salariales?)?|(il|ahmet) gagne|gagne t il)\b/,
+  ],
+  [
+    'savoir_ia',
+    /\b(il|ahmet|vous|sait il|connait|experience|competences?|travaille|integre[rz]?)\b.*\b(l ia|d ia|en ia|ia|intelligence artificielle|machine learning|deep learning|llm|rag|agents?|neurones?)\b|^ (machine learning|deep learning|llms?|rag|neurones?) $/,
+  ],
+  [
+    'situation',
+    /\b(cherch\w+|recherch\w+|besoin d) ?(un |une |des )?(dev|devs|developpeu\w+|ingenieurs?|profils?)\b|\b(il|ahmet|vous) (cherche|cherchez|recherche|recherchez|est a l ecoute|etes a l ecoute|est en poste)\b|\b(re)?cherche t (il|ahmet)\b|\best il (en poste|a l ecoute|ouvert|libre|recrutable)\b|\b(a l ecoute du marche|preavis|recruter|embaucher|embauche|recrutement|recrute)\b|\b(disponible|libre|ouvert) (pour|a) (un |une |des |du |de )?(nouve\w+ |autres? )?(cdi|cdd|poste|missions?|emploi|job|travail|opportunites?|projets?|alternance|stage|freelance|offres?|propositions?)\b|\b(un |une |des )(cdi|cdd|poste|missions?|offres?|opportunites?)\b.*\b(lui|pour ahmet|proposer|propose)\b|\b(proposer|propose) (a ahmet |lui )?(un |une |des )(cdi|cdd|poste|missions?|emploi|job|offre|travail)\b/,
+  ],
+  [
+    'statut',
+    /\b(freelance|independant|auto ?entrepreneur|micro ?entreprise|salarie|alternan(ce|t)|stagiaire|en stage|son statut|quel statut|type de contrat|quel contrat|portage)\b/,
+  ],
+  [
+    'habite',
+    /\b(il|ahmet) (habite|vit|reside|est base|est situe)\b|\bou (habite|vit|reside|est base|habitez|etes) (t )?(il|ahmet|vous)\b|\bou (il|ahmet) (habite|vit)\b|\b(sa ville|quelle (ville|region)|teletravail|remote|full remote|a distance|presentiel|sur site|se deplacer?|deplacements?|mobilite|localisation|base ou)\b/,
+  ],
+  [
+    'poste',
+    /\b(il|ahmet) (travaille|bosse) (ou|chez qui|pour qui|en ce moment|actuellement)\b|\b(ou|chez qui|pour qui) (travaille|bosse) (t )?(il|ahmet)\b|\b(son|quel est son) (poste|metier|travail|entreprise|job|employeur)( actuel)?\b|\b(il|ahmet) (fait|fais) quoi (dans la vie|comme (metier|travail|boulot)|en ce moment|actuellement)\b|\bque fait (il|ahmet)\b|\bemployeur\b/,
+  ],
+  [
+    'atout',
+    /\b(pourquoi (le |l |vous )?(choisir|prendre|embaucher|recruter|lui|engager|travailler avec)|(ses|quels? sont ses|quelles? sont ses|son|quel est son|vos) (points? forts?|qualites?|forces?|atouts?|valeur ajoutee|specialites?|principale? (force|qualite))|(il est|est il) (bon|fort|doue|competent|serieux|fiable|autonome)|qu est ce qui le (differencie|distingue)|il apporte quoi|que (peut|sait) il (faire|apporter))\b/,
+  ],
   ['bouh', /^ (bou+h*|boo+|surprise) $/],
   ['atchoum', /\b(atchou+m|atchoo+|eternue[rsz]?|enrhumee?)\b/],
   ['pluie', /\b(pleut|pleuvoir|pluie|averse|orage|meteo|quel temps)\b/],
@@ -479,22 +551,26 @@ function regles(t, brut) {
     );
   });
   if (p >= 0) return { id: 'projet', arg: p };
+  // « il est dispo mardi pour une mission ? » demande un moment, pas une situation
+  const moment = quand(t),
+    date_ = /\b(quand|creneaux?|rendez vous)\b/.test(u) || moment.h != null || moment.j != null || moment.dans != null;
   for (const [id, r] of REGLES)
-    if (r.test(u)) {
+    if (r.test(u) && !(id === 'situation' && (date_ || SON_PROJET.test(u)))) {
       if (
         recit &&
         !(
-          ['rdv', 'heure', 'date'].includes(id) ||
+          ['rdv', 'heure', 'date', 'situation'].includes(id) ||
           (id === 'tarif' && /\b(tarifs?|devis|tjm|combien)\b/.test(u))
         )
       )
         break;
       return { id, arg: id === 'rdv' ? quand(t) : null };
     }
-  const tk = u
-    .trim()
-    .split(' ')
-    .find((m) => TECHNOS.includes(m) || OUTILS.some((o) => plat(o) === m) || outilDe(m));
+  const T_ = u.trim().split(' '),
+    // « sql server », « power bi » : deux mots collés passent avant un seul
+    tk =
+      T_.map((m, i) => m + (T_[i + 1] || '')).find((m) => m.length > 4 && LISTE.some((o) => serre(o) === m)) ||
+      T_.find((m) => TECHNOS.includes(m) || saitFaire(m) || outilDe(m));
   if (tk && !recit) return { id: 'techno', arg: tk };
   if (BESOIN.test(u) && !(q && /\b(tes|ton|vos|votre|ta)\b/.test(u))) return { id: 'probleme' };
   for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };
@@ -502,6 +578,10 @@ function regles(t, brut) {
 }
 function comprendre(brut) {
   let t = plat(brut)
+    // « c++ » et « c# » ne sont pas « c'est »
+    .replace(/\bc ?\+\+/g, 'cpp')
+    .replace(/\bc ?#|\bc ?sharp\b/g, 'csharp')
+    .replace(/\b(langage|en|du|le) c(?= ?([?.,]|$|et |ou ))/g, '$1 langagec')
     .split(/([^a-z0-9]+)/)
     .map((m) => ABR[m] ?? m)
     .join('')

@@ -4,9 +4,11 @@ const champQ = $('q'),
 /* ce qu'il dit : les mots sèchent un par un, il fredonne en même temps */
 function bouton([t, k]) {
   const m = k.startsWith('mailto:'),
-    b = document.createElement(m ? 'a' : 'button');
+    lien = k.startsWith('https:'),
+    b = document.createElement(m || lien ? 'a' : 'button');
   b.textContent = t;
-  if (m) {
+  if (lien) Object.assign(b, { href: k, target: '_blank', rel: 'noopener' });
+  else if (m) {
     b.href = k;
     b.onclick = () => setTimeout(envoyer, 120);
   } else {
@@ -15,12 +17,15 @@ function bouton([t, k]) {
   }
   return b;
 }
+/* une longue réponse s'écrit plus petit : elle ne descend pas sur les lettres */
+const phraseLongue = (t) => t.length > 150;
 function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
   const e = $('dire'),
     p = document.createElement('p'),
     M = t.split(' ');
   e.innerHTML = '';
   e.classList.toggle('bas', bas);
+  e.classList.toggle('long', !bas && phraseLongue(t));
   if (sr) {
     const s = document.createElement('span');
     s.className = 'sr';
@@ -55,6 +60,7 @@ function hauteurParole(R) {
   const e = $('dire'),
     k = document.createElement('div');
   k.id = 'dire';
+  k.classList.toggle('long', phraseLongue(R.d || ''));
   k.style.cssText = 'visibility:hidden;transition:none';
   k.style.setProperty('--dl', portrait() ? W_ - 40 + 'px' : '300px');
   k.style.setProperty('--dt', (portrait() ? 74 : 96) + 'px');
@@ -472,6 +478,15 @@ const lienQuestion = (q) =>
   `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre page')}&body=${encodeURIComponent(q)}`;
 const H2 = (t, c) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
   FERMER = '<button type="button" data-a="fermer">Fermer</button>';
+/* les boutons sous une réponse */
+const VOIR = {
+  projets: ['Voir ses projets', 'projets'],
+  parcours: ['Voir son parcours', 'parcours'],
+  rdv: ['Prendre rendez-vous', 'rdv'],
+  linkedin: ['Ouvrir LinkedIn', SUR_LUI.linkedin],
+  github: ['Ouvrir GitHub', SUR_LUI.github],
+};
+const NOMS = { php: 'PHP', sql: 'SQL', gcp: 'GCP', aws: 'AWS', sap: 'SAP', graphql: 'GraphQL', wordpress: 'WordPress', jquery: 'jQuery', tensorflow: 'TensorFlow', github: 'GitHub', gitlab: 'GitLab', k8s: 'Kubernetes', nodejs: 'Node.js', threejs: 'Three.js' };
 const REP = {
   salut: (a, q) => {
     const h = new Date().getHours(),
@@ -545,7 +560,7 @@ const REP = {
     IA_
       ? {
           v: 'Un peu',
-          d: 'Presque tout ce que je dis est écrit à l’avance. Quand je sèche, c’est Claude, une IA, qui répond.',
+          d: 'Une partie de ce que je dis est écrite à l’avance. Le reste, c’est Claude, une IA, qui le dit à ma place.',
         }
       : {
           v: 'Non',
@@ -640,12 +655,51 @@ const REP = {
   cv: () => ({ ouvre: 'parcours' }),
   methode: () => ({ ouvre: 'methode' }),
   rdv: (a) => ({ ouvre: 'rdv', quand: a }),
-  mission: () => ({ ouvre: 'rdv' }),
+  mission: () => REP.situation(),
+  situation: () => ({ v: 'En poste', d: SUR_LUI.situation + ' Choisissez un moment, il vous écoute.', act: [VOIR.rdv] }),
+  statut: () => ({
+    v: 'Son statut',
+    d: 'Ça, il préfère vous en parler de vive voix. Choisissez un moment, il vous dira tout.',
+    act: [VOIR.rdv],
+  }),
+  salaire: () => ({ v: 'À discuter', d: 'Ça dépend du poste et de ce qu’il y a à résoudre. Il en parle directement avec vous.', act: [VOIR.rdv] }),
+  poste: () => {
+    const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)).reverse();
+    return {
+      v: 'Son métier',
+      d: `${METIER.split(',')[0]}. En ce moment${NB}: ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
+      act: [VOIR.parcours, ...(e[0]?.projet ? [['Voir ' + e[0].projet, 'p' + PROJETS.findIndex((p) => p.t === e[0].projet)]] : [])],
+    };
+  },
+  habite: () => ({ v: 'Près de Paris', d: `Il vit ${SUR_LUI.lieu}. Sur place ou à distance, ça se voit avec lui.`, act: [VOIR.rdv] }),
+  permis: () => ({ v: 'Son permis', d: `Oui. ${SUR_LUI.permis} Et il vit ${SUR_LUI.lieu}.` }),
+  langues: () => ({ v: '3 langues', d: SUR_LUI.langues }),
+  age_ahmet: () => ({ v: SUR_LUI.age + ' ans', d: `Ahmet a ${SUR_LUI.age} ans. Moi, je suis né de son premier problème.`, act: [VOIR.parcours] }),
+  telephone: () => ({
+    v: 'Son numéro',
+    d: 'Il le donne lui-même. Écrivez-lui ou prenez un moment, il vous répond.',
+    act: [VOIR.rdv, ['Lui écrire', lienQuestion('')]],
+  }),
+  linkedin: () => ({ v: 'LinkedIn', d: 'Son profil est là. Dites-lui que vous venez de ma part.', act: [VOIR.linkedin] }),
+  github: () => ({ v: 'GitHub', d: 'Son code est là-bas. Le mien aussi.', act: [VOIR.github] }),
+  savoir_ia: () => {
+    const i = PROJETS.findIndex((p) => p.avec?.some((o) => /claude|openai/i.test(o)));
+    return {
+      v: 'L’IA',
+      d: 'Oui. Il l’intègre dans ses produits : agents, recherche dans des documents, transcription. Et il a déjà écrit un réseau de neurones de zéro.',
+      act: [...(i >= 0 ? [['Voir ' + PROJETS[i].t, 'p' + i]] : []), VOIR.parcours],
+    };
+  },
+  atout: () => ({
+    v: 'Ses atouts',
+    d: 'Il part du besoin, conçoit, code et met en production, seul ou en équipe. Chez Nesil, deux heures de travail sont devenues 10 à 20 minutes.',
+    act: [VOIR.projets, VOIR.rdv],
+  }),
   contact: () => ({
     fo: 0,
     corps: (c) =>
       H2('Écrivez-lui', c) +
-      `<p class="dit petit">${MAIL}</p><p>Je ferai remonter votre mot jusqu’à son écran.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
+      `<p class="dit petit">${MAIL}</p><p>Je ferai remonter votre mot jusqu’à son écran. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
   }),
   tarif: () =>
     TARIF
@@ -660,9 +714,9 @@ const REP = {
           act: [['Raconter mon problème', 'noir']],
         },
   techno: (a) => {
-    const o = OUTILS.find((o) => plat(o) === a),
-      n = o || a.charAt(0).toUpperCase() + a.slice(1),
-      s = !o && outilDe(a);
+    const s = a !== 'cpp' && outilDe(a === 'csharp' ? 'c#' : a), // « cpp » n'est pas whisper.cpp
+      o = saitFaire(a),
+      n = NOMS[a] || a.charAt(0).toUpperCase() + a.slice(1);
     if (s)
       return {
         v: 'Oui',
@@ -670,18 +724,22 @@ const REP = {
         act: s.ou.slice(0, 2).map((i) => ['Voir ' + PROJETS[i].t, 'p' + i]),
       };
     return o
-      ? { v: 'Oui', d: `${o}, il s’en sert ici, tous les jours.`, act: [['Voir ses projets', 'projets']] }
+      ? {
+          v: 'Oui',
+          d: /^(WebGL|JavaScript|HTML|CSS)$/.test(o) ? `${o}, il s’en sert ici même. Je suis fait avec.` : `${o}, il connaît. Ça fait partie de ses outils.`,
+          act: [['Tous ses outils', 'q:Quels sont ses outils ?'], VOIR.projets],
+        }
       : {
-          v: 'À voir',
-          d: `${n}, ça ne me dit rien. Le plus simple, c’est de lui demander.`,
-          act: [['Lui laisser un mot', lienQuestion(`Est-ce que vous travaillez avec ${n} ?`)]],
+          v: n.length <= 14 ? n : 'Pas sûr',
+          d: 'Ce n’est pas dans la liste qu’il m’a laissée. Ça ne veut pas dire non. Le plus simple, c’est de lui demander.',
+          act: [['Lui demander', lienQuestion(`Est-ce que vous travaillez avec ${n} ?`)], ['Ses outils', 'q:Quels sont ses outils ?']],
         };
   },
   outils: () => ({
     fo: 6,
     corps: (c) =>
       H2('Ses outils', c) +
-      `<p class="dit">${OUTILS.map(ech).join(', ')}.</p><p>Un autre en tête${NB}? Demandez-moi.</p><div class="actes">${FERMER}</div>`,
+      `<dl class="outils" style="--c:${c}">${OUTILS.map(([t, o]) => `<dt>${ech(t)}</dt><dd>${o.map(ech).join(', ')}</dd>`).join('')}</dl><div class="actes">${FERMER}</div>`,
   }),
   combien: () => ({
     v: String(PROJETS.length),
@@ -709,7 +767,7 @@ const REP = {
   },
   age: () => ({
     v: PROJETS.length + (PROJETS.length > 1 ? ' ans' : ' an'),
-    d: `Enfin, ${PROJETS.length > 1 ? PROJETS.length + ' projets' : 'un projet'}. Ici, on compte en problèmes résolus.`,
+    d: `Enfin, ${PROJETS.length > 1 ? PROJETS.length + ' projets' : 'un projet'}. Ici, on compte en problèmes résolus. Ahmet, lui, a ${SUR_LUI.age} ans.`,
   }),
   calcul: (a) =>
     Number.isFinite(a.v)
@@ -940,11 +998,23 @@ function reglerSon(on) {
 const TOUJOURS = new Set(
   'calcul oui non vide salut bouh atchoum reponse42 page404 sudo monde fermer hasard'.split(' '),
 );
+/* sur ces sujets, la réponse est écrite par Ahmet : l'IA n'a rien à y ajouter */
+const FAITS = new Set('age_ahmet langues permis telephone linkedin github salaire statut habite outils'.split(' '));
 /* un ordre ou un mot-clé tout court (« ses projets », « danse », « deviens rouge »), sans faute à deviner */
 function evident(r, q) {
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
+  if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where)$/.test(M[0])) return true;
+  if (r.id === 'techno') {
+    if (!saitFaire(r.arg) && !outilDe(r.arg)) return false; // un outil hors de sa liste : l'IA sait en parler
+    // « Docker ? », « il connaît Docker ? » : oui, tout de suite. « Pourquoi Docker ? », « Docker et Kubernetes ? » : l'IA
+    if (
+      (M.length < 3 && !/^(pourquoi|comment|quand|combien)$/.test(M[0])) ||
+      (M.length < 7 && /^(il|ahmet|vous|est|sait|connait|fait)$/.test(M[0]) && !/\b(et|ou|vs|que|depuis|pour|chez|sur)\b/.test(M.slice(1).join(' ').replace(/^ce qu(e| il)?/, '')))
+    )
+      return true;
+  }
   return (
     M.length <= 3 &&
     !r.devine &&
@@ -956,10 +1026,29 @@ let IA_ = /^https?:$/.test(location.protocol);
 const ACTES_IA = {
   projets: () => ['Voir ses projets', 'projets'],
   methode: () => ['Sa méthode', 'methode'],
-  rdv: () => ['Le rencontrer', 'rdv'],
+  rdv: () => VOIR.rdv,
+  parcours: () => VOIR.parcours,
+  linkedin: () => VOIR.linkedin,
+  github: () => VOIR.github,
   probleme: () => ['Raconter mon problème', 'noir'],
   mail: (q) => ['Lui laisser un mot', lienQuestion(q)],
 };
+const acteIA = (k, q) => {
+  const p = /^projet:(\d+)$/.exec(k);
+  if (p) return PROJETS[p[1]] ? ['Voir ' + PROJETS[p[1]].t, 'p' + p[1]] : null;
+  return Object.hasOwn(ACTES_IA, k) ? ACTES_IA[k](q) : null;
+};
+/* les derniers échanges : « et pour Nesil ? » se comprend grâce à eux. Ils restent dans la page, et s'effacent avec elle */
+const ECHANGES = [];
+function retenir(q, rep) {
+  const r = rep.ouvre
+    ? `(le site ouvre : ${gde(rep.ouvre)?.nom || rep.ouvre})`
+    : rep.vue || rep.corps
+      ? '(le site montre une page)'
+      : [rep.v, rep.d].filter(Boolean).join(' : ') || '(un geste)';
+  ECHANGES.push({ q: q.slice(0, 240), r: r.slice(0, 340) });
+  if (ECHANGES.length > 4) ECHANGES.shift();
+}
 /* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris */
 async function demanderIA(q, r_) {
   const c = new AbortController(),
@@ -968,15 +1057,18 @@ async function demanderIA(q, r_) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q }),
+      body: JSON.stringify({ q, avant: ECHANGES }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
     if (!r.ok) return null;
     const j = await r.json();
-    if (j.choix === 'ne_sait_pas') return { ...REP.inconnu(null, q), v: String(j.v || '?') };
+    if (j.choix === 'ne_sait_pas') {
+      const s = REP.inconnu(null, q);
+      return { ...s, v: String(j.v || '?'), ...(j.d && { d: String(j.d), act: [['Lui demander', s.act[0][1]]] }) };
+    }
     if (j.choix === 'ia_repond') {
-      const a = Object.hasOwn(ACTES_IA, j.action) && ACTES_IA[j.action](q);
+      const a = acteIA(j.action, q);
       return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
     }
     const [id, x] = String(j.choix).split(':');
@@ -1054,6 +1146,7 @@ function demander(txt, sur = false) {
     if (matchMedia('(pointer:coarse)').matches) champQ.blur();
     if (!ia) {
       VB.envoi = false;
+      retenir(q, rep);
       return repondre(rep);
     }
     if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
@@ -1062,6 +1155,7 @@ function demander(txt, sur = false) {
       VB.envoi = false;
       if (scene !== 'atelier') return; // il est remonté entre-temps
       suiteOui = (x || rep).oui || null;
+      retenir(q, x || rep);
       repondre(x || rep);
     });
   });

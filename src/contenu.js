@@ -10,7 +10,25 @@ const BIO =
   'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
-const OUTILS = ['JavaScript', 'WebGL', 'HTML', 'CSS']; // ce que vous maîtrisez : il répond oui à ceux-là
+/* ce qu'il maîtrise, par famille : le chat répond oui à tout ce qui est ici, et aux outils des projets */
+const OUTILS = [
+  ['Langages', ['TypeScript', 'JavaScript', 'Python', 'C', 'C++', 'C#', 'Dart', 'VBA', 'PowerShell']],
+  ['Interfaces', ['React', 'Next.js', 'Flutter', 'WPF', 'WebGL', 'HTML', 'CSS']],
+  ['Serveur', ['Node.js', 'NestJS', 'FastAPI', '.NET', 'ASP.NET']],
+  ['Données', ['PostgreSQL', 'SQL Server', 'MongoDB', 'Redis', 'pgvector', 'Prisma', 'Drizzle', 'Mongoose', 'EF Core', 'Power BI']],
+  ['IA', ['API Claude', 'RAG', 'VoyageAI', 'PyTorch', 'Azure OpenAI', 'whisper.cpp', 'llama.cpp']],
+  ['Mise en ligne', ['Docker', 'Git', 'AWS', 'Vercel', 'Railway', 'Cloudflare R2', 'Neon']],
+];
+/* ce qu'on demande souvent sur lui. Le chat ne dit rien de plus : son téléphone, son statut, son salaire, il en parle lui-même */
+const SUR_LUI = {
+  age: 23, // à changer à chaque anniversaire
+  lieu: 'en région parisienne',
+  langues: 'Français, sa langue maternelle, turc couramment, et anglais, niveau intermédiaire.',
+  permis: 'Il a le permis B.',
+  situation: 'Il est en poste, mais toujours ouvert à la discussion.',
+  linkedin: 'https://www.linkedin.com/in/ahmet-uzun-631905238',
+  github: 'https://github.com/ahmetUz',
+};
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
 const DEVISE = 'Dites-moi ce qui vous pèse. Vous repartirez plus léger.';

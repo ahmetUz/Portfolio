@@ -35,6 +35,10 @@ Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes s
 
 Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se mettent à jour toutes seules.
 
+### Changer ce que le chat sait d'Ahmet
+
+Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniversaire), son lieu, ses langues, son permis, sa situation et ses liens. `OUTILS` contient tout ce qu'il maîtrise, par famille. Son statut, son salaire et son numéro n'y sont pas : le chat renvoie vers un rendez-vous ou un mail.
+
 ## Où se trouve quoi
 
 | Fichier | Rôle |
@@ -77,7 +81,9 @@ Pour l’activer sur Vercel :
 2. **Firewall** : ajouter une règle *Rate Limit* sur le chemin `/api/chat`, par adresse IP, 10 requêtes par 60 secondes. Les compteurs de `api/chat.mjs` ne sont qu’un premier frein : ils repartent à zéro avec chaque instance.
 3. **Console Claude** : fixer un plafond de dépense mensuel.
 
-Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères, limites par visiteur, faits tirés de `src/contenu.js`, et réponse relue avant l’envoi (ni lien, ni adresse, ni prix absent du site).
+Pour comprendre « et pour Nesil ? », la page envoie aussi les quatre derniers échanges. Ils ne sont enregistrés nulle part par le site : ils s'effacent quand on quitte la page.
+
+Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères, limites par visiteur, faits tirés de `src/contenu.js`, et réponse relue avant l’envoi (ni lien, ni adresse, ni numéro de téléphone, ni prix absent du site).
 
 ## Les rendez-vous
 
