@@ -83,7 +83,7 @@ function placerParole() {
     '--dl',
     (p
       ? e.classList.contains('bas')
-        ? W_ * 0.39
+        ? W_ * (vue === 'projets' ? 0.55 : 0.39)
         : W_ - 2 * m
       : e.classList.contains('bas')
         ? Math.min(300, (W_ - 480) / 2 - m - 18)
@@ -659,7 +659,14 @@ const REP = {
         },
   techno: (a) => {
     const o = OUTILS.find((o) => plat(o) === a),
-      n = o || a.charAt(0).toUpperCase() + a.slice(1);
+      n = o || a.charAt(0).toUpperCase() + a.slice(1),
+      s = !o && outilDe(a);
+    if (s)
+      return {
+        v: 'Oui',
+        d: `${s.o}, il s’en est servi pour ${PROJETS[s.i].t}.`,
+        act: [['Voir ' + PROJETS[s.i].t, 'p' + s.i]],
+      };
     return o
       ? { v: 'Oui', d: `${o}, il s’en sert ici, tous les jours.`, act: [['Voir ses projets', 'projets']] }
       : {
@@ -676,8 +683,8 @@ const REP = {
   }),
   combien: () => ({
     v: String(PROJETS.length),
-    d: `${PROJETS.length} problèmes de moins dans le monde.`,
-    act: [['Les voir', 'projets']],
+    d: PROJETS.length > 1 ? `${PROJETS.length} problèmes de moins dans le monde.` : 'Un problème de moins dans le monde.',
+    act: [[PROJETS.length > 1 ? 'Les voir' : 'Le voir', 'projets']],
   }),
   probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
   // les petites questions
@@ -699,8 +706,8 @@ const REP = {
     };
   },
   age: () => ({
-    v: PROJETS.length + ' ans',
-    d: `Enfin, ${PROJETS.length} projets. Ici, on compte en problèmes résolus.`,
+    v: PROJETS.length + (PROJETS.length > 1 ? ' ans' : ' an'),
+    d: `Enfin, ${PROJETS.length > 1 ? PROJETS.length + ' projets' : 'un projet'}. Ici, on compte en problèmes résolus.`,
   }),
   calcul: (a) =>
     Number.isFinite(a.v)

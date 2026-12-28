@@ -18,22 +18,42 @@ const jours = () => {
   }
   return J;
 };
+/* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
+const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0');
+/* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
+const suiteDe = (g) =>
+  `<p>${fr_(g.d)}</p>` +
+  (g.chiffres
+    ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>`
+    : '') +
+  [...(g.suite || []), ...(g.avec ? [['Avec', g.avec.join(', ') + '.']] : [])]
+    .map(
+      ([t, x]) =>
+        `<h3>${fr_(t)}</h3>${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
+    )
+    .join('');
 function contenu(R) {
   const id = R.id,
     g = gde(id) || R.g,
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
-    fin = (a = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button></div>`,
+    fin = (a = '', z = '') =>
+      `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${z}</div>`,
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`;
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      h(ech(g.t)) +
-      `<p class="dit">«\u00a0${ech(g.q)}\u00a0»</p><p>${ech(g.d)}</p>` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
       fin(
         (g.lien
-          ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le projet</a>`
-          : '') + A('Projet suivant', 'type="button" data-a="suite"'),
+          ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
+          : '') +
+          (PROJETS.length < 2
+            ? ''
+            : g.lien
+              ? '<button type="button" data-a="suite" aria-label="Projet suivant">Suivant</button>'
+              : A('Projet suivant', 'type="button" data-a="suite"')),
+        `<button type="button" class="lire" data-a="lire" style="--c:${co}" aria-label="Lire la suite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button>`,
       )
     );
   if (id === 'noir')
@@ -82,8 +102,12 @@ function mesure(R) {
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
   jauge.className = classe(R);
-  jauge.innerHTML = contenu(R).replace(/ id="[^"]*"/g, '');
-  const h = Math.min(jauge.offsetHeight, bas - (p ? 118 : clamp(H_ * 0.19, 46, 140)));
+  jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
+  // la carte d'un projet défile : sur un téléphone, elle s'arrête sous sa tête pour qu'on le voie toujours
+  const h = Math.min(
+    jauge.offsetHeight,
+    bas - (p ? (R.g.q ? H_ * 0.3 : 118) : clamp(H_ * 0.19, 46, 140)),
+  );
   jauge.textContent = '';
   return [w, Math.round(h)];
 }
@@ -95,6 +119,7 @@ function poserFiche() {
     width: r.w + 'px',
     height: r.h + 'px',
   });
+  bords(comp.querySelector('.defile'));
 }
 let clavier = false;
 function montrer(R) {
@@ -122,6 +147,26 @@ function montrer(R) {
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'noir') taper(true);
 }
+/* le texte se dissout au bord de la carte, en haut et en bas, tant qu'il en reste à lire */
+function bords(d) {
+  if (!d) return;
+  const y = d.scrollTop,
+    r = d.scrollHeight - d.clientHeight - y;
+  for (const [k, v] of [
+    ['--h', Math.round(clamp(y, 0, 44))],
+    ['--b', Math.round(clamp(r, 0, 44))],
+  ])
+    if (d[k] !== v) d.style.setProperty(k, (d[k] = v) + 'px');
+  comp.classList.toggle('reste', r > 12); // la flèche « lire la suite » n'est là que s'il en reste
+}
+comp.addEventListener(
+  'scroll',
+  (e) => {
+    repos = 0;
+    if (e.target !== comp) bords(e.target);
+  },
+  { capture: true, passive: true },
+);
 function cacher() {
   comp.classList.remove('in');
   comp.inert = true;
@@ -144,6 +189,10 @@ comp.addEventListener('click', (e) => {
   repos = 0;
   if (b.dataset.a === 'fermer') fermer();
   else if (b.dataset.a === 'noir') ouvrir('noir');
+  else if (b.dataset.a === 'lire') {
+    const d = comp.querySelector('.defile');
+    d.scrollBy({ top: d.clientHeight * 0.8, behavior: calme ? 'auto' : 'smooth' });
+  }
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.a === 'suite') {
     const i = PROJETS.findIndex((_, i) => 'p' + i === L.id);
@@ -285,31 +334,24 @@ function confier() {
   });
 }
 
-/* ---- les gouttes sont aussi de vrais boutons ---- */
-for (const g of visibles) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'goutte' + (g.noir ? ' noire' : '');
-  b.innerHTML = '<i></i><span></span>';
-  b.lastChild.textContent = g.nom;
-  g.b = b;
-  $('gouttes').append(b);
+/* ---- la goutte noire et les fenêtres sont de vrais boutons : on les touche, ou on les lui apporte ---- */
+function poignee(b, g) {
+  const fen = g !== noire; // une fenêtre qu'on emporte devient une goutte ; lâchée ailleurs que sur lui, elle se rouvre
   let d = null;
+  b.type = 'button';
   b.onpointerenter = () => {
-    surv = g;
-    if (g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
+    if (L.occ) return;
+    viser(g);
+    if (fen || g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
   };
-  b.onpointerleave = () => {
+  b.onpointerleave = b.onblur = () => {
     if (surv === g) surv = null;
   };
   b.onfocus = () => {
-    if (clavier) surv = g;
-  };
-  b.onblur = () => {
-    if (surv === g) surv = null;
+    if (clavier) viser(g);
   };
   b.onpointerdown = (e) => {
-    if (g.m !== 'libre' || L.occ) return;
+    if (L.occ || L.id || (!fen && g.m !== 'libre')) return;
     d = [e.clientX, e.clientY, 0];
     b.setPointerCapture(e.pointerId);
     ptr = pxp(e.clientX, e.clientY);
@@ -319,6 +361,10 @@ for (const g of visibles) {
     if (!d) return;
     if (!d[2] && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9) {
       d[2] = 1;
+      if (fen) {
+        Object.assign(g, { P: mond(...ptr, -1), V: [0, 0, 0], r: 0.05, rc: g.rh });
+        b.classList.add('prise');
+      }
       g.m = 'tenue';
       body.classList.add('tient');
       E.oc = 1.3;
@@ -339,13 +385,137 @@ for (const g of visibles) {
     if (e.type === 'pointerup' && Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.34) {
       retourDe = b;
       ouvrir(g.id);
-    }
+    } else if (fen) g.m = 'absent';
+    b.classList.remove('prise');
   };
   b.onclick = () => {
     if (b.nog) return;
     retourDe = b;
-    if (g.m === 'libre') ouvrir(g.id);
+    if (fen) donner(g);
+    else if (g.m === 'libre') ouvrir(g.id);
   };
+}
+{
+  const b = document.createElement('button');
+  b.className = 'goutte noire';
+  b.innerHTML = '<i></i><span></span>';
+  b.lastChild.textContent = noire.nom;
+  noire.b = b;
+  poignee(b, noire);
+  $('gouttes').append(b);
+}
+
+/* ---- les projets, en fenêtres. Sur un téléphone, on les fait glisser du doigt ; ailleurs, elles flottent à gauche ---- */
+const SITES = $('sites'),
+  FEN = GT.filter((g) => g.q);
+for (const g of FEN) {
+  const b = document.createElement('button');
+  b.className = 'site';
+  b.style.setProperty('--c', g.css);
+  b.style.setProperty('--i', SITES.children.length);
+  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><b>${ech(g.t)}</b>`;
+  g.s = b;
+  poignee(b, g);
+  SITES.append(b);
+}
+/* leur taille, selon la place. Rend la ligne sous laquelle il se tient, sur un téléphone */
+function mesurerSites() {
+  const seule = FEN.length < 2,
+    n = Math.ceil(FEN.length / 2),
+    l = Math.round(
+      portrait()
+        ? seule
+          ? Math.min(W_ * 0.76, H_ * 0.34, 520)
+          : Math.min(W_ * 0.6, H_ * 0.28, 400)
+        : H_ < 480
+          ? H_ * 0.44
+          : clamp(
+              (H_ * 0.66 - 40 - n * 82) / (n * 0.625),
+              120,
+              seule ? Math.min(W_ * 0.33, 620) : Math.min(W_ * 0.175, 400),
+            ),
+    );
+  SITES.l = l;
+  SITES.style.setProperty('--l', l + 'px');
+  SITES.style.setProperty('--n', seule ? 1 : 2);
+  return 66 + l * 0.625 + 66;
+}
+function montrerSites(v) {
+  if (SITES.classList.contains('in') === v) return;
+  SITES.classList.toggle('in', v);
+  SITES.inert = !v;
+  surv = null;
+  if (v) for (const g of FEN) g.s.firstChild.style.visibility = '';
+  if (v)
+    apres(0.9, () => {
+      if (!L.id && !L.occ && siteEnVue()) viser(siteEnVue());
+    });
+}
+/* il regarde la fenêtre qu'on regarde */
+function viser(g) {
+  if (g.s && g.m === 'absent') {
+    const r = g.s.firstChild.getBoundingClientRect();
+    g.P = mond(...pxp(r.left + r.width / 2, r.top + r.height / 2), -1);
+  }
+  surv = g;
+}
+/* sur un téléphone, celle du milieu */
+const siteEnVue = () =>
+  portrait() && SITES.classList.contains('in')
+    ? FEN[clamp(Math.round(SITES.scrollLeft / (SITES.l + 14)), 0, FEN.length - 1)]
+    : null;
+SITES.addEventListener(
+  'scroll',
+  () => {
+    repos = 0;
+    const g = siteEnVue();
+    if (!g || L.id || L.occ) return;
+    if (g !== SITES.g) sNote(g.n, 0.028, 0, 1.2);
+    SITES.g = g;
+    viser(g);
+  },
+  { passive: true },
+);
+/* on lui en donne une : elle s'envole et rétrécit jusqu'à n'être plus qu'une goutte, qu'il avale */
+let ENVOL = null;
+function donner(g) {
+  if (L.occ || L.id) return;
+  const r = g.s.firstChild.getBoundingClientRect();
+  Object.assign(g, {
+    m: 'libre',
+    P: mond(...pxp(r.left + r.width / 2, r.top + r.height / 2), -1),
+    V: [0, 0, 0],
+    r: 0.05,
+    vol: 0,
+  });
+  if (!ouvrir(g.id)) {
+    g.m = 'absent';
+    return;
+  }
+  const e = g.s.firstChild.cloneNode(true);
+  e.classList.add('envol');
+  Object.assign(e.style, { width: r.width + 'px', height: r.height + 'px' });
+  body.append(e);
+  g.s.firstChild.style.visibility = 'hidden';
+  ENVOL = { g, e, w: r.width, h: r.height };
+  suivreEnvol();
+}
+function suivreEnvol() {
+  const { g, e, w, h } = ENVOL,
+    u = g.vol;
+  if (g.m !== 'vol' || u > 0.97) {
+    e.remove();
+    ENVOL = null;
+    return;
+  }
+  const q = pj(g.P),
+    k = ss(0.05, 0.86, u),
+    d = ((g.rh * C.F) / q[2]) * H_,
+    x = ((q[0] / asp + 1) / 2) * W_ - w / 2,
+    y = ((1 - q[1]) / 2) * H_ - h / 2;
+  e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${mix(1, d / w, k).toFixed(4)},${mix(1, d / h, k).toFixed(4)})`;
+  e.style.borderRadius = mix(4, 50, k).toFixed(1) + '%';
+  e.style.opacity = (1 - ss(0.62, 0.94, u)).toFixed(3);
 }
 for (const [k, t] of [
   ['projets', 'Projets'],
@@ -400,22 +570,22 @@ function coller() {
 function etiquettes() {
   coller();
   collerVerre();
-  for (const g of visibles) {
-    const v = scene === 'atelier' && !g.cache && (g.m === 'libre' || g.m === 'tenue') && g.r > g.rh * 0.5;
-    if (v !== g.v) {
-      g.v = v;
-      g.b.classList.toggle('in', v);
-      g.b.tabIndex = v ? 0 : -1;
-    }
-    if (!v) continue;
-    const q = pj(g.P),
-      r = (((g.r * C.F) / q[2]) * H_) / 2;
-    g.b.style.transform = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ - r - 10).toFixed(1)}px) translate(-50%,0)`;
-    const R = Math.round(2 * r + 20);
-    if (R !== g.R) {
-      g.R = R;
-      g.b.style.setProperty('--r', R + 'px');
-    }
+  if (ENVOL) suivreEnvol();
+  const g = noire,
+    v = scene === 'atelier' && !g.cache && (g.m === 'libre' || g.m === 'tenue') && g.r > g.rh * 0.5;
+  if (v !== g.v) {
+    g.v = v;
+    g.b.classList.toggle('in', v);
+    g.b.tabIndex = v ? 0 : -1;
+  }
+  if (!v) return;
+  const q = pj(g.P),
+    r = (((g.r * C.F) / q[2]) * H_) / 2;
+  g.b.style.transform = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ - r - 10).toFixed(1)}px) translate(-50%,0)`;
+  const R = Math.round(2 * r + 20);
+  if (R !== g.R) {
+    g.R = R;
+    g.b.style.setProperty('--r', R + 'px');
   }
 }
 
@@ -670,7 +840,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>«\u00a0${ech(p.q)}\u00a0» ${ech(p.d)}</p>`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

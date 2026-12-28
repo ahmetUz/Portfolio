@@ -6,7 +6,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SRC = ICI / 'src'
 # L'ordre compte : chaque fichier s'appuie sur ceux d'avant.
-CODE = ['contenu', 'cerveau', 'images', 'ambiance', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'chargement', 'scene', 'finesse', 'ui', 'dialogue', 'fin']
+CODE = ['contenu', 'cerveau', 'images', 'captures', 'ambiance', 'gl', 'shaders', 'corps', 'mots', 'verre', 'son', 'code', 'chargement', 'scene', 'finesse', 'apercus', 'ui', 'dialogue', 'fin']
 LUMIERES = {'f': 'fenetre', 'l': 'lampe', 'e': 'ecran'}
 b64 = lambda f: base64.b64encode(f.read_bytes()).decode()
 
@@ -18,7 +18,19 @@ def images():
     return 'const PLAQUES=' + json.dumps(d) + ';'
 
 
-GENERES = {'images': images, 'ambiance': lambda: 'const AMBIANCE=' + json.dumps(b64(SRC / 'sons' / 'ambiance.mp3')) + ';'}
+def captures():
+    """Les captures des projets : le nom du fichier est celui écrit dans « img », dans src/contenu.js."""
+    types = {'.webp': 'webp', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png'}
+    d = {}
+    for f in sorted((SRC / 'images' / 'projets').glob('*')):
+        if f.suffix.lower() in types:
+            d[f.stem] = [f'image/{types[f.suffix.lower()]}', b64(f)]
+            if f.stat().st_size > 120_000:
+                print(f'{f.name} pèse {f.stat().st_size // 1024} Ko : la réduire à 960 pixels de large, en webp')
+    return 'const CAPTURES=' + json.dumps(d) + ';'
+
+
+GENERES = {'images': images, 'captures': captures, 'ambiance': lambda: 'const AMBIANCE=' + json.dumps(b64(SRC / 'sons' / 'ambiance.mp3')) + ';'}
 page = (SRC / 'page.html').read_text('utf-8')
 for cle, graisse in (('5', 500), ('7', 700), ('8', 800)):
     page = page.replace(f'@@F{cle}@@', b64(SRC / 'polices' / f'syne-{graisse}.woff2'))

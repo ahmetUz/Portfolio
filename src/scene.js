@@ -46,8 +46,10 @@ const C = { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: 0.4 },
 let CK = 2.2;
 /* sur un écran étroit, la lampe reste hors champ, à gauche : sa lumière vient toujours du même endroit,
    mais elle ne passe plus jamais derrière un texte */
-const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5 },
-  lampeX = () => (portrait() ? Math.min(LA.at[0], -5.25 * asp - 1.5) : LA.at[0]),
+const LA = { at: [-2.7, 7.0, -2.6], a: 0, w: 0, l: 1.5, ote: 0 },
+  horsChamp = () => Math.min(LA.at[0], -5.25 * asp - 1.5),
+  // ote : de 0 à 1, elle s'écarte aussi sur un grand écran, pour laisser la place aux fenêtres des projets
+  lampeX = () => mix(LA.at[0], horsChamp(), portrait() ? 1 : LA.ote),
   CORDE = () => {
     const c = Math.cos(LA.a),
       s = Math.sin(LA.a),
@@ -125,19 +127,21 @@ function etat(s) {
 /* ---- où regarder ---- */
 function cadreAtelier() {
   LT.large = 0;
-  const p = portrait();
+  const p = portrait(),
+    bas = mesurerSites();
   Object.assign(CT, {
     x: p ? 0.42 : asp < 1.45 ? mix(0.9, 0, (asp - 0.95) / 0.5) : 0,
     y: 1.3,
     z: p ? 10.6 : 10,
     F: 2.4,
     shx: 0,
-    sh: vue === 'parle' ? 0.3 : p ? 0.38 : 0.4,
+    sh: vue === 'parle' ? 0.3 : 0.4,
   });
   if (!p && asp < 1.3) CT.z = 10.6;
-  if (p && vue === 'parle') {
-    const Y = 74 + W_ * 0.24;
-    CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, 0.62);
+  if (p) {
+    // sur un téléphone, sa tête commence sous le titre, ou sous les fenêtres des projets
+    const Y = vue === 'parle' ? 74 + W_ * 0.24 : bas;
+    CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, vue === 'parle' ? 0.62 : 0.68);
   }
 }
 function cadreEau() {
@@ -322,35 +326,17 @@ GT.forEach((g, i) =>
   }),
 );
 const gde = (i) => GT.find((g) => g.id === i),
-  visibles = GT.slice(0, 5);
+  // la seule goutte qui flotte à côté de lui : votre problème. Les projets, eux, sont des fenêtres (voir ui.js)
+  noire = gde('noir');
 function maisons() {
-  const p = portrait(),
-    Q = p
-      ? [
-          [-0.295, 0.71],
-          [-0.115, 0.81],
-          [0.115, 0.81],
-          [0.33, 0.71],
-          [-0.17, -0.17],
-        ]
-      : [
-          [-1.22, 0.33],
-          [-0.83, 0.02],
-          [-1.24, -0.2],
-          [-0.76, -0.31],
-          [-0.115, -0.17],
-        ],
-    k = p ? 1 : clamp(asp / 1.62, 0.62, 1.12);
-  visibles.forEach((g, i) => {
-    let [x, y] = Q[i];
-    if (!p) x *= i === 4 ? 1 : k;
-    g.h = mond(x, y, -1, CT);
-    g.rh = (i === 4 ? 0.5 : 0.35) * (p ? 0.8 : 1);
-  });
-  for (const g of GT.slice(5)) {
+  const p = portrait();
+  for (const g of GT) {
     g.h = [LA.at[0] + 1.2, 9, -1];
-    g.rh = 0.35;
+    g.rh = 0.35 * (p && g.q ? 0.8 : 1);
   }
+  // sur un petit téléphone, elle remonte un peu : son nom ne touche jamais la phrase du bas
+  noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 460 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);
+  noire.rh = p ? 0.4 : 0.5;
 }
 function vol(g, d, e) {
   const a = [...g.P],
@@ -368,6 +354,7 @@ function vol(g, d, e) {
         g.V[i] = (n - g.P[i]) * 30;
         g.P[i] = n;
       }
+      g.vol = u;
     },
     () => {
       const s = [...g.P];
@@ -397,7 +384,7 @@ function rendre(g) {
   g.V = [-1.5, 5.5, 1];
   g.r = 0.02;
   g.rc = g.rh;
-  g.m = visibles.includes(g) ? 'libre' : 'part';
+  g.m = g === noire ? 'libre' : 'part';
 }
 
 /* ---- lui, quand on lui confie quelque chose ---- */
@@ -494,6 +481,7 @@ function devenir(R) {
   L.genre = R.genre;
   L.R = R;
   marque();
+  montrerSites(false);
   if (R.genre !== 'geste') barre(R.genre === 'fiche' && H_ < 480 && !portrait() ? 'partie' : 'bas');
   if (g.m !== 'libre' && g.m !== 'tenue') {
     if (g.m !== 'lancee') {
@@ -703,23 +691,22 @@ function envoyer() {
   if (L.id) fermer(go);
   else go();
 }
-/* les gouttes ne descendent que si l'on demande les projets */
+/* les fenêtres et la goutte noire ne descendent que si l'on demande les projets */
 function rangerGouttes() {
-  const v = vue === 'projets' && !L.id;
-  for (const g of visibles) {
-    if (v) {
-      if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7)) {
-        Object.assign(g, {
-          m: 'libre',
-          P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
-          V: [0, -2, 0],
-          r: 0.05,
-          rc: g.rh,
-        });
-      }
-      g.cache = false;
-    } else if (g.m === 'libre') g.cache = true;
-  }
+  const v = vue === 'projets' && !L.id,
+    g = noire;
+  montrerSites(v);
+  if (v) {
+    if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7))
+      Object.assign(g, {
+        m: 'libre',
+        P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
+        V: [0, -2, 0],
+        r: 0.05,
+        rc: g.rh,
+      });
+    g.cache = false;
+  } else if (g.m === 'libre') g.cache = true;
 }
 function compo(v) {
   document.body.classList.toggle('compo', v);
@@ -731,14 +718,21 @@ function voirProjets() {
   if (L.id) return fermer(voirProjets);
   repos = 0;
   vue = 'projets';
+  if (LA.ote < 0.5) LA.w += 0.7;
   cadreAtelier();
   barre('bas');
   maisons();
   rangerGouttes();
-  visibles.forEach((g, i) => sNote(i, 0.045, i * 0.12));
+  for (let i = 0; i <= PROJETS.length; i++) sNote(i, 0.045, i * 0.12);
   marque();
   sVoix([0, 2], 0.05);
-  dire(PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en un.', [], true);
+  dire(
+    PROJETS.length > 1
+      ? PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en un.'
+      : 'Un problème qu’on lui a confié. Donnez-le-moi.',
+    [],
+    true,
+  );
 }
 
 /* ---- son bureau, d'abord ---- */
@@ -1155,6 +1149,7 @@ function sortir() {
   if (L.id) return fermer(() => apres(0.1, sortir));
   etat('remonte');
   vue = 'parle';
+  montrerSites(false);
   apresPlongee = null;
   taire();
   barre('partie');
@@ -1313,6 +1308,7 @@ function pas(dt, eauAussi = true) {
   }
   LA.w += ((-9.8 / 2.3) * Math.sin(LA.a) - LA.w * 0.42) * dt;
   LA.a += LA.w * dt;
+  LA.ote += ((vue === 'projets' && !L.id ? 1 : 0) - LA.ote) * f(2.4);
   E.hk += ((E.hkc ?? E.hk) - E.hk) * f(5);
   {
     const i = E.irT || [0.03, 0.035, 0.05];
@@ -1363,9 +1359,10 @@ function pas(dt, eauAussi = true) {
 }
 /* seul un moment, il se sert lui-même : un projet descend, il l'attrape */
 function seul() {
-  const g = visibles[seuls++ % 4];
+  const g = (vue === 'projets' && siteEnVue()) || GT[seuls++ % PROJETS.length];
   if (L.id || L.occ) return;
   taire();
+  if (vue === 'projets') return donner(g);
   if (g.m !== 'libre' || g.cache)
     (Object.assign(g, {
       m: 'libre',

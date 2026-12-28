@@ -90,6 +90,18 @@ const TECHNOS =
   'javascript typescript react vue angular svelte next nuxt node python django flask php laravel symfony wordpress shopify java kotlin swift flutter ruby rails go rust docker aws azure sql mysql postgres mongodb graphql figma photoshop three threejs webgl html css sass tailwind bootstrap unity c++ c# gcp firebase electron arduino'.split(
     ' ',
   );
+/* le projet où il s'est servi d'un outil : « nest », « nestjs » et « nest.js » se valent */
+function outilDe(m) {
+  for (let i = 0; i < PROJETS.length; i++)
+    for (const o of PROJETS[i].avec || []) {
+      const M = plat(o)
+          .split(/[^a-z0-9+#]+/)
+          .filter(Boolean),
+        k = M.join('');
+      if (k === m || k === m + 'js' || (m.length > 2 && m !== 'api' && M.includes(m))) return { o, i };
+    }
+  return null;
+}
 /* calcul, sans eval : une petite grammaire suffit */
 function calcul(t) {
   let s = ' ' + t.replace(/(\d),(\d)/g, '$1.$2').replace(/(\d) (?=\d{3}\b)/g, '$1') + ' ';
@@ -442,8 +454,9 @@ function regles(t, brut) {
   if (!recit && (vc || n < 4))
     for (const k in FORMES)
       if (FORMES[k] && new RegExp('\\b' + k + 's?\\b').test(u)) return { id: 'forme', arg: k };
-  // le nom d'un projet
+  // le nom d'un projet, ou un autre de ses noms
   const p = PROJETS.findIndex((p) => {
+    if (p.mots?.some((m) => u.includes(' ' + m + ' '))) return true;
     const w = plat(p.t)
       .split(' ')
       .filter((m) => m.length > 3);
@@ -467,7 +480,7 @@ function regles(t, brut) {
   const tk = u
     .trim()
     .split(' ')
-    .find((m) => TECHNOS.includes(m) || OUTILS.some((o) => plat(o) === m));
+    .find((m) => TECHNOS.includes(m) || OUTILS.some((o) => plat(o) === m) || outilDe(m));
   if (tk && !recit) return { id: 'techno', arg: tk };
   if (BESOIN.test(u) && !(q && /\b(tes|ton|vos|votre|ta)\b/.test(u))) return { id: 'probleme' };
   for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };

@@ -32,47 +32,50 @@ const ESPRIT = {
   ],
 };
 
-/* encre : deux couleurs par projet, sa sculpture, et la couleur du titre. À REMPLACER : ces quatre projets sont des exemples */
+/* UN PROJET se montre deux fois : d'abord une fenêtre avec son site, puis la carte qu'on fait défiler.
+   t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
+   img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
+   q : le problème ; d : ce que c'est devenu ; chiffres : [le nombre, ce qu'il compte]
+   suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
+   avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
+   mots : les autres noms sous lesquels on peut le demander
+   encre : deux couleurs, sa sculpture (fo), et la couleur du titre. Jamais de vert : voir sa réponse dans src/dialogue.js */
 const PROJETS = [
   {
-    t: 'Marché de nuit',
-    q: 'Nos artisans ne vendent que le samedi.',
-    d: 'C’est devenu une boutique en ligne, ouverte même quand les étals sont rangés.',
-    fo: 1,
-    enc: [0.86, 0.17, 0.01],
-    enb: [0.05, 0.025, 0.26],
-    css: '#b93705',
-    n: 0,
-  },
-  {
-    t: 'Migration',
-    q: 'On rentre tous seuls, chacun dans sa voiture.',
-    d: 'C’est devenu une application de trajets partagés entre collègues.',
-    fo: 2,
-    enc: [0.012, 0.03, 0.42],
-    enb: [0.3, 0.42, 0.95],
-    css: '#1c2fb8',
-    n: 2,
-  },
-  {
-    t: 'Racines',
-    q: 'Mes voisins ne se connaissent pas.',
-    d: 'C’est devenu une plateforme d’entraide à l’échelle d’une rue.',
-    fo: 3,
-    enc: [0.55, 0.008, 0.16],
-    enb: [0.95, 0.42, 0.5],
-    css: '#b3104a',
-    n: 3,
-  },
-  {
-    t: 'Orbite',
-    q: 'J’ai des chiffres partout et je ne vois rien.',
-    d: 'C’est devenu un tableau de bord où tout tourne autour d’une seule question.',
+    t: 'UniCSE',
+    adr: 'uni-cse.fr',
+    lien: 'https://www.uni-cse.fr',
+    img: 'unicse',
+    q: 'Réunir au même endroit les avantages et les chèques cadeaux des CSE.',
+    d: 'C’est la plateforme UniCSE. Ahmet a travaillé à sa refonte, puis sur son back-office, là où circule l’argent.',
+    chiffres: [
+      ['+1 000 000', 'de salariés'],
+      ['+1 500', 'CSE, PME et collectivités'],
+      ['+500 000', 'offres'],
+    ],
+    suite: [
+      [
+        'Son rôle',
+        'Développeur full-stack chez Goodwave, en stage puis en alternance, de septembre 2024 à avril 2026.',
+      ],
+      [
+        'Ce qu’il a fait',
+        [
+          'La refonte de la plateforme, une application mobile Flutter et une API NestJS, hébergées sur AWS.',
+          'Le back-office Next.js des parties sensibles : chèques cadeaux, réductions, comptabilité, comptes boutique, rayons produits.',
+          'Des revues de code, dans une équipe de six.',
+          'Des rendez-vous avec les clients, pour comprendre ce dont ils ont besoin.',
+        ],
+      ],
+      ['Qui s’en sert', 'De grands comptes comme Amazon, SwissLife et l’IGESA.'],
+    ],
+    avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
+    mots: ['unice', 'uni cse', 'goodwave'],
     fo: 4,
-    enc: [0.14, 0.015, 0.4],
-    enb: [0.95, 0.5, 0.04],
-    css: '#5a1aa8',
-    n: 4,
+    enc: [0.16, 0.006, 0.56], // le violet et le rouge de leur logo
+    enb: [0.8, 0.012, 0.05],
+    css: '#6a08d4',
+    n: 0,
   },
 ];
 const PARCOURS = [

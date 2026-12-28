@@ -16,9 +16,16 @@ python3 construire.py
 
 La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA dans `serveur/contenu.mjs`. Python 3.8 ou plus suffit, il n'y a rien à installer.
 
+### Ajouter un projet
+
+1. Dans `src/contenu.js`, copier un bloc de `PROJETS` et le remplir. Chaque champ est expliqué au-dessus de la liste.
+2. Poser une capture du site dans `src/images/projets/`, avec le nom écrit dans `img` : `unicse.webp`, par exemple. Format paysage, 960 pixels de large, moins de 120 Ko. Sans capture, la fenêtre montre le nom du projet.
+3. Lancer `python3 construire.py`.
+
+La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules.
+
 ### À remplacer avant de partager
 
-- [ ] `PROJETS` : les quatre projets sont des exemples inventés
 - [ ] `PARCOURS` : les trois phrases sont des consignes, pas mon parcours
 
 ## Où se trouve quoi
@@ -39,6 +46,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 | `api/chat.mjs` | l’IA du chat, côté serveur : la clé, les limites, la relecture |
 | `serveur/consignes.mjs` | ce que l’IA sait et a le droit de dire |
 | `sons/` | le script qui compose l'ambiance |
+| `src/apercus.js` | ce qu'on voit dans la fenêtre d'un projet |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
 | `blender/` | la chambre en 3D |
 
