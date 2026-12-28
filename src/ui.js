@@ -489,9 +489,15 @@ function suivreBoule(g) {
   if (!f) return;
   const { l, h } = SITES,
     d = ((g.rh * C.F) / q[2]) * H_,
-    c = `translate(${(x - l / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`,
-    plein = o > 0.997;
-  g.s.style.transform = plein ? c : c + ` scale(${mix(d / l, 1, o).toFixed(4)},${mix(d / h, 1, o).toFixed(4)})`;
+    // une fois ouverte, elle se pose, au pixel près : elle ne suit plus la goutte qui flotte, et le film ne tremble pas
+    pose = ss(0.5, 0.97, o),
+    X = mix(x - l / 2, Math.round(g.pl[0] - l / 2), pose),
+    Y = mix(y - h / 2, Math.round(g.pl[1] - h / 2), pose),
+    plein = o > 0.997,
+    c =
+      `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)` +
+      (plein ? '' : ` scale(${mix(d / l, 1, o).toFixed(4)},${mix(d / h, 1, o).toFixed(4)})`);
+  if (c !== g.pose) g.s.style.transform = g.pose = c;
   if (plein && g.plein) return;
   g.plein = plein;
   g.s.style.opacity = plein ? 1 : ss(0.06, 0.4, o).toFixed(3);
