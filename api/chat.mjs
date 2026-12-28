@@ -8,6 +8,7 @@
    Réglage Vercel : ANTHROPIC_API_KEY, dans Settings > Environment Variables. */
 import { CONSIGNES, SCHEMA, ACTIONS, CHOIX } from '../serveur/consignes.mjs';
 import { TARIF } from '../serveur/contenu.mjs';
+import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
 
 const MODELE = 'claude-haiku-5-5';
 const QUESTION_MAX = 240, // comme le champ de la page
@@ -36,25 +37,6 @@ function tropDeQuestions(ip, t = Date.now()) {
   passages.set(ip, l);
   total.n++;
   return false;
-}
-
-const rendre = (corps, status = 200) =>
-  Response.json(corps, { status, headers: { 'cache-control': 'no-store' } });
-const propre = (s) =>
-  String(s ?? '')
-    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/* seules les pages du même site peuvent demander */
-function memeSite(req) {
-  const o = req.headers.get('origin'),
-    h = req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host;
-  try {
-    return !!o && new URL(o).host === h;
-  } catch {
-    return false;
-  }
 }
 
 /* le mot géant : le sujet de la question. Trop long, il perd sa fin, puis son déterminant ; '' s'il n'en reste rien */
@@ -133,8 +115,7 @@ export async function POST(req) {
   if (typeof q !== 'string') return rendre({ erreur: 'format' }, 400);
   q = propre(q).replace(/[<>]/g, ' '); // le visiteur ne peut pas refermer la balise qui entoure sa question
   if (q.length < 2 || q.length > QUESTION_MAX) return rendre({ erreur: 'longueur' }, 400);
-  const ip = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '?';
-  if (tropDeQuestions(ip)) return rendre({ erreur: 'doucement' }, 429);
+  if (tropDeQuestions(adresse(req))) return rendre({ erreur: 'doucement' }, 429);
   try {
     return rendre(relire(await demanderClaude(q, cle)) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {

@@ -990,25 +990,27 @@ async function demanderIA(q, r_) {
 }
 
 /* ---- de la question à la réponse ---- */
-function lancer(R) {
+/* de : le point de l'écran d'où part la goutte, si ce n'est pas la barre */
+function lancer(R, de) {
   const g = R.g,
     q = VB.q,
     B = VB.g[0],
     hors = VB.mode === 'partie' || VB.mode === 'absente';
-  if (hors) {
+  if (hors && !de) {
     g.m = 'absent';
     return;
   }
-  const P = mond(...pxp(q.x, q.y), 2.2);
+  const P = mond(...pxp(...(de || [q.x, q.y])), 2.2);
   Object.assign(g, {
     m: 'lancee',
     P,
     V: [0, 3, 0],
-    r: q.r / (((C.F / (C.z - 2.2)) * H_) / 2),
+    r: (de ? 12 : q.r) / (((C.F / (C.z - 2.2)) * H_) / 2),
     rh: 0.4 * (portrait() ? 0.8 : 1),
     e: [0, 0.3],
   });
   g.rc = g.rh;
+  if (de) return sGoutte(520, 0.16);
   q.r = 2;
   projeter(q.x, q.y - 12, 3);
   B.y.w += 330;
@@ -1089,7 +1091,7 @@ function repondre(rep) {
     ENC = encreAuHasard();
   });
   if (rep.mots != null) R_.mots = rep.mots || R_.mots;
-  if (rep.quand != null) R_.heure = rep.quand;
+  const vise = rep.ouvre === 'rdv' && viser(rep.quand || {});
   const R =
     rep.v != null
       ? { id: 'mot', genre: 'mot', g, v: rep.v, d: rep.d, act: rep.act }
@@ -1110,13 +1112,14 @@ function repondre(rep) {
       lancer(R);
       devenir(R);
     });
+  if (vise && L.id === 'rdv') return reformer(); // le panneau est déjà là : il montre ce moment
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
     E.agit = 0.6;
     E.saut.w -= 3;
     return sVoix([2, 2], 0.06);
   }
   rangerGouttes();
-  lancer(R);
+  lancer(R, rep.de);
   devenir(R);
 }
 function agir(k) {

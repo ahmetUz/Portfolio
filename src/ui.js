@@ -3,7 +3,7 @@ const body = document.body,
   comp = $('comp'),
   jauge = $('mesure'),
   ech = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const R_ = { mots: '', heure: null, css: null };
+const R_ = { mots: '', css: null };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
@@ -49,18 +49,7 @@ function contenu(R) {
       h('Qu’est-ce qui vous pèse\u00a0?') +
       `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'))}</form>`
     );
-  if (id === 'rdv') {
-    const c = R_.css || co,
-      m = R_.mots.trim();
-    return (
-      `<div class="tete">${h('On en parle quand\u00a0?', c)}${fin()}</div>` +
-      (m
-        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon mot</a></p>`
-        : '') +
-      `<iframe class="agenda" title="Choisir un créneau dans l’agenda d’Ahmet" src="${ech(AGENDA_CADRE)}"></iframe>` +
-      `<p class="secours">Rien ne s’affiche\u00a0? <a href="${ech(AGENDA)}" target="_blank" rel="noopener">Ouvrir l’agenda à part</a></p>`
-    );
-  }
+  if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   return (
     h(g.nom) +
     (id === 'methode' ? '<ol>' : '<ul>') +
@@ -69,8 +58,8 @@ function contenu(R) {
     fin()
   );
 }
-const lienMail = (m) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent('Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
+const lienMail = (m, sujet) =>
+  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
 const basDe = () => (portrait() ? H_ - 72 : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - 62));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : gde(R.id)?.q ? 'projet' : R.id);
 function mesure(R) {
@@ -83,11 +72,11 @@ function mesure(R) {
   jauge.className = classe(R);
   jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
   // la carte d'un projet défile : sur un téléphone, elle s'arrête sous sa tête pour qu'on le voie toujours
-  // l'agenda, lui, prend toute la place qu'il peut
-  const h =
-    R.id === 'rdv'
-      ? Math.min(bas - (p ? H_ * 0.2 : clamp(H_ * 0.19, 46, 140)), 700)
-      : Math.min(jauge.offsetHeight, bas - (p ? (R.g.q ? H_ * 0.3 : 118) : clamp(H_ * 0.19, 46, 140)));
+  // la page de Google Agenda, elle, prend toute la place qu'elle peut
+  const h = Math.min(
+    jauge.querySelector('.agenda') ? 700 : jauge.offsetHeight,
+    bas - (p ? H_ * (R.g.q ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140)),
+  );
   jauge.textContent = '';
   return [w, Math.round(h)];
 }
@@ -119,14 +108,10 @@ function montrer(R) {
   comp.offsetWidth;
   comp.classList.add('in');
   comp.inert = false;
-  // « dispo demain à 14 h ? » : son horloge se met à l'heure demandée
-  if (R.id === 'rdv' && R_.heure != null) {
-    reglerHorloge(Math.floor(R_.heure), (R_.heure % 1) * 60);
-    R_.heure = null;
-  }
   if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'noir') taper(true);
+  if (R.id === 'rdv') montrerRdv();
 }
 /* le texte se dissout au bord de la carte, en haut et en bas, tant qu'il en reste à lire */
 function bords(d) {
@@ -175,6 +160,8 @@ comp.addEventListener('click', (e) => {
     d.scrollBy({ top: d.clientHeight * 0.8, behavior: calme ? 'auto' : 'smooth' });
   }
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
+  else if (b.dataset.t) prendreHeure(+b.dataset.t);
+  else if (b.dataset.a === 'heure') changerHeure();
   else if (b.dataset.a === 'suite') {
     const i = PROJETS.findIndex((_, i) => 'p' + i === L.id);
     ouvrir('p' + ((i + 1) % PROJETS.length));
@@ -182,7 +169,7 @@ comp.addEventListener('click', (e) => {
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
-  confier();
+  e.target.id === 'reserver' ? reserver() : confier();
 });
 comp.addEventListener('input', (e) => {
   if (e.target.id === 'mots') {
@@ -201,6 +188,7 @@ function reglerHorloge(h, m) {
     };
   const y1 = f(a[1], b, 2 * PI * 0.8),
     y0 = f(a[0], c, 0.4);
+  E.heure_ = h + m / 60;
   anim(1.1, (u) => {
     const e = ezb(u);
     E.heure = [mix(a[0], y0, e), mix(a[1], y1, e)];
@@ -807,13 +795,15 @@ $('role').textContent = METIER;
 $('son').onclick = () => reglerSon(!SON.on);
 function texte(v) {
   $('texte').hidden = !v;
-  if (v) $('texte').querySelector('h2').focus();
-  else $('lien').focus();
+  if (v) {
+    $('texte').querySelector('h2').focus();
+    rdvTexte();
+  } else $('lien').focus();
 }
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><h2>Contact</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2><ul>${PARCOURS.map((x) => `<li>${ech(x)}</li>`).join('')}</ul><h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

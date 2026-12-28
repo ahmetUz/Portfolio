@@ -214,10 +214,22 @@ function ecart(a, b, max) {
   }
   return q[b.length];
 }
-/* l'heure demandée, s'il y en a une : « 16 h 30 » rend 16.5 */
+/* le moment demandé : « mardi à 16 h 30 » rend {j: 2, h: 16.5}, « demain » rend {dans: 1} */
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const quand = (t) => {
-  const h = /\b(\d{1,2}) ?h ?(\d\d)?\b/.exec(t);
-  return h && h[1] < 24 ? +h[1] + (h[2] ? h[2] / 60 : 0) : null;
+  // « dans 2 heures » n'est pas « à 2 heures »
+  const h = /(dans |pendant )?\b(\d{1,2}) ?(?:h|heures?)(?: ?([0-5]\d))?\b/.exec(t),
+    j = JOURS.findIndex((d) => t.includes(d));
+  return {
+    h:
+      h && !h[1] && h[2] < 24
+        ? +h[2] + (h[3] ? h[3] / 60 : 0)
+        : /\bmidi\b/.test(t) && !/apres midi/.test(t)
+          ? 12
+          : null,
+    j: j < 0 ? null : j,
+    dans: /apres demain/.test(t) ? 2 : /demain/.test(t) ? 1 : /aujourd ?hui|ce (soir|matin|midi)|cet apres midi/.test(t) ? 0 : null,
+  };
 };
 /* les règles, de la plus précise à la plus large */
 const REGLES = [

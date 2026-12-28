@@ -70,6 +70,24 @@ Pour l’activer sur Vercel :
 
 Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères, limites par visiteur, faits tirés de `src/contenu.js`, et réponse relue avant l’envoi (ni lien, ni adresse, ni prix absent du site).
 
+## Les rendez-vous
+
+Le visiteur touche une heure libre, laisse son mail, et c'est réservé : l'événement se pose dans Google Agenda avec son mot et un lien Meet, il reçoit l'invitation, et Ahmet un mail.
+
+Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine. Il est découpé en demi-heures. Tout autre événement posé par-dessus ferme les créneaux qu'il touche.
+
+Trois morceaux : `src/rdv.js` (le panneau), `api/rdv.mjs` (le serveur), `agenda/Code.gs` (le script, dans le compte Google).
+
+Pour le brancher :
+
+1. Sur script.google.com, créer un projet et remplacer tout le code par celui de `agenda/Code.gs`.
+2. À gauche, **Services > +**, ajouter **Google Calendar API** : c'est ce qui crée les liens Meet.
+3. **Déployer > Nouveau déploiement > Application Web**, exécutée en tant que soi, accessible à tout le monde. Copier l'adresse, qui finit par `/exec`.
+4. L'ouvrir dans un navigateur : elle liste les créneaux libres.
+5. Sur Vercel, ajouter `AGENDA_SCRIPT` avec cette adresse, puis redéployer. Elle ne va jamais dans le code.
+
+Sans `AGENDA_SCRIPT`, ou si l'agenda ne répond pas, le panneau montre la page Google Agenda (`AGENDA_CADRE`, dans `src/contenu.js`).
+
 ## Refaire la chambre
 
 La chambre est modélisée par un script et rendue avec Blender. Une fois `pip install bpy numpy opencv-python` fait :

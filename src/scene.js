@@ -122,6 +122,7 @@ function etat(s) {
   scene = s;
   document.body.dataset.s = s;
   sLieu(s === 'chambre' ? 0.5 : 0.9);
+  if (s === 'chambre' || s === 'atelier') lireCreneaux(); // voir rdv.js
 }
 
 /* ---- où regarder ---- */
@@ -665,27 +666,31 @@ function fermer(suite) {
     } else devise();
   });
 }
-/* la demande est prête : les lettres remontent vers Ahmet, là-haut */
+/* une demande part de p : ses lettres remontent vers Ahmet, là-haut */
+function envoler(p) {
+  ECR.msg = true;
+  for (let i = 0; i < 46; i++)
+    apres(i * 0.03, () => {
+      lettre(
+        p[0] + rr(-1.6, 1.6),
+        p[1] + rr(-1, 1),
+        p[2] + rr(-0.3, 0.6),
+        rr(0.26, 0.46),
+        rr(3.5, 8.5),
+        1,
+        -1,
+      );
+      if (i % 6 === 0) sNote((i / 6) | 0, 0.05);
+    });
+}
+/* le mail est prêt dans une autre application */
 function envoyer() {
   if (L.occ) return;
   const p = L.genre === 'fiche' ? [E.bc[0], E.bc[1], E.bc[2] + 0.8] : [HD[0].v, HD[1].v + 1, HD[2].v + 0.6],
     go = () => {
       sVoix([0, 1, 3], 0.07);
       cibleR = () => [p[0], 8, 2];
-      ECR.msg = true;
-      for (let i = 0; i < 46; i++)
-        apres(i * 0.03, () => {
-          lettre(
-            p[0] + rr(-1.6, 1.6),
-            p[1] + rr(-1, 1),
-            p[2] + rr(-0.3, 0.6),
-            rr(0.26, 0.46),
-            rr(3.5, 8.5),
-            1,
-            -1,
-          );
-          if (i % 6 === 0) sNote((i / 6) | 0, 0.05);
-        });
+      envoler(p);
       apres(2.2, () => {
         cibleR = null;
       });
