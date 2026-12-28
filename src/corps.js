@@ -20,6 +20,8 @@ const E = {
   wc: 1,
   pen: 0,
   pc: 0,
+  peine: 0, // le regard triste, de 0 à 1
+  peineC: 0,
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -336,6 +338,7 @@ function vivre(dt, t) {
   for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
   E.wide += (E.wc - E.wide) * f(9);
   E.pen += (E.pc - E.pen) * f(6);
+  E.peine += (E.peineC - E.peine) * f(2.6);
   E.ouv += (E.oc - E.ouv) * f(4.5);
   E.cour += (E.cc - E.cour) * f(3.2);
   E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
@@ -343,8 +346,9 @@ function vivre(dt, t) {
   E.tou[3] *= Math.exp(-dt * 2.6);
   E.nb -= dt;
   if (E.nb < 0) {
-    E.blink = Math.sin(clamp(-E.nb / 0.2) * PI);
-    if (E.nb < -0.2) {
+    const d = 0.2 + 0.28 * E.peine; // triste, il cligne lentement
+    E.blink = Math.sin(clamp(-E.nb / d) * PI);
+    if (E.nb < -d) {
       E.blink = 0;
       E.nb = rnd() < 0.18 ? 0.16 : 2.2 + rnd() * 3.8;
     }
@@ -526,9 +530,10 @@ function forme_() {
     sepa: E.sepa,
     haut: E.haut,
     blink: clamp(E.blink),
-    wide: E.wide,
+    wide: E.wide * (1 + 0.1 * E.peine),
     plis: E.plis,
     pen: E.pen,
+    peine: E.peine,
     look: E.look,
   };
 }

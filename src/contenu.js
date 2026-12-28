@@ -141,6 +141,7 @@ const PROJETS = [
   },
   {
     t: 'Lignum',
+    triste: true, // il ne s'est pas terminé : quand on l'ouvre, le géant a le regard triste
     adr: 'Projet personnel, arrêté',
     img: 'lignum',
     film: 'films/lignum.mp4',

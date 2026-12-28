@@ -82,6 +82,7 @@ const faitsDe = (p) =>
     p.chiffres && `Chiffres : ${p.chiffres.map((c) => c.join(' ')).join(', ')}.`,
     ...(p.suite || []).map(([t, x]) => `${t} : ${[x].flat().join(' ')}`),
     p.avec && `Outils : ${p.avec.join(', ')}.`,
+    p.triste && 'Il ne s’est pas terminé, et ça te rend un peu triste, toi : ça se voit dans ton regard quand on ouvre sa carte.',
   ]
     .filter(Boolean)
     .join(' ');

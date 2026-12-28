@@ -1280,6 +1280,9 @@ function regard(dt) {
       L.id === 'noir'
         ? [E.bc[0], E.bc[1], 2]
         : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+  // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
+  else if (E.peineC)
+    c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
   // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
@@ -1333,6 +1336,7 @@ function pas(dt, eauAussi = true) {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
+  E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);

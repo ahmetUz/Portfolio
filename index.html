@@ -262,6 +262,7 @@ const PROJETS = [
   },
   {
     t: 'Lignum',
+    triste: true, // il ne s'est pas terminé : quand on l'ouvre, le géant a le regard triste
     adr: 'Projet personnel, arrêté',
     img: 'lignum',
     film: 'films/lignum.mp4',
@@ -1887,7 +1888,7 @@ out vec4 o;
 uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
-uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, nuit, nacre;
+uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
 uniform vec2 look, tcs;
 uniform sampler2D TC;
 uniform float precone, remp;
@@ -2035,6 +2036,8 @@ vec2 eye2(vec3 p, float s) {
   R.x *= 1.-.32*blink*blink;
   float l = length(e/R), c = (l-1.)*min(R.x, R.y);
   float lid = e.y-R.y*(1.05-1.0*pen*(s>0.?1.:.35))-.10*s*e.x*pen;
+  // triste : les paupières tombent, plus bas vers l'extérieur
+  lid = max(lid, e.y-R.y*mix(1.35, .40, peine)+.66*s*e.x*peine);
   return vec2(sM(c, lid, .04), l);
 }
 vec3 oeil(vec3 p, vec3 n, vec3 v) {
@@ -2045,7 +2048,8 @@ vec3 oeil(vec3 p, vec3 n, vec3 v) {
   float l = length(u);
   vec3 c = mix(vec3(.0030, .0032, .0042), iris, .9*smoothstep(.55, -1.0, g.y+.55*dot(g, g))*smoothstep(1.0, .55, l));
   float lu = .30+.45*lamp+.45*amb*min(remp, 1.);
-  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40)))-vec2(.07, .12), 0.))-.115;
+  // le reflet descend avec la paupière, sinon elle le cache
+  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine)))-vec2(.07, .12*(1.-.6*peine)), 0.))-.115;
   c += vec3(1.30)*lu*smoothstep(.02, -.05, w1);
   c += vec3(.42)*lu*smoothstep(.13, .02, length((g-vec2(.33, -.36))*vec2(1., 1.2)));
   c += sol*soi*.055*smoothstep(.70, .92, l)*smoothstep(1.0, .94, l)*smoothstep(.2, -.8, g.y);
@@ -2727,6 +2731,8 @@ const E = {
   wc: 1,
   pen: 0,
   pc: 0,
+  peine: 0, // le regard triste, de 0 à 1
+  peineC: 0,
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -3043,6 +3049,7 @@ function vivre(dt, t) {
   for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
   E.wide += (E.wc - E.wide) * f(9);
   E.pen += (E.pc - E.pen) * f(6);
+  E.peine += (E.peineC - E.peine) * f(2.6);
   E.ouv += (E.oc - E.ouv) * f(4.5);
   E.cour += (E.cc - E.cour) * f(3.2);
   E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
@@ -3050,8 +3057,9 @@ function vivre(dt, t) {
   E.tou[3] *= Math.exp(-dt * 2.6);
   E.nb -= dt;
   if (E.nb < 0) {
-    E.blink = Math.sin(clamp(-E.nb / 0.2) * PI);
-    if (E.nb < -0.2) {
+    const d = 0.2 + 0.28 * E.peine; // triste, il cligne lentement
+    E.blink = Math.sin(clamp(-E.nb / d) * PI);
+    if (E.nb < -d) {
       E.blink = 0;
       E.nb = rnd() < 0.18 ? 0.16 : 2.2 + rnd() * 3.8;
     }
@@ -3233,9 +3241,10 @@ function forme_() {
     sepa: E.sepa,
     haut: E.haut,
     blink: clamp(E.blink),
-    wide: E.wide,
+    wide: E.wide * (1 + 0.1 * E.peine),
     plis: E.plis,
     pen: E.pen,
+    peine: E.peine,
     look: E.look,
   };
 }
@@ -5817,6 +5826,9 @@ function regard(dt) {
       L.id === 'noir'
         ? [E.bc[0], E.bc[1], 2]
         : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+  // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
+  else if (E.peineC)
+    c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
   // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
@@ -5870,6 +5882,7 @@ function pas(dt, eauAussi = true) {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
+  E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);
