@@ -166,7 +166,7 @@ function viserVerre() {
   if (m === 'centre') {
     w = Math.min(clamp(W_ * 0.44, 620, 820), W_ - (p ? 28 : 48));
     h = p ? 60 : H_ < 480 ? 50 : W_ > 1500 ? 76 : 66;
-    const ch = pj([HD[0].v, HD[1].v - E.hk * 0.98, HD[2].v]);
+    const ch = pj([HD[0].v, HD[1].v - ATT.p[1] - E.hk * 0.98, HD[2].v - ATT.p[2]]); // la barre ne bouge pas quand il se penche
     y =
       E.f === 'corps' && E.oy > -0.5
         ? Math.max(H_ * (p ? 0.535 : 0.5), ((1 - ch[1]) / 2) * H_ + (p ? 12 : 16) + h / 2)
@@ -179,6 +179,7 @@ function viserVerre() {
     w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = p ? (compo ? H_ - 8 - h / 2 : H_ - 60 - h / 2) : H_ - 20 - h / 2;
+    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
     if (bas < H_ - 120) y = bas - h / 2 - 8;
   } else {
     w = 34;
@@ -186,41 +187,38 @@ function viserVerre() {
     y = m === 'absente' ? -60 : H_ + 60;
   }
   Object.assign(B, { cx: x, cy: y, cw: w, ch: h, vis: m !== 'absente' || B.y.v > -50 });
-  // les suggestions, en lignes centrées sous la barre
+  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent
   const S = VB.g.slice(1).filter((s) => s.e),
-    L_ = [];
+    L_ = [],
+    mx = Math.min(W_ - (p ? 24 : 40), 760),
+    clav = bas < H_ - 120,
+    une = m === 'bas',
+    vues = VB.sug && !clav && (m === 'centre' || (une && sousReponse() && !L.occ));
   let l = null;
-  const mx = Math.min(W_ - (p ? 24 : 40), 760),
-    clav = bas < H_ - 120;
   for (const s of S) {
-    const a = s.L;
-    if (!l || l.w + a + 12 > mx) {
+    if (!s.q || s.boule) continue;
+    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
+    if (!l || l.w + s.L + 12 > mx) {
       l = { w: -12, s: [] };
       L_.push(l);
     }
     l.s.push(s);
-    l.w += a + 12;
+    l.w += s.L + 12;
   }
-  let Y = y + h / 2 + (p ? 13 : 16);
-  for (const l of L_) {
-    let X = x - l.w / 2;
-    for (const s of l.s) {
-      const on = m === 'centre' && VB.sug && !clav && (s.d = s.d || 0);
-      const hh = s.H;
-      if (m === 'centre' && VB.sug && !clav)
-        Object.assign(s, {
-          cx: X + s.L / 2,
-          cy: Y + hh / 2,
-          cw: s.L + s.sur * 8,
-          ch: hh + s.sur * 5,
-          vis: true,
-        });
-      else Object.assign(s, { cx: x + (X + s.L / 2 - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
-      X += s.L + 12;
+  for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
+  let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
+  if (vues)
+    for (const l of L_) {
+      let X = x - l.w / 2;
+      for (const s of l.s) {
+        Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
+        X += s.L + 12;
+      }
+      Y += 44 + (p ? 9 : 11);
     }
-    Y += 44 + (p ? 9 : 11);
-  }
 }
+/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions */
+const sousReponse = () => L.genre === 'mot' && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;

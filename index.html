@@ -2498,7 +2498,7 @@ out vec4 o;
 uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
-uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
+uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, joie, nuit, nacre;
 uniform vec2 look, tcs, lh;
 uniform sampler2D TC;
 uniform float precone, remp;
@@ -2530,6 +2530,8 @@ vec2 eye2(vec3 p, float s) {
   float lid = e.y-R.y*(1.05-1.0*pen*(s>0.?1.:.35))-.10*s*e.x*pen;
   // triste : les paupières tombent, plus bas vers l'extérieur
   lid = max(lid, e.y-R.y*mix(1.35, .40, peine)+.66*s*e.x*peine);
+  // content : la joue remonte, l'oeil devient un croissant
+  lid = max(lid, R.y*(1.-length((e+vec2(0., R.y*mix(2.7, .74, joie)))/(R*vec2(1.3, 1.15)))));
   return vec2(sM(c, lid, .04), l);
 }
 vec3 oeil(vec3 p, vec3 n, vec3 v) {
@@ -2541,7 +2543,7 @@ vec3 oeil(vec3 p, vec3 n, vec3 v) {
   vec3 c = mix(vec3(.0030, .0032, .0042), iris, .9*smoothstep(.55, -1.0, g.y+.55*dot(g, g))*smoothstep(1.0, .55, l));
   float lu = .30+.45*lamp+.45*amb*min(remp, 1.);
   // le reflet descend avec la paupière, sinon elle le cache
-  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine)))-vec2(.07, .12*(1.-.6*peine)), 0.))-.115;
+  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine+.16*joie)))-vec2(.07, .12*(1.-.6*max(peine, joie))), 0.))-.115;
   c += vec3(1.30)*lu*smoothstep(.02, -.05, w1);
   c += vec3(.42)*lu*smoothstep(.13, .02, length((g-vec2(.33, -.36))*vec2(1., 1.2)));
   c += sol*soi*.055*smoothstep(.70, .92, l)*smoothstep(1.0, .94, l)*smoothstep(.2, -.8, g.y);
@@ -3179,6 +3181,8 @@ const E = {
   pc: 0,
   peine: 0, // le regard triste, de 0 à 1
   peineC: 0,
+  joie: 0, // les yeux qui sourient, de 0 à 1
+  joieC: 0,
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -3277,7 +3281,9 @@ function etats(t) {
       [1.35, 0.02, 0.25, 1.7, 0.32 - w, 1.25],
       [0, 0.18, -0.1, 1.35, 0.52, 1.15],
     ];
-    r.hd = [Math.sin(t * 2) * 0.1 * o, 0.62 * E.hk + w, 0.15];
+    // quand il attend une réponse, il garde la tête hors de la flaque, et cherche des yeux
+    const a = L.genre === 'attente' ? 1 : 0;
+    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 0.9 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
     r.ab = [
       [
         [-0.9, 0.1, 0.2, 0.3],
@@ -3482,7 +3488,7 @@ function vivre(dt, t) {
         if (j > 2) o.v = Math.max(o.v, 0.05);
       }
   for (let j = 0; j < 3; j++) {
-    const c = r.hd[j] + O[j];
+    const c = r.hd[j] + O[j] + ATT.p[j] * (E.f === 'corps' ? 1 : 0.5);
     if (neuf) {
       HD[j].v = c;
       HD[j].w = 0;
@@ -3495,10 +3501,11 @@ function vivre(dt, t) {
   const f = (k, v) => 1 - Math.exp(-k * dt);
   for (let i = 0; i < 3; i++) E.rot[i] += (E.rc[i] - E.rot[i]) * f(5.5);
   for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
-  E.wide += (E.wc - E.wide) * f(9);
+  E.wide += (E.wc + ATT.w - E.wide) * f(9);
   E.pen += (E.pc - E.pen) * f(6);
   E.peine += (E.peineC - E.peine) * f(2.6);
-  E.ouv += (E.oc - E.ouv) * f(4.5);
+  E.joie += (E.joieC - E.joie) * f(7);
+  E.ouv += (E.oc + ATT.o - E.ouv) * f(4.5);
   E.cour += (E.cc - E.cour) * f(3.2);
   E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
   E.agit *= Math.exp(-dt * 2.1);
@@ -3694,6 +3701,7 @@ function forme_() {
     plis: E.plis,
     pen: E.pen,
     peine: E.peine,
+    joie: E.joie,
     look: E.look,
   };
 }
@@ -4025,7 +4033,7 @@ function viserVerre() {
   if (m === 'centre') {
     w = Math.min(clamp(W_ * 0.44, 620, 820), W_ - (p ? 28 : 48));
     h = p ? 60 : H_ < 480 ? 50 : W_ > 1500 ? 76 : 66;
-    const ch = pj([HD[0].v, HD[1].v - E.hk * 0.98, HD[2].v]);
+    const ch = pj([HD[0].v, HD[1].v - ATT.p[1] - E.hk * 0.98, HD[2].v - ATT.p[2]]); // la barre ne bouge pas quand il se penche
     y =
       E.f === 'corps' && E.oy > -0.5
         ? Math.max(H_ * (p ? 0.535 : 0.5), ((1 - ch[1]) / 2) * H_ + (p ? 12 : 16) + h / 2)
@@ -4038,6 +4046,7 @@ function viserVerre() {
     w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = p ? (compo ? H_ - 8 - h / 2 : H_ - 60 - h / 2) : H_ - 20 - h / 2;
+    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
     if (bas < H_ - 120) y = bas - h / 2 - 8;
   } else {
     w = 34;
@@ -4045,41 +4054,38 @@ function viserVerre() {
     y = m === 'absente' ? -60 : H_ + 60;
   }
   Object.assign(B, { cx: x, cy: y, cw: w, ch: h, vis: m !== 'absente' || B.y.v > -50 });
-  // les suggestions, en lignes centrées sous la barre
+  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent
   const S = VB.g.slice(1).filter((s) => s.e),
-    L_ = [];
+    L_ = [],
+    mx = Math.min(W_ - (p ? 24 : 40), 760),
+    clav = bas < H_ - 120,
+    une = m === 'bas',
+    vues = VB.sug && !clav && (m === 'centre' || (une && sousReponse() && !L.occ));
   let l = null;
-  const mx = Math.min(W_ - (p ? 24 : 40), 760),
-    clav = bas < H_ - 120;
   for (const s of S) {
-    const a = s.L;
-    if (!l || l.w + a + 12 > mx) {
+    if (!s.q || s.boule) continue;
+    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
+    if (!l || l.w + s.L + 12 > mx) {
       l = { w: -12, s: [] };
       L_.push(l);
     }
     l.s.push(s);
-    l.w += a + 12;
+    l.w += s.L + 12;
   }
-  let Y = y + h / 2 + (p ? 13 : 16);
-  for (const l of L_) {
-    let X = x - l.w / 2;
-    for (const s of l.s) {
-      const on = m === 'centre' && VB.sug && !clav && (s.d = s.d || 0);
-      const hh = s.H;
-      if (m === 'centre' && VB.sug && !clav)
-        Object.assign(s, {
-          cx: X + s.L / 2,
-          cy: Y + hh / 2,
-          cw: s.L + s.sur * 8,
-          ch: hh + s.sur * 5,
-          vis: true,
-        });
-      else Object.assign(s, { cx: x + (X + s.L / 2 - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
-      X += s.L + 12;
+  for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
+  let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
+  if (vues)
+    for (const l of L_) {
+      let X = x - l.w / 2;
+      for (const s of l.s) {
+        Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
+        X += s.L + 12;
+      }
+      Y += 44 + (p ? 9 : 11);
     }
-    Y += 44 + (p ? 9 : 11);
-  }
 }
+/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions */
+const sousReponse = () => L.genre === 'mot' && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;
@@ -5094,26 +5100,38 @@ let vue = 'parle',
   seuls = 0,
   cibleR = null,
   fois = 0;
-/* le temps de la scène : tout passe par ici */
-let TL = [];
+/* le temps de la scène : tout passe par ici.
+   fil : la réaction dont fait partie ce qu'on programme. Si on lui demande autre chose entre-temps, tout ce fil s'arrête : voir couper() */
+let TL = [],
+  fil = 0,
+  fils = 0;
 const anim = (d, f, e, r = 0) => {
-    const a = { t: -r, d, f, e };
+    const a = { t: -r, d, f, e, fil };
     TL.push(a);
     return a;
   },
   apres = (s, e) => anim(0, null, e, s);
 function avance(dt) {
+  fil = 0;
   for (const a of [...TL]) {
     if (!TL.includes(a)) continue;
     a.t += dt;
     if (a.t < 0) continue;
+    fil = a.fil;
     a.f?.(a.d ? clamp(a.t / a.d) : 1);
     if (a.t >= a.d) {
       const i = TL.indexOf(a);
       if (i >= 0) TL.splice(i, 1);
       a.e?.();
     }
+    fil = 0;
   }
+}
+/* une réaction commence */
+function occuper() {
+  L.occ = true;
+  L.sort = false;
+  L.fil = fil = ++fils;
 }
 const suivre = (o, c, v, k, w, dt) => {
     const x = o[k] - c[k],
@@ -5244,6 +5262,10 @@ function cadreComp() {
   // sur un grand écran tout en hauteur, sa tête ne grossit pas plus que la carte : la sculpture garde sa place
   E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
 }
+/* la ligne d'eau quand il est au sol : au-dessus de la barre et des suggestions */
+const eauSol = () => (portrait() ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - (H_ < 480 ? 112 : 160))),
+  cadreSol = () =>
+    Object.assign(CT, { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: -(1 - (2 * eauSol()) / H_) - (1.3 * 2.4) / 13 });
 /* le mot tient debout sur le plancher, la tête posée sur ses lettres */
 function cadreMot(t, parole = 0) {
   const p = portrait(),
@@ -5252,15 +5274,13 @@ function cadreMot(t, parole = 0) {
     zp = -3,
     d = 13,
     ppu = ((F / d) * H_) / 2,
-    k = { x: 0, y: 1.3, z: 10, F, shx: 0, sh: 0 },
-    eau = p ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - 112),
+    eau = eauSol(),
+    k = cadreSol(),
     lw = m.w - 2 * m.B,
     u = Math.min(
       (p ? W_ - 44 : Math.min(W_ * (H_ < 480 ? 0.54 : 0.66), 1100)) / ppu / lw,
       (p ? H_ * (m.n > 1 ? 0.25 : 0.2) : H_ * 0.325) / ppu / m.A,
     );
-  k.sh = -(1 - (2 * eau) / H_) - (k.y * F) / d;
-  Object.assign(CT, k);
   LT.large = 0;
   const ds = DESSINS[t],
     hx = (m.w * u) / 2,
@@ -5521,6 +5541,78 @@ function jour() {
   E.irT = null;
   sClic();
 }
+/* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
+function couper() {
+  if (!L.occ) return;
+  TL = TL.filter((a) => a.fil !== L.fil);
+  fil = 0;
+  L.occ = L.sort = false;
+  cibleR = null;
+  Object.assign(E, { oc: 0.6, wc: 1, penche: 0 });
+  if (LT.ecl) jour();
+  for (const g of GT)
+    if (g.m === 'vol' || g.m === 'lancee') Object.assign(g, { m: 'part', V: [rr(-1, 1), 2, 0] }); // la goutte lui échappe
+    else if (g.m === 'dedans') Object.assign(g, { m: 'absent', r: 0 });
+  if (E.f === 'corps' || E.f === 'nage') {
+    // il n'avait pas encore fondu : c'est comme s'il n'avait rien commencé
+    if (L.id) laisser();
+    compo(false);
+  } else if (E.f === 'flaque') {
+    Object.assign(E, { fgc: 0, tgc: 0, gpc: 0 });
+    VOY.carte = '';
+    cacher();
+    L.id = L.genre = 'attente';
+    L.R = { id: 'attente', genre: 'attente', g: gde('question') };
+  }
+}
+/* il quitte ce qu'il montrait sans reprendre sa pose : on sait déjà où il va, et la suite lui donne aussitôt sa forme */
+function laisser() {
+  const g = L.R?.g;
+  cacher();
+  taire();
+  Object.assign(E, { fgc: 0, tgc: 0, gpc: 0, agit: 1 });
+  VOY.carte = '';
+  if (LUM.ecl > 0.1) jour();
+  if (g) Object.assign(g, { m: 'absent', r: 0 });
+  L.id = L.genre = '';
+  L.R = null;
+  marque();
+}
+/* de ce qu'il montrait à son corps, d'une traite : pour danser, sauter, chanter */
+function debout() {
+  laisser();
+  Object.assign(E, { f: 'corps', x: 0, z: -3, hkc: 1.26 });
+  cadreAtelier();
+  barre('centre');
+  compo(false);
+  sPlouf(0.2);
+  gouttes(3, [1, 1, E.z], 1);
+}
+/* l'IA cherche : il attend en flaque, et la flaque remue. Dès que la réponse arrive, elle en sort */
+function patienter(g) {
+  if (L.id) laisser();
+  vue = 'parle';
+  L.id = L.genre = 'attente';
+  L.R = { id: 'attente', genre: 'attente', g };
+  E.x = 0;
+  E.z = -3;
+  fondre();
+  cadrer(L.R);
+  E.hkc = E.hkT;
+  barre('bas');
+  compo(true);
+  dire('Laissez-moi chercher…');
+  L.occ = false;
+  remuer();
+}
+function remuer() {
+  if (L.genre !== 'attente' || L.occ || calme) return;
+  E.agit = Math.max(E.agit, 0.75);
+  onde(E.x + rr(-2.2, 2.2), E.z + rr(-0.5, 0.9), 0.6, rr(6, 11));
+  teinte(E.x + rr(-1.8, 1.8), E.z + rr(-0.2, 0.7), 1.1, 4);
+  sGoutte(rr(260, 420), 0.05);
+  apres(0.38, remuer);
+}
 /* un seul chemin pour tout ce qu'il devient.
    R = {id, genre:'fiche' (un panneau) | 'mot' (des lettres géantes) | 'geste', g : la goutte qu'il boit, v, d, fo, act...} */
 function devenir(R) {
@@ -5531,7 +5623,7 @@ function devenir(R) {
   const av = L.id ? L.genre : '',
     g = R.g,
     v = calme ? 0.2 : fois++ ? 0.8 : 1;
-  L.occ = true;
+  occuper();
   indice('');
   taire();
   if (av) {
@@ -5561,10 +5653,15 @@ function devenir(R) {
       g.r = 0.05;
     }
   }
+  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
+  if (R.bu) {
+    g.m = 'absent';
+    arriver(R, av, v);
+    return true;
+  }
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
   vol(g, (av ? 0.72 : 0.95) * v, () => arriver(R, av, v));
   return true;
 }
@@ -5573,9 +5670,11 @@ function arriver(R, av, v) {
   cibleR = null;
   E.oc = 0.6;
   if (R.genre === 'geste') {
-    boire(g);
+    if (R.bu) teindre(g, 0.4);
+    else boire(g);
     if (g.plis != null) E.plis = g.plis;
     apres(0.42, () => {
+      ressentir(R.hum);
       R.fait?.();
       if (R.d) dire(R.d, R.act);
     });
@@ -5627,15 +5726,16 @@ function arriver(R, av, v) {
     teindre(g, 0.5);
     teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
     cadrer(R);
-    if (av !== R.genre) {
+    const deja = av === 'attente'; // il est déjà en flaque : le mot en sort tout de suite
+    if (av !== R.genre && !deja) {
       fondre();
       if (R.genre === 'mot') E.gpc = 0;
     }
-    apres(av !== R.genre ? 0.42 : 0.22, () => {
+    apres(deja ? 0.14 : av !== R.genre ? 0.42 : 0.22, () => {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(av !== R.genre ? 1.32 : 1.02, () => {
+    apres(deja ? 0.95 : av !== R.genre ? 1.32 : 1.02, () => {
       montrer(R);
       L.occ = false;
     });
@@ -5643,7 +5743,10 @@ function arriver(R, av, v) {
 }
 let dernier = null;
 function cadrer(R) {
-  if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
+  if (R.genre === 'attente') {
+    cadreSol();
+    E.hkT = 1.12;
+  } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
   else {
     L.dim = mesure(R);
     cadreComp();
@@ -5706,10 +5809,26 @@ function resculpter(s) {
     onde(E.fc[0], E.fc[2] + 1, 0.8, 8);
   });
 }
-const ouvrir = (id) => devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+function ouvrir(id) {
+  if (L.id === id && !L.sort) return false; // il y va déjà, ou il y est
+  entendu();
+  couper();
+  oublier();
+  const p = PROJETS[id.slice(1)],
+    k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
+  LUES.add(cleDe(...k));
+  proposer(suitesDe(...k));
+  return devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+}
 function fermer(suite) {
-  if (!L.id || L.occ) return;
-  L.occ = true;
+  if (!L.id || L.sort) return;
+  if (L.genre === 'attente' || VB.envoi) oublier();
+  if (L.occ) {
+    couper();
+    if (!L.id) return reprendrePose();
+  }
+  occuper();
+  L.sort = true;
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -5749,7 +5868,7 @@ function fermer(suite) {
     L.id = '';
     L.genre = '';
     L.R = null;
-    L.occ = false;
+    L.occ = L.sort = false;
     marque();
     compo(false);
     apres(1.1, retour_);
@@ -5762,6 +5881,14 @@ function fermer(suite) {
       });
     } else devise();
   });
+}
+/* on l'a arrêté avant qu'il ne fonde : il se remet, simplement */
+function reprendrePose() {
+  if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 });
+  cadreAtelier();
+  rangerGouttes();
+  barre(vue === 'projets' ? 'bas' : 'centre');
+  devise();
 }
 /* une demande part de p : ses lettres remontent vers Ahmet, là-haut */
 function envoler(p) {
@@ -5819,12 +5946,21 @@ function compo(v) {
   rangerGouttes();
 }
 function voirProjets() {
-  if (scene !== 'atelier' || L.occ) return;
+  if (scene !== 'atelier') return;
+  entendu();
+  couper();
   finConte();
-  if (L.id) return fermer(voirProjets);
   repos = 0;
-  if (vue === 'projets') return;
+  if (vue === 'projets' && !L.id) return;
+  if (vue === 'projets' && L.genre !== 'attente') return fermer();
+  if (L.id) {
+    laisser();
+    body.classList.remove('compo');
+  }
   vue = 'projets';
+  LUES.add('projets');
+  proposer(suitesDe('projets'));
+  if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 }); // il rend la couleur de ce qu'il avait bu
   if (LA.ote < 0.5) LA.w += 0.7;
   reprendre(vitrine.j);
   cadreAtelier();
@@ -5995,7 +6131,7 @@ function voler() {
   Object.assign(CT, { ...a, z: Z, sh: 0 });
   Object.assign(C, CT);
   for (const q in CV) CV[q] = 0;
-  const V_ = court ? 1.5 : 1;
+  const V_ = apresPlongee ? 3.2 : court ? 1.5 : 1; // on sait où il va : on y file
   LUM.pt = [Z - D0, ky, 1, 1];
   anim(
     VOL.D / V_,
@@ -6049,7 +6185,8 @@ function voler() {
       etat('eau');
       NAISSANCE = Date.now();
       RM.part = false;
-      if (court) grandir();
+      if (apresPlongee) surgir();
+      else if (court) grandir();
       else rencontre();
     },
   );
@@ -6057,10 +6194,24 @@ function voler() {
     apres((0.5 + i * 0.42) / V_, () => sNote([0, 2, 4, 5, 4, 2, 0, 3, 1][i], 0.05, 0, 1.4));
   apres(1.0 / V_, () => bruit(700, 240, 0.13, 2.6, 0.6, 'lowpass'));
   apres((VOL.D * 0.62) / V_, () => bruit(300, 900, 0.1, 2.2, 0.5, 'lowpass'));
-  if (!court)
+  if (!court && !apresPlongee)
     apres(1.2, () => {
       if (scene === 'plongee') dire(ESPRIT.recit[0]);
     });
+}
+/* on a demandé quelque chose dès l'accueil : sa tête sort de l'eau, la lampe s'allume, et il s'en occupe. La rencontre attendra */
+function surgir() {
+  Object.assign(E, { f: 'nage', x: 0, z: -3, oy: -2.6, cc: 1, cour: 1, oc: 0.6, hk: 1.26, hkc: 1.26 });
+  neuf = true;
+  fois = Math.max(fois, 1); // la première goutte n'a plus à prendre son temps
+  cibleR = null;
+  Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
+  allumer();
+  anim(0.5, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
+  sPlouf(0.3);
+  gouttes(5, [0.4, 0.4, -1.8], 1.2);
+  for (let i = 0; i < 3; i++) onde(rr(-1.4, 1.4), rr(-3.6, -1.6), 0.8, 13);
+  ouvert();
 }
 /* quelqu'un vit là-dessous */
 function rencontre() {
@@ -6225,7 +6376,9 @@ function ouvert() {
   if (apresPlongee) {
     const f = apresPlongee;
     apresPlongee = null;
-    apres(0.4, f);
+    apres(calme ? 0 : 0.2, () => {
+      if (!L.id && vue === 'parle') f();
+    });
     apres(0.2, () => barre('bas'));
     VB.sug = true;
     return;
@@ -6281,9 +6434,10 @@ function direct() {
 }
 /* remonter : on ressort par l'écran, dans la chambre */
 function sortir() {
-  if (scene !== 'atelier' || L.occ) return;
+  if (scene !== 'atelier') return;
+  couper();
   finConte();
-  if (L.id) return fermer(() => apres(0.1, sortir));
+  if (L.id) laisser();
   etat('remonte');
   vue = 'parle';
   apresPlongee = null;
@@ -6295,6 +6449,7 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
+  oublier();
   AV = [];
   E.bras = null;
   LA.bas = LA.en = false; // la lampe remonte dans l'ombre
@@ -6392,8 +6547,86 @@ function vieDesGouttes(dt) {
       g.e[i] += (clamp(g.V[i] * m, -0.75, 0.75) - g.e[i]) * (1 - Math.exp(-dt * 14));
   }
 }
+/* ---- il est là avant le clic ----
+   La souris survole quelque chose qui se clique : il se tourne vers lui et se penche. On tape : il s'approche et tend l'oreille */
+const ATT = { p: [0, 0, 0], r: 0, o: 0, w: 0 };
+let guet = null; // ce qu'on survole : sa place à l'écran
+function attention(dt) {
+  const k = 1 - Math.exp(-dt * 6.5),
+    b = VB.g[0],
+    A = { p: [0, 0, 0], r: 0, o: 0, w: 0 },
+    H = HUM.t > 0 ? HUMEURS[HUM.n] : null;
+  if (!calme && scene === 'atelier' && !L.occ) {
+    if (document.activeElement === champQ && (VB.mode === 'centre' || VB.mode === 'bas')) {
+      const e = frappe > 0 || champQ.value ? 1 : 0.5,
+        x = mond(...pxp(b.x.v, b.y.v), HD[2].v)[0] - HD[0].v;
+      Object.assign(A, { p: [clamp(x * 0.14, -0.3, 0.3) * e, -0.14 * e, 0.55 * e], r: 0.17 * e, o: 0.4 * e, w: 0.05 * e });
+    } else if (guet) {
+      const q = mond(...pxp(...guet), HD[2].v),
+        x = q[0] - HD[0].v,
+        y = q[1] - HD[1].v,
+        n = Math.max(1, Math.hypot(x, y));
+      Object.assign(A, { p: [(0.36 * x) / n, Math.max(-0.08, (0.24 * y) / n), 0.12], r: (-0.13 * x) / n, o: 0.35, w: 0.06 });
+    }
+  }
+  if (H) {
+    A.p[1] += H.y || 0;
+    A.p[2] += H.z || 0;
+    A.r += H.r || 0;
+    A.o += H.o || 0;
+    A.w += H.w || 0;
+  }
+  for (let i = 0; i < 3; i++) ATT.p[i] += (A.p[i] - ATT.p[i]) * k;
+  for (const i of ['r', 'o', 'w']) ATT[i] += (A[i] - ATT[i]) * k;
+}
+/* ---- ses humeurs : il réagit au sens de ce qu'on se dit ----
+   joie : ses yeux sourient ; peine : ses paupières tombent ; w : ses yeux s'ouvrent ; o : sa couronne aussi ; r : il penche la tête ; y, z : il se redresse, s'approche */
+const HUMEURS = {
+  content: { joie: 1, o: 0.4, r: 0.12, saut: 5, n: [2, 4, 5], d: 4 },
+  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 2.5, n: [0, 2, 4], d: 5 },
+  curieux: { w: 0.12, o: 0.3, r: 0.2, z: 0.25, n: [1, 3], d: 3.5 },
+  triste: { peine: 1, r: -0.1, y: -0.1, n: [2, 0], d: 5 },
+};
+const HUM = { n: '', t: 0 };
+function ressentir(n) {
+  const h = HUMEURS[n];
+  if (!h) return void (HUM.t = 0);
+  Object.assign(HUM, { n, t: h.d });
+  if (!calme) E.saut.w += h.saut || 0;
+  sVoix(h.n, 0.05);
+}
+function humeur(dt) {
+  HUM.t -= dt;
+  const h = HUM.t > 0 ? HUMEURS[HUM.n] : {};
+  E.joieC = h.joie || 0;
+  E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
+}
+/* il tressaille dès qu'on lui demande quelque chose, avant même de commencer à répondre */
+function entendu() {
+  if (calme || scene !== 'atelier') return;
+  const s = rnd() < 0.5 ? -1 : 1;
+  E.agit = Math.max(E.agit, 0.55);
+  E.nb = Math.min(E.nb, 0.05); // il cligne des yeux
+  for (const [t, v] of [
+    [0, 2.6],
+    [0.07, -4.4],
+    [0.14, 3.2],
+    [0.21, -1.5],
+  ])
+    anim(
+      0,
+      null,
+      () => {
+        HD[0].w += s * v;
+        for (const e of EL) e[0].w += s * v * 0.5;
+      },
+      t,
+    ).fil = 0; // changer d'avis n'arrête pas un frisson
+  onde(E.f === 'corps' ? E.x + 3.2 : HD[0].v, HD[2].v - 0.6, 0.9, 10);
+}
 function regard(dt) {
   let c;
+  attention(dt);
   if (cibleR) c = cibleR();
   else if (frappe > 0)
     c =
@@ -6403,7 +6636,7 @@ function regard(dt) {
   // une sculpture vient de sortir : il la regarde
   else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
-  else if (E.peineC)
+  else if (E.peineC && L.R?.g.triste)
     c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
   else if (VOY.voit > 0.9 && vue === 'projets') c = etape().P; // ce qui vient de s'ouvrir, puis nous
@@ -6416,7 +6649,8 @@ function regard(dt) {
   frappe -= dt;
   E.neuve = Math.max(0, E.neuve - dt);
   regarde(c);
-  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  if (HUM.t > 0) E.rc[1] -= HUMEURS[HUM.n].menton || 0; // fier, il lève le menton
+  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + ATT.r + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
   if (E.f === 'nage' && VOY.n > 0.01) {
     // il regarde où il va, et se balance à peine
     E.rc[0] = mix(E.rc[0], VOY.cap, ss(0, 0.3, VOY.n));
@@ -6471,7 +6705,7 @@ function pas(dt, eauAussi = true) {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
-  E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
+  humeur(dt);
   voyager(dt);
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;
@@ -7330,6 +7564,7 @@ function poserFiche() {
 }
 let clavier = false;
 function montrer(R) {
+  ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
     dire(
       R.d,
@@ -7349,8 +7584,8 @@ function montrer(R) {
   comp.classList.add('in');
   bords(comp.querySelector('.defile'));
   comp.inert = false;
-  if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
-  else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
+  if (R.id === 'noir' && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
+  else if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'noir') taper(true);
   if (R.id === 'rdv') montrerRdv();
 }
@@ -7418,7 +7653,7 @@ function marque() {
 }
 let retourDe = null;
 const retour_ = () => {
-  if (clavier && retourDe) retourDe.focus?.();
+  if (clavier && retourDe && document.activeElement !== champQ) retourDe.focus?.();
 };
 comp.addEventListener('click', (e) => {
   const b = e.target.closest('button,a');
@@ -7539,7 +7774,7 @@ function confier() {
     rh: 0.4,
   });
   const R = { id: 'rdv', genre: 'fiche', g, fo: 7 };
-  L.occ = true;
+  occuper();
   cacher();
   E.fgc = 0;
   E.agit = 1;
@@ -7718,6 +7953,8 @@ for (const [k, t] of [
     L.parle = true;
     if (k === 'projets') {
       if (vue === 'projets' && !L.id) {
+        if (VOY.attend > 0) return; // un double-clic
+        entendu();
         vue = 'parle';
         cadreAtelier();
         seRelever();
@@ -7726,11 +7963,13 @@ for (const [k, t] of [
         taire();
         marque();
         devise();
-      } else voirProjets();
+      } else {
+        oublier();
+        voirProjets();
+      }
       return;
     }
-    if (L.id === k) return fermer();
-    if (L.occ) return;
+    if (L.id === k && !L.sort) return L.occ ? undefined : fermer(); // un double-clic n'ouvre pas pour refermer
     vue = 'parle';
     rangerGouttes();
     ouvrir(k);
@@ -7772,6 +8011,20 @@ const surEau = () => {
 };
 let dern = null,
   CHA = [];
+/* la souris arrive sur quelque chose qui se clique : il s'y intéresse, et la vidéo du projet se charge déjà */
+function pressentir(e) {
+  const b = e.target.closest?.('button,a');
+  if (e.type === 'pointerover') {
+    const r = b && scene === 'atelier' && e.pointerType === 'mouse' && !b.closest('.site,.goutte') && b.getBoundingClientRect();
+    guet = r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+  }
+  if (!b) return;
+  const k = b.dataset.k || b.va || VB.g.find((s) => s.e === b)?.q?.k || '',
+    g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
+  amorcer((g || (k === 'projets' && vitrine))?.s);
+}
+addEventListener('pointerover', pressentir);
+addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
 document.documentElement.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'mouse') vuP = 99;
@@ -8088,11 +8341,6 @@ function boucle(n) {
     np = Math.ceil(s / 0.034 - 0.01) * vite,
     d = (s * vite) / np;
   for (let i = 0; i < np; i++) pas(d, i === np - 1);
-  if (enAttente && !L.occ && !VB.envoi) {
-    const q = enAttente;
-    enAttente = '';
-    demander(q);
-  }
   dessine();
   if (!enHaut()) chronometrer();
   if (lui_) etiquettes();
@@ -8177,6 +8425,7 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     sxn: -1,
     carte: '', // le projet dont la carte est ouverte, et sa sculpture à côté
     hk: 1.26,
+    elan: 1, // la vitesse du geste : une molette lancée le fait filer, jusqu'à deux fois plus vite
     voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
     y: 1.3,
   };
@@ -8239,11 +8488,12 @@ function defileLieu(d) {
 function voyager(dt) {
   const but = VOY.doigt ?? VOY.vise,
     au = VOY.doigt != null, // sous le doigt, tout suit de près
-    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6); // d'un bout à l'autre, il file
+    e = au || calme ? 1 : VOY.elan,
+    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6) * e; // d'un bout à l'autre, il file
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
-    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6, m * 1.1, dt);
-    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9, m, dt);
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6 * e, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9 * e, m, dt);
   }
   const z = VOY.z0 + PAS * VOY.p;
   defileLieu(z - avz);
@@ -8277,13 +8527,14 @@ function voyager(dt) {
 function sillage(dt, vit) {
   if (vit < 0.1) return;
   const s = VOY.vl > 0 ? 1 : -1, // derrière lui
-    f = Math.min(1, vit) * VOY.n,
+    f = Math.min(1, vit) * VOY.n * VOY.elan ** 1.6, // plus il file, plus il fait de vagues
     q = E.hk / 1.26;
   for (const c of [-1, 1]) teinte(HD[0].v + c * (0.55 + rr(-0.16, 0.16)) * q, HD[2].v + s * 1.2 * q, 0.26, 22 * f);
   if ((VOY.si = (VOY.si || 0) + dt) < 0.05) return;
   VOY.si = 0;
   // quand il revient vers nous, il fait moins de vagues : elles passeraient sous le menu
   onde(HD[0].v + rr(-0.25, 0.25), HD[2].v + s * 0.8, 0.45, (s > 0 ? 9 : 3) * f);
+  if (VOY.elan > 1.45 && vit > 1.2 && rnd() < 0.35) gouttes(1, [HD[0].v + rr(-0.7, 0.7), 0.25, HD[2].v + s * 0.5], 0.8);
 }
 /* il se retourne et regarde ce qui s'ouvre */
 function accoster(g) {
@@ -8300,7 +8551,7 @@ function accoster(g) {
   VOY.clavier = false;
 }
 /* vers une étape. Au bout, on ne va pas plus loin : l'eau résiste */
-function aller(j) {
+function aller(j, elan = 1) {
   const b = clamp(j, 0, ETAPES.length - 1),
     d = b - VOY.vise;
   repos = 0;
@@ -8312,6 +8563,7 @@ function aller(j) {
   if (VOY.n < 0.2) VOY.sens = E.x > 0 ? -1 : 1;
   VOY.vise = b;
   VOY.route = true;
+  VOY.elan = elan;
   VOY.voit = 0;
   const g = etape(),
     f = document.activeElement;
@@ -8369,7 +8621,7 @@ function seRelever() {
 }
 
 /* ---- la molette, le doigt, les flèches ---- */
-const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true };
+const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true, v: 0 }; // v : la vitesse du geste, en pixels par milliseconde
 /* un cran de molette, ou un geste sur le pavé tactile, fait une étape. L'élan du pavé continue bien après le geste :
    tant qu'il retombe, il ne compte pas */
 addEventListener(
@@ -8381,8 +8633,11 @@ addEventListener(
       a = Math.abs(d),
       t = e.timeStamp;
     if (!a || e.ctrlKey) return;
+    ROUE.v = t - ROUE.t > 400 ? 0.3 : mix(ROUE.v, a / clamp(t - ROUE.t, 8, 400), 0.35);
+    const elan = clamp(0.9 + 0.35 * ROUE.v, 1, 2); // un cran tranquille : son allure habituelle
+    if (VOY.route) VOY.elan = Math.max(VOY.elan, elan); // on relance pendant qu'il nage : il accélère
     if (t - ROUE.t > 150) Object.assign(ROUE, { s: 0, a: 0, libre: true });
-    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430)))
+    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430 / elan)))
       Object.assign(ROUE, { s: 0, libre: true });
     ROUE.t = t;
     ROUE.a = mix(ROUE.a, a, 0.6);
@@ -8390,7 +8645,7 @@ addEventListener(
     ROUE.s += d;
     if (Math.abs(ROUE.s) < 24) return;
     Object.assign(ROUE, { libre: false, fait: t });
-    aller(VOY.vise + Math.sign(ROUE.s));
+    aller(VOY.vise + Math.sign(ROUE.s), elan);
   },
   { passive: true },
 );
@@ -8821,7 +9076,8 @@ function bouton([t, k]) {
     b.onclick = () => setTimeout(envoyer, 120);
   } else {
     b.type = 'button';
-    b.onclick = () => agir(k);
+    b.va = k;
+    b.onclick = () => agir(k, b);
   }
   return b;
 }
@@ -9775,7 +10031,12 @@ const REP = {
 };
 let NAISSANCE = 0,
   suiteOui = null,
-  enAttente = '';
+  demande = 0; // la question à laquelle il répond
+/* on passe à autre chose : la question en cours est oubliée, et le chat est prêt pour la suivante */
+function oublier() {
+  demande++;
+  VB.envoi = false;
+}
 const teinteDe = (h) => {
   const l = (H, s, L_) => {
     const f = (n) => {
@@ -9813,7 +10074,7 @@ function evident(r, q) {
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
-  if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where)$/.test(M[0])) return true;
+  if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where|et|avec)$/.test(M[0])) return true; // « avec quels outils ? » : l'IA sait de quoi on parlait
   if (r.id === 'techno') {
     if (!saitFaire(r.arg) && !outilDe(r.arg)) return false; // un outil hors de sa liste : l'IA sait en parler
     // « Docker ? », « il connaît Docker ? » : oui, tout de suite. « Pourquoi Docker ? », « Docker et Kubernetes ? » : l'IA
@@ -9870,20 +10131,24 @@ async function demanderIA(q, r_) {
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
     if (!r.ok) return null;
-    const j = await r.json();
+    const j = await r.json(),
+      suites = (Array.isArray(j.suites) ? j.suites : []).map((t) => ({ t: String(t), ia: true }));
+    if (suites.length) suites.push(...suitesDe('').slice(0, 4 - suites.length));
     if (j.choix === 'ne_sait_pas') {
       const s = REP.inconnu(null, q);
-      return { ...s, v: String(j.v || '?'), ...(j.d && { d: String(j.d), act: [['Lui demander', s.act[0][1]]] }) };
+      return { ...s, suites, hum: 'curieux', v: String(j.v || '?'), ...(j.d && { d: String(j.d), act: [['Lui demander', s.act[0][1]]] }) };
     }
     if (j.choix === 'ia_repond') {
       const a = acteIA(j.action, q);
-      return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
+      return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [], suites, hum: Object.hasOwn(HUMEURS, j.humeur) ? j.humeur : '' } : null;
     }
     const [id, x] = String(j.choix).split(':');
     if (!Object.hasOwn(REP, id)) return null;
-    if (id === 'projet') return PROJETS[x] ? REP.projet(+x) : null;
-    if (id === 'couleur') return REP.couleur(Object.hasOwn(COULEURS, x) ? x : null);
-    return REP[id](id === 'rdv' ? quand(plat(q)) : null, q);
+    LUES.add(cleDe(id, x));
+    const cle = [id, x]; // pour savoir quoi proposer ensuite
+    if (id === 'projet') return PROJETS[x] ? { ...REP.projet(+x), cle } : null;
+    if (id === 'couleur') return { ...REP.couleur(Object.hasOwn(COULEURS, x) ? x : null), cle };
+    return { ...REP[id](id === 'rdv' ? quand(plat(q)) : null, q), cle };
   } catch {
     return null;
   } finally {
@@ -9920,7 +10185,28 @@ function lancer(R, de) {
   B.r = 5;
   sGoutte(520, 0.16);
 }
-function demander(txt, sur = false) {
+/* la suite est déjà commencée dans la barre : aucune carte ne prend le curseur */
+const enTrainDEcrire = () => document.activeElement === champQ && champQ.value !== '';
+/* les mots se dissolvent dans le verre dès qu'on fait Entrée. Ce qu'on tape pendant ce temps reste : c'est la question suivante.
+   Sur un ordinateur, le curseur reste dans la barre. Sur un téléphone, le clavier se range aussitôt : il cacherait la réponse */
+function avaler() {
+  const t = champQ.value;
+  if (matchMedia('(pointer:coarse)').matches) champQ.blur();
+  VB.inkc = 1;
+  $('chat').classList.add('fond');
+  frappe = 0;
+  for (let i = 0; i < 4; i++) sGoutte(300 + i * 110, 0.05, i * 0.05);
+  setTimeout(() => {
+    champQ.value = champQ.value.startsWith(t) ? champQ.value.slice(t.length) : '';
+    const n = champQ.value.length;
+    VB.plein = n > 0;
+    $('chat').classList.remove('fond');
+    VB.inkc = 0;
+    VB.lu = clamp(n / 42);
+  }, 260);
+}
+/* sur : une question du site, sa réponse est déjà écrite ; 'ia' : une question proposée par l'IA, c'est elle qui y répond. de : l'endroit de l'écran d'où elle part, si ce n'est pas la barre */
+function demander(txt, sur = false, de) {
   const q = (txt || '').trim();
   if (scene !== 'atelier') return;
   repos = 0;
@@ -9930,47 +10216,48 @@ function demander(txt, sur = false) {
     champQ.focus({ preventScroll: true });
     return;
   }
-  if (L.occ || VB.envoi) {
-    enAttente = q;
-    return;
-  }
+  const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
+  if (avale) avaler();
+  entendu();
+  couper(); // on lui demande autre chose : il change de cap tout de suite
+  oublier();
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
-  const ia = IA_ && !(sur ? r.id !== 'inconnu' : evident(r, q)) ? demanderIA(q, r) : null;
+  const ia = IA_ && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q))) ? demanderIA(q, r) : null;
   suiteOui = ia ? null : rep.oui || null;
-  // les mots se dissolvent dans le verre
   VB.envoi = true;
-  VB.inkc = 1;
-  $('chat').classList.add('fond');
-  frappe = 0;
-  for (let i = 0; i < 4; i++) sGoutte(300 + i * 110, 0.05, i * 0.05);
-  apres(0.26, () => {
-    champQ.value = '';
-    VB.plein = false;
-    $('chat').classList.remove('fond');
-    VB.inkc = 0;
-    VB.lu = 0;
-    if (matchMedia('(pointer:coarse)').matches) champQ.blur();
-    if (!ia) {
-      VB.envoi = false;
-      retenir(q, rep);
-      return repondre(rep);
-    }
-    if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
-    ia.then(async (x) => {
-      while (L.occ && scene === 'atelier') await souffler(60);
-      VB.envoi = false;
-      if (scene !== 'atelier') return; // il est remonté entre-temps
-      suiteOui = (x || rep).oui || null;
-      retenir(q, x || rep);
-      repondre(x || rep);
-    });
-  });
+  VB.sug = false;
+  LUES.add(cleDe(r.id, r.arg));
+  const moi = demande,
+    suite = () => {
+      if (moi !== demande) return;
+      if (!ia) {
+        VB.envoi = false;
+        retenir(q, rep);
+        proposer(suitesDe(r.id, r.arg));
+        return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
+      }
+      gober(de);
+      if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
+      ia.then(async (x) => {
+        while (L.occ && moi === demande) await souffler(40);
+        if (moi !== demande) return; // on est passé à autre chose entre-temps
+        VB.envoi = false;
+        suiteOui = (x || rep).oui || null;
+        retenir(q, x || rep);
+        proposer(x?.suites?.length ? x.suites : suitesDe(...(x?.cle || [r.id, r.arg])));
+        repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
+      });
+    };
+  avale ? apres(0.26, suite) : suite();
 }
 function repondre(rep) {
   if (rep.fait) return rep.fait();
-  if (rep.vue === 'projets') return voirProjets();
+  if (rep.vue === 'projets') {
+    if (rep.de && !L.id) suivreTete(rep.de);
+    return voirProjets();
+  }
   if (vue !== 'parle') {
     vue = 'parle';
     if (!L.id) {
@@ -10014,11 +10301,9 @@ function repondre(rep) {
             act: rep.act,
           }
         : { id: rep.ouvre || 'libre', genre: 'fiche', g, fo: g.fo, corps: rep.corps };
-  if (R.genre === 'geste' && L.id)
-    return fermer(() => {
-      lancer(R);
-      devenir(R);
-    });
+  R.bu = rep.bu;
+  R.hum = rep.hum;
+  if (R.genre === 'geste' && L.id) debout();
   if (vise && L.id === 'rdv') return reformer(); // le panneau est déjà là : il montre ce moment
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
     E.agit = 0.6;
@@ -10026,13 +10311,48 @@ function repondre(rep) {
     return sVoix([2, 2], 0.06);
   }
   rangerGouttes();
-  lancer(R, rep.de);
+  if (!R.bu) lancer(R, rep.de);
   devenir(R);
 }
-function agir(k) {
+/* une question pour l'IA : il l'attrape au vol, la boit et fond aussitôt, sans attendre de savoir quoi répondre */
+function gober(de) {
+  const g = gde('question'),
+    av = L.id;
+  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0, fo: 0, n: (Math.random() * 7) | 0, plis: 0.38, q: null });
+  occuper();
+  lancer({ g }, de);
+  E.oc = 1.5;
+  cibleR = () => g.P;
+  sNote(g.n, 0.06);
+  vol(g, calme ? 0.15 : av ? 0.5 : 0.7, () => {
+    cibleR = null;
+    E.oc = 0.6;
+    if (av) teindre(g, 0.4);
+    else boire(g);
+    apres(av || calme ? 0.02 : 0.3, () => patienter(g));
+  });
+}
+/* vers les projets, il ne s'arrête pas pour boire : la goutte le rattrape pendant qu'il plonge */
+function suivreTete(de) {
+  const g = gde('question');
+  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0 });
+  lancer({ g }, de);
+  vol(g, 0.6, () => {
+    g.m = 'absent';
+    gouttes(3, versMonde([0, 0.9, 0]), 0.7);
+    sGoutte(420, 0.16);
+  });
+}
+function agir(k, b) {
   repos = 0;
-  if (k.startsWith('q:')) return ecrire(k.slice(2));
-  if (k === 'projets') return voirProjets();
+  if (k.startsWith('q:')) {
+    const r = b?.getBoundingClientRect();
+    return demander(k.slice(2), true, r && [r.left + r.width / 2, r.top + r.height / 2]);
+  }
+  if (k === 'projets') {
+    oublier();
+    return voirProjets();
+  }
   if (k === 'sortir') return sortir();
   if (k === 'fermer') {
     if (L.id) fermer();
@@ -10044,15 +10364,6 @@ function agir(k) {
   }
   retourDe = null;
   ouvrir(k);
-}
-/* une suggestion s'écrit d'abord dans la barre : on voit d'où vient la goutte */
-function ecrire(t) {
-  if (L.occ || VB.envoi || scene !== 'atelier') return;
-  champQ.value = t;
-  VB.plein = true;
-  VB.inkc = 0.6;
-  const s = () => demander(t, true); // une suggestion du site : sa réponse est déjà écrite
-  calme ? s() : apres(0.38, s);
 }
 $('chat').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -10083,35 +10394,9 @@ comp.addEventListener('click', (e) => {
   const b = e.target.closest('[data-q]');
   if (b) {
     const t = b.dataset.q;
-    fermer(() => ecrire(t));
+    const r = b.getBoundingClientRect();
+    demander(t, true, [r.left + r.width / 2, r.top + r.height / 2]);
   }
-});
-[
-  ['Qui est Ahmet' + NB + '?'],
-  ['Ses projets'],
-  ['Il est dispo quand' + NB + '?'],
-  ['J’ai un problème'],
-].forEach(([t], i) => {
-  const b = document.createElement('button'),
-    s = VB.g[i + 1];
-  b.type = 'button';
-  b.className = 'sug';
-  b.textContent = t;
-  b.tabIndex = -1;
-  b.onclick = () => {
-    retourDe = b;
-    ecrire(t);
-  };
-  b.onpointerenter = () => {
-    s.surC = 1;
-    s.r = 2;
-    sNote(i, 0.022, 0, 1);
-  };
-  b.onpointerleave = () => (s.surC = 0);
-  b.onfocus = () => (s.surC = 1);
-  b.onblur = () => (s.surC = 0);
-  s.e = b;
-  $('suggestions').append(b);
 });
 /* on peut taper sans cliquer dans la barre : les lettres y vont toutes seules */
 addEventListener('keydown', (e) => {
@@ -10142,6 +10427,194 @@ addEventListener('keydown', (e) => {
     }
   });
 }
+
+/* ================= CE QU'ON PEUT DEMANDER ENSUITE =================
+   Sous la barre du chat, des questions qui prolongent ce qu'on vient de lire.
+   Celles d'ici sont écrites d'avance, et leur réponse aussi : elle vient tout de suite. Quand l'IA répond elle-même, c'est elle qui les propose.
+   À gauche, le nom de la réponse : voir REP, dans dialogue.js. À droite, la question, courte, comme le visiteur la poserait */
+const QUESTIONS = {
+  ahmet: 'Qui est Ahmet ?',
+  poste: 'Son métier ?',
+  projets: 'Ses projets',
+  cv: 'Son parcours',
+  outils: 'Ses outils ?',
+  methode: 'Sa méthode ?',
+  atout: 'Ses points forts ?',
+  motif: 'Pourquoi ce métier ?',
+  savoir_ia: 'Il fait de l’IA ?',
+  rdv: 'Il est dispo quand ?',
+  situation: 'Il cherche un poste ?',
+  contact: 'Son mail ?',
+  linkedin: 'Son LinkedIn ?',
+  github: 'Son GitHub ?',
+  langues: 'Il parle anglais ?',
+  habite: 'Il habite où ?',
+  age_ahmet: 'Quel âge a-t-il ?',
+  tarif: 'Combien ça coûte ?',
+  probleme: 'J’ai un problème',
+  qui: 'Qui es-tu ?',
+  histoire: 'Ton histoire ?',
+  tete: 'Pourquoi cette fêlure ?',
+  lieu: 'Où est-on ?',
+  danse: 'Danse',
+  chante: 'Chante',
+  saute: 'Saute',
+  pluie: 'Il pleut',
+  fete: 'Fais la fête',
+  blague: 'Une blague ?',
+};
+/* après telle réponse, telles questions : la plus naturelle d'abord. « projet:2 » et « techno:Git » précisent de quoi l'on parle ;
+   après un « ? », la question part à l'IA, qui sait de quoi on vient de parler */
+const SUITES = {
+  ahmet: ['poste', 'projets', 'atout'],
+  poste: ['atout', 'outils', 'situation'],
+  atout: ['projets', 'methode', 'rdv'],
+  motif: ['methode', 'projets', 'age_ahmet'],
+  methode: ['projets', 'tarif', 'rdv'],
+  cv: ['atout', 'outils', 'rdv'],
+  projets: ['atout', 'outils', 'cv'],
+  combien: ['projets', 'atout', 'cv'],
+  outils: ['savoir_ia', 'projets', 'cv'],
+  savoir_ia: () => ['projet:' + Math.max(0, PROJETS.findIndex((p) => p.avec?.some((o) => /claude|openai/i.test(o)))), 'outils', 'atout'],
+  projet: (i) => ['?Avec quels outils ?', 'projet:' + ((+i + 1) % PROJETS.length), 'rdv'],
+  techno: (a) => [...voisins(a), 'projets', 'outils'],
+  situation: ['rdv', 'atout', 'cv'],
+  mission: ['rdv', 'atout', 'cv'],
+  statut: ['rdv', 'cv', 'contact'],
+  salaire: ['rdv', 'atout', 'contact'],
+  tarif: ['probleme', 'methode', 'rdv'],
+  rdv: ['contact', 'atout', 'cv'],
+  contact: ['linkedin', 'rdv', 'github'],
+  telephone: ['contact', 'rdv', 'linkedin'],
+  linkedin: ['github', 'cv', 'contact'],
+  github: ['outils', 'projets', 'linkedin'],
+  langues: ['habite', 'cv', 'situation'],
+  habite: ['situation', 'langues', 'rdv'],
+  permis: ['habite', 'situation', 'langues'],
+  age_ahmet: ['cv', 'poste', 'habite'],
+  probleme: ['methode', 'tarif', 'contact'],
+  qui: ['histoire', 'tete', 'ahmet'],
+  histoire: ['tete', 'lieu', 'ahmet'],
+  tete: ['histoire', 'danse', 'ahmet'],
+  lieu: ['histoire', 'qui', 'pluie'],
+  ia: ['qui', 'savoir_ia', 'blague'],
+  code: ['outils', 'github', 'qui'],
+  age: ['age_ahmet', 'histoire', 'qui'],
+  danse: ['chante', 'saute', 'blague'],
+  chante: ['danse', 'fete', 'blague'],
+  saute: ['danse', 'chante', 'blague'],
+  pluie: ['danse', 'fete', 'lieu'],
+  fete: ['danse', 'chante', 'ahmet'],
+  blague: ['danse', 'chante', 'ahmet'],
+};
+/* ce qu'il ressent en répondant : voir HUMEURS, dans scene.js. Quand l'IA répond, c'est elle qui choisit */
+const HUMEUR_DE = {};
+for (const [h, l] of Object.entries({
+  content: 'salut merci compliment coeur bye ca_va blague situation danse fete chante',
+  fier: 'ahmet poste atout cv combien techno methode savoir_ia projet motif github code',
+  curieux: 'probleme bug rdv inconnu calcul hasard age',
+  triste: 'insulte',
+}))
+  for (const id of l.split(' ')) HUMEUR_DE[id] = h;
+// en arrivant, et quand il ne reste rien de plus précis à proposer
+const D_ABORD = ['ahmet', 'projets', 'rdv', 'probleme', 'cv', 'atout', 'outils', 'langues', 'histoire', 'danse'];
+
+/* deux autres outils de la même famille, en commençant par ceux qui suivent */
+function voisins(a) {
+  const n = serre(saitFaire(a) || outilDe(a)?.nom || ''),
+    F = OUTILS.find(([, o]) => o.some((x) => serre(x) === n))?.[1];
+  if (!F) return ['outils'];
+  const i = F.findIndex((x) => serre(x) === n);
+  return [...F.slice(i + 1), ...F.slice(0, i)]
+    .filter((x) => x !== 'C') // « Et C ? » ne se comprend pas
+    .slice(0, 2)
+    .map((x) => 'techno:' + x);
+}
+const LUES = new Set(), // ce qu'il a déjà raconté : on ne le repropose pas
+  FICHES = { parcours: 'cv', noir: 'probleme' }, // les cartes qui n'ont pas le nom de leur réponse
+  cleDe = (id, x) =>
+    id === 'techno' ? 'techno:' + serre(saitFaire(x) || outilDe(x)?.nom || String(x)) : id === 'projet' ? 'projet:' + x : FICHES[id] || id;
+function texteDe(k) {
+  const [id, x] = k.split(':');
+  return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
+}
+/* quatre questions : celles qui suivent la réponse id, puis les plus larges */
+function suitesDe(id, x) {
+  const s = SUITES[id],
+    P = [...((typeof s === 'function' ? s(x) : s) || []), ...D_ABORD],
+    vu = (k) => LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
+    V = [...new Set(P)],
+    R = [...V.filter((k) => !vu(k)), ...V.filter(vu)]; // s'il a tout lu, on recommence
+  return R.slice(0, 4).map((k) => (k[0] === '?' ? { t: k.slice(1), ia: true } : { t: texteDe(k), k }));
+}
+/* elles rentrent dans la barre, et en ressortent avec les nouvelles questions */
+function proposer(L_) {
+  const S = VB.g.slice(1).filter((s) => s.e);
+  VB.sug = false;
+  VB.suite = L_;
+  apres(calme ? 0 : 0.26, () => {
+    if (VB.suite !== L_) return;
+    S.forEach((s, i) => {
+      s.q = L_[i] || null;
+      s.e.textContent = s.q ? s.q.t.replace(/ ([?!])$/, NB + '$1') : '';
+    });
+    mesurerVerre();
+    VB.sug = true;
+  });
+}
+/* une suggestion se resserre en boule et part droit vers lui */
+function bouler(s) {
+  if (scene !== 'atelier' || !s.q || s.boule) return;
+  const { t, ia } = s.q,
+    w = s.w.v,
+    h = s.h.v,
+    B = VB.g[0],
+    va = () => {
+      const de = [s.x.v, s.y.v];
+      s.boule = false;
+      Object.assign(s.x, { v: B.x.v, w: 0 });
+      Object.assign(s.y, { v: B.y.v, w: 0 });
+      s.w.v = s.h.v = 20;
+      projeter(de[0], de[1], 3, 0.8);
+      demander(t, ia ? 'ia' : true, de);
+    };
+  repos = 0;
+  VB.sug = false;
+  sGoutte(560, 0.14);
+  if (calme) return va();
+  s.boule = true;
+  anim(
+    0.13,
+    (u) => {
+      s.w.v = mix(w, 30, ezc(u));
+      s.h.v = mix(h, 30, u);
+      s.w.w = s.h.w = 0;
+    },
+    va,
+  );
+}
+VB.g.slice(1, 5).forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sug';
+  b.tabIndex = -1;
+  b.onclick = () => {
+    retourDe = b;
+    bouler(s);
+  };
+  b.onpointerenter = () => {
+    s.surC = 1;
+    s.r = 2;
+    sNote(i, 0.022, 0, 1);
+  };
+  b.onpointerleave = () => (s.surC = 0);
+  b.onfocus = () => (s.surC = 1);
+  b.onblur = () => (s.surC = 0);
+  s.e = b;
+  s.q = { t: texteDe(D_ABORD[i]) };
+  b.textContent = s.q.t.replace(/ ([?!])$/, NB + '$1');
+  $('suggestions').append(b);
+});
 
 /* ================= LE RENDEZ-VOUS =================
    Les moments libres viennent de l'agenda d'Ahmet, par /api/rdv : voir api/rdv.mjs.
@@ -10313,16 +10786,16 @@ function montrerRdv() {
     const titre = v.parentNode.previousElementSibling;
     l.scrollTop += titre.getBoundingClientRect().top - l.getBoundingClientRect().top - 2;
     bords(l);
-    if (clavier) v.focus({ preventScroll: true });
+    if (clavier && document.activeElement !== champQ) v.focus({ preventScroll: true });
   }
-  if (d && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
+  if (d && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
   lireCreneaux();
 }
 /* le panneau change de contenu : il se reforme autour */
 async function reformer() {
   while (L.occ && scene === 'atelier') await souffler(60);
   if (L.id !== 'rdv' || scene !== 'atelier') return;
-  L.occ = true;
+  occuper();
   repos = 0;
   cacher();
   const R = L.R,
@@ -10559,7 +11032,6 @@ window.lui = {
   confier,
   envoyer,
   demander,
-  ecrire,
   comprendre,
   VB,
   MOT,

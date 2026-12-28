@@ -887,7 +887,7 @@ out vec4 o;
 uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
-uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
+uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, joie, nuit, nacre;
 uniform vec2 look, tcs, lh;
 uniform sampler2D TC;
 uniform float precone, remp;
@@ -919,6 +919,8 @@ vec2 eye2(vec3 p, float s) {
   float lid = e.y-R.y*(1.05-1.0*pen*(s>0.?1.:.35))-.10*s*e.x*pen;
   // triste : les paupières tombent, plus bas vers l'extérieur
   lid = max(lid, e.y-R.y*mix(1.35, .40, peine)+.66*s*e.x*peine);
+  // content : la joue remonte, l'oeil devient un croissant
+  lid = max(lid, R.y*(1.-length((e+vec2(0., R.y*mix(2.7, .74, joie)))/(R*vec2(1.3, 1.15)))));
   return vec2(sM(c, lid, .04), l);
 }
 vec3 oeil(vec3 p, vec3 n, vec3 v) {
@@ -930,7 +932,7 @@ vec3 oeil(vec3 p, vec3 n, vec3 v) {
   vec3 c = mix(vec3(.0030, .0032, .0042), iris, .9*smoothstep(.55, -1.0, g.y+.55*dot(g, g))*smoothstep(1.0, .55, l));
   float lu = .30+.45*lamp+.45*amb*min(remp, 1.);
   // le reflet descend avec la paupière, sinon elle le cache
-  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine)))-vec2(.07, .12*(1.-.6*peine)), 0.))-.115;
+  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine+.16*joie)))-vec2(.07, .12*(1.-.6*max(peine, joie))), 0.))-.115;
   c += vec3(1.30)*lu*smoothstep(.02, -.05, w1);
   c += vec3(.42)*lu*smoothstep(.13, .02, length((g-vec2(.33, -.36))*vec2(1., 1.2)));
   c += sol*soi*.055*smoothstep(.70, .92, l)*smoothstep(1.0, .94, l)*smoothstep(.2, -.8, g.y);

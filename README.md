@@ -46,6 +46,12 @@ Windows traduit chaque programme graphique pour DirectX, et recopie une forme à
 
 Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniversaire), son lieu, ses langues, son permis, sa situation et ses liens. `OUTILS` contient tout ce qu'il maîtrise, par famille. Son statut, son salaire et son numéro n'y sont pas : le chat renvoie vers un rendez-vous ou un mail.
 
+### Comment le géant réagit
+
+Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer »). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
+
+Ses expressions sont dans `HUMEURS`, dans le même fichier.
+
 ## Où se trouve quoi
 
 | Fichier | Rôle |
@@ -53,6 +59,7 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 | `src/contenu.js` | tous les textes |
 | `src/cerveau.js` | comprend les questions, fautes de frappe comprises |
 | `src/dialogue.js` | les réponses et les gestes du géant |
+| `src/suites.js` | les questions proposées sous la barre, après chaque réponse, et l'humeur du géant |
 | `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |
@@ -81,6 +88,8 @@ Qui répond à un message ?
 3. **IA absente, lente ou en panne** : les règles reprennent la main.
 
 La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`.
+
+Après chaque réponse, la barre propose la suite. Pour une réponse écrite d'avance, les questions sont dans `SUITES`, dans `src/suites.js`, et l'humeur du géant dans `HUMEUR_DE`. Quand Claude répond lui-même, il choisit les deux.
 
 Pour l’activer sur Vercel :
 

@@ -22,6 +22,8 @@ const E = {
   pc: 0,
   peine: 0, // le regard triste, de 0 à 1
   peineC: 0,
+  joie: 0, // les yeux qui sourient, de 0 à 1
+  joieC: 0,
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -120,7 +122,9 @@ function etats(t) {
       [1.35, 0.02, 0.25, 1.7, 0.32 - w, 1.25],
       [0, 0.18, -0.1, 1.35, 0.52, 1.15],
     ];
-    r.hd = [Math.sin(t * 2) * 0.1 * o, 0.62 * E.hk + w, 0.15];
+    // quand il attend une réponse, il garde la tête hors de la flaque, et cherche des yeux
+    const a = L.genre === 'attente' ? 1 : 0;
+    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 0.9 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
     r.ab = [
       [
         [-0.9, 0.1, 0.2, 0.3],
@@ -325,7 +329,7 @@ function vivre(dt, t) {
         if (j > 2) o.v = Math.max(o.v, 0.05);
       }
   for (let j = 0; j < 3; j++) {
-    const c = r.hd[j] + O[j];
+    const c = r.hd[j] + O[j] + ATT.p[j] * (E.f === 'corps' ? 1 : 0.5);
     if (neuf) {
       HD[j].v = c;
       HD[j].w = 0;
@@ -338,10 +342,11 @@ function vivre(dt, t) {
   const f = (k, v) => 1 - Math.exp(-k * dt);
   for (let i = 0; i < 3; i++) E.rot[i] += (E.rc[i] - E.rot[i]) * f(5.5);
   for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
-  E.wide += (E.wc - E.wide) * f(9);
+  E.wide += (E.wc + ATT.w - E.wide) * f(9);
   E.pen += (E.pc - E.pen) * f(6);
   E.peine += (E.peineC - E.peine) * f(2.6);
-  E.ouv += (E.oc - E.ouv) * f(4.5);
+  E.joie += (E.joieC - E.joie) * f(7);
+  E.ouv += (E.oc + ATT.o - E.ouv) * f(4.5);
   E.cour += (E.cc - E.cour) * f(3.2);
   E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
   E.agit *= Math.exp(-dt * 2.1);
@@ -537,6 +542,7 @@ function forme_() {
     plis: E.plis,
     pen: E.pen,
     peine: E.peine,
+    joie: E.joie,
     look: E.look,
   };
 }

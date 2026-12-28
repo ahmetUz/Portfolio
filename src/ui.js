@@ -112,6 +112,7 @@ function poserFiche() {
 }
 let clavier = false;
 function montrer(R) {
+  ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
     dire(
       R.d,
@@ -131,8 +132,8 @@ function montrer(R) {
   comp.classList.add('in');
   bords(comp.querySelector('.defile'));
   comp.inert = false;
-  if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
-  else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
+  if (R.id === 'noir' && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
+  else if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'noir') taper(true);
   if (R.id === 'rdv') montrerRdv();
 }
@@ -200,7 +201,7 @@ function marque() {
 }
 let retourDe = null;
 const retour_ = () => {
-  if (clavier && retourDe) retourDe.focus?.();
+  if (clavier && retourDe && document.activeElement !== champQ) retourDe.focus?.();
 };
 comp.addEventListener('click', (e) => {
   const b = e.target.closest('button,a');
@@ -321,7 +322,7 @@ function confier() {
     rh: 0.4,
   });
   const R = { id: 'rdv', genre: 'fiche', g, fo: 7 };
-  L.occ = true;
+  occuper();
   cacher();
   E.fgc = 0;
   E.agit = 1;
@@ -500,6 +501,8 @@ for (const [k, t] of [
     L.parle = true;
     if (k === 'projets') {
       if (vue === 'projets' && !L.id) {
+        if (VOY.attend > 0) return; // un double-clic
+        entendu();
         vue = 'parle';
         cadreAtelier();
         seRelever();
@@ -508,11 +511,13 @@ for (const [k, t] of [
         taire();
         marque();
         devise();
-      } else voirProjets();
+      } else {
+        oublier();
+        voirProjets();
+      }
       return;
     }
-    if (L.id === k) return fermer();
-    if (L.occ) return;
+    if (L.id === k && !L.sort) return L.occ ? undefined : fermer(); // un double-clic n'ouvre pas pour refermer
     vue = 'parle';
     rangerGouttes();
     ouvrir(k);
@@ -554,6 +559,20 @@ const surEau = () => {
 };
 let dern = null,
   CHA = [];
+/* la souris arrive sur quelque chose qui se clique : il s'y intéresse, et la vidéo du projet se charge déjà */
+function pressentir(e) {
+  const b = e.target.closest?.('button,a');
+  if (e.type === 'pointerover') {
+    const r = b && scene === 'atelier' && e.pointerType === 'mouse' && !b.closest('.site,.goutte') && b.getBoundingClientRect();
+    guet = r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+  }
+  if (!b) return;
+  const k = b.dataset.k || b.va || VB.g.find((s) => s.e === b)?.q?.k || '',
+    g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
+  amorcer((g || (k === 'projets' && vitrine))?.s);
+}
+addEventListener('pointerover', pressentir);
+addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
 document.documentElement.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'mouse') vuP = 99;
@@ -870,11 +889,6 @@ function boucle(n) {
     np = Math.ceil(s / 0.034 - 0.01) * vite,
     d = (s * vite) / np;
   for (let i = 0; i < np; i++) pas(d, i === np - 1);
-  if (enAttente && !L.occ && !VB.envoi) {
-    const q = enAttente;
-    enAttente = '';
-    demander(q);
-  }
   dessine();
   if (!enHaut()) chronometrer();
   if (lui_) etiquettes();

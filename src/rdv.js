@@ -168,16 +168,16 @@ function montrerRdv() {
     const titre = v.parentNode.previousElementSibling;
     l.scrollTop += titre.getBoundingClientRect().top - l.getBoundingClientRect().top - 2;
     bords(l);
-    if (clavier) v.focus({ preventScroll: true });
+    if (clavier && document.activeElement !== champQ) v.focus({ preventScroll: true });
   }
-  if (d && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
+  if (d && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
   lireCreneaux();
 }
 /* le panneau change de contenu : il se reforme autour */
 async function reformer() {
   while (L.occ && scene === 'atelier') await souffler(60);
   if (L.id !== 'rdv' || scene !== 'atelier') return;
-  L.occ = true;
+  occuper();
   repos = 0;
   cacher();
   const R = L.R,

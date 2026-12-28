@@ -13,7 +13,8 @@ function bouton([t, k]) {
     b.onclick = () => setTimeout(envoyer, 120);
   } else {
     b.type = 'button';
-    b.onclick = () => agir(k);
+    b.va = k;
+    b.onclick = () => agir(k, b);
   }
   return b;
 }
@@ -967,7 +968,12 @@ const REP = {
 };
 let NAISSANCE = 0,
   suiteOui = null,
-  enAttente = '';
+  demande = 0; // la question à laquelle il répond
+/* on passe à autre chose : la question en cours est oubliée, et le chat est prêt pour la suivante */
+function oublier() {
+  demande++;
+  VB.envoi = false;
+}
 const teinteDe = (h) => {
   const l = (H, s, L_) => {
     const f = (n) => {
@@ -1005,7 +1011,7 @@ function evident(r, q) {
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
-  if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where)$/.test(M[0])) return true;
+  if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where|et|avec)$/.test(M[0])) return true; // « avec quels outils ? » : l'IA sait de quoi on parlait
   if (r.id === 'techno') {
     if (!saitFaire(r.arg) && !outilDe(r.arg)) return false; // un outil hors de sa liste : l'IA sait en parler
     // « Docker ? », « il connaît Docker ? » : oui, tout de suite. « Pourquoi Docker ? », « Docker et Kubernetes ? » : l'IA
@@ -1062,20 +1068,24 @@ async function demanderIA(q, r_) {
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
     if (!r.ok) return null;
-    const j = await r.json();
+    const j = await r.json(),
+      suites = (Array.isArray(j.suites) ? j.suites : []).map((t) => ({ t: String(t), ia: true }));
+    if (suites.length) suites.push(...suitesDe('').slice(0, 4 - suites.length));
     if (j.choix === 'ne_sait_pas') {
       const s = REP.inconnu(null, q);
-      return { ...s, v: String(j.v || '?'), ...(j.d && { d: String(j.d), act: [['Lui demander', s.act[0][1]]] }) };
+      return { ...s, suites, hum: 'curieux', v: String(j.v || '?'), ...(j.d && { d: String(j.d), act: [['Lui demander', s.act[0][1]]] }) };
     }
     if (j.choix === 'ia_repond') {
       const a = acteIA(j.action, q);
-      return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
+      return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [], suites, hum: Object.hasOwn(HUMEURS, j.humeur) ? j.humeur : '' } : null;
     }
     const [id, x] = String(j.choix).split(':');
     if (!Object.hasOwn(REP, id)) return null;
-    if (id === 'projet') return PROJETS[x] ? REP.projet(+x) : null;
-    if (id === 'couleur') return REP.couleur(Object.hasOwn(COULEURS, x) ? x : null);
-    return REP[id](id === 'rdv' ? quand(plat(q)) : null, q);
+    LUES.add(cleDe(id, x));
+    const cle = [id, x]; // pour savoir quoi proposer ensuite
+    if (id === 'projet') return PROJETS[x] ? { ...REP.projet(+x), cle } : null;
+    if (id === 'couleur') return { ...REP.couleur(Object.hasOwn(COULEURS, x) ? x : null), cle };
+    return { ...REP[id](id === 'rdv' ? quand(plat(q)) : null, q), cle };
   } catch {
     return null;
   } finally {
@@ -1112,7 +1122,28 @@ function lancer(R, de) {
   B.r = 5;
   sGoutte(520, 0.16);
 }
-function demander(txt, sur = false) {
+/* la suite est déjà commencée dans la barre : aucune carte ne prend le curseur */
+const enTrainDEcrire = () => document.activeElement === champQ && champQ.value !== '';
+/* les mots se dissolvent dans le verre dès qu'on fait Entrée. Ce qu'on tape pendant ce temps reste : c'est la question suivante.
+   Sur un ordinateur, le curseur reste dans la barre. Sur un téléphone, le clavier se range aussitôt : il cacherait la réponse */
+function avaler() {
+  const t = champQ.value;
+  if (matchMedia('(pointer:coarse)').matches) champQ.blur();
+  VB.inkc = 1;
+  $('chat').classList.add('fond');
+  frappe = 0;
+  for (let i = 0; i < 4; i++) sGoutte(300 + i * 110, 0.05, i * 0.05);
+  setTimeout(() => {
+    champQ.value = champQ.value.startsWith(t) ? champQ.value.slice(t.length) : '';
+    const n = champQ.value.length;
+    VB.plein = n > 0;
+    $('chat').classList.remove('fond');
+    VB.inkc = 0;
+    VB.lu = clamp(n / 42);
+  }, 260);
+}
+/* sur : une question du site, sa réponse est déjà écrite ; 'ia' : une question proposée par l'IA, c'est elle qui y répond. de : l'endroit de l'écran d'où elle part, si ce n'est pas la barre */
+function demander(txt, sur = false, de) {
   const q = (txt || '').trim();
   if (scene !== 'atelier') return;
   repos = 0;
@@ -1122,47 +1153,48 @@ function demander(txt, sur = false) {
     champQ.focus({ preventScroll: true });
     return;
   }
-  if (L.occ || VB.envoi) {
-    enAttente = q;
-    return;
-  }
+  const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
+  if (avale) avaler();
+  entendu();
+  couper(); // on lui demande autre chose : il change de cap tout de suite
+  oublier();
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
-  const ia = IA_ && !(sur ? r.id !== 'inconnu' : evident(r, q)) ? demanderIA(q, r) : null;
+  const ia = IA_ && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q))) ? demanderIA(q, r) : null;
   suiteOui = ia ? null : rep.oui || null;
-  // les mots se dissolvent dans le verre
   VB.envoi = true;
-  VB.inkc = 1;
-  $('chat').classList.add('fond');
-  frappe = 0;
-  for (let i = 0; i < 4; i++) sGoutte(300 + i * 110, 0.05, i * 0.05);
-  apres(0.26, () => {
-    champQ.value = '';
-    VB.plein = false;
-    $('chat').classList.remove('fond');
-    VB.inkc = 0;
-    VB.lu = 0;
-    if (matchMedia('(pointer:coarse)').matches) champQ.blur();
-    if (!ia) {
-      VB.envoi = false;
-      retenir(q, rep);
-      return repondre(rep);
-    }
-    if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
-    ia.then(async (x) => {
-      while (L.occ && scene === 'atelier') await souffler(60);
-      VB.envoi = false;
-      if (scene !== 'atelier') return; // il est remonté entre-temps
-      suiteOui = (x || rep).oui || null;
-      retenir(q, x || rep);
-      repondre(x || rep);
-    });
-  });
+  VB.sug = false;
+  LUES.add(cleDe(r.id, r.arg));
+  const moi = demande,
+    suite = () => {
+      if (moi !== demande) return;
+      if (!ia) {
+        VB.envoi = false;
+        retenir(q, rep);
+        proposer(suitesDe(r.id, r.arg));
+        return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
+      }
+      gober(de);
+      if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
+      ia.then(async (x) => {
+        while (L.occ && moi === demande) await souffler(40);
+        if (moi !== demande) return; // on est passé à autre chose entre-temps
+        VB.envoi = false;
+        suiteOui = (x || rep).oui || null;
+        retenir(q, x || rep);
+        proposer(x?.suites?.length ? x.suites : suitesDe(...(x?.cle || [r.id, r.arg])));
+        repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
+      });
+    };
+  avale ? apres(0.26, suite) : suite();
 }
 function repondre(rep) {
   if (rep.fait) return rep.fait();
-  if (rep.vue === 'projets') return voirProjets();
+  if (rep.vue === 'projets') {
+    if (rep.de && !L.id) suivreTete(rep.de);
+    return voirProjets();
+  }
   if (vue !== 'parle') {
     vue = 'parle';
     if (!L.id) {
@@ -1206,11 +1238,9 @@ function repondre(rep) {
             act: rep.act,
           }
         : { id: rep.ouvre || 'libre', genre: 'fiche', g, fo: g.fo, corps: rep.corps };
-  if (R.genre === 'geste' && L.id)
-    return fermer(() => {
-      lancer(R);
-      devenir(R);
-    });
+  R.bu = rep.bu;
+  R.hum = rep.hum;
+  if (R.genre === 'geste' && L.id) debout();
   if (vise && L.id === 'rdv') return reformer(); // le panneau est déjà là : il montre ce moment
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
     E.agit = 0.6;
@@ -1218,13 +1248,48 @@ function repondre(rep) {
     return sVoix([2, 2], 0.06);
   }
   rangerGouttes();
-  lancer(R, rep.de);
+  if (!R.bu) lancer(R, rep.de);
   devenir(R);
 }
-function agir(k) {
+/* une question pour l'IA : il l'attrape au vol, la boit et fond aussitôt, sans attendre de savoir quoi répondre */
+function gober(de) {
+  const g = gde('question'),
+    av = L.id;
+  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0, fo: 0, n: (Math.random() * 7) | 0, plis: 0.38, q: null });
+  occuper();
+  lancer({ g }, de);
+  E.oc = 1.5;
+  cibleR = () => g.P;
+  sNote(g.n, 0.06);
+  vol(g, calme ? 0.15 : av ? 0.5 : 0.7, () => {
+    cibleR = null;
+    E.oc = 0.6;
+    if (av) teindre(g, 0.4);
+    else boire(g);
+    apres(av || calme ? 0.02 : 0.3, () => patienter(g));
+  });
+}
+/* vers les projets, il ne s'arrête pas pour boire : la goutte le rattrape pendant qu'il plonge */
+function suivreTete(de) {
+  const g = gde('question');
+  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0 });
+  lancer({ g }, de);
+  vol(g, 0.6, () => {
+    g.m = 'absent';
+    gouttes(3, versMonde([0, 0.9, 0]), 0.7);
+    sGoutte(420, 0.16);
+  });
+}
+function agir(k, b) {
   repos = 0;
-  if (k.startsWith('q:')) return ecrire(k.slice(2));
-  if (k === 'projets') return voirProjets();
+  if (k.startsWith('q:')) {
+    const r = b?.getBoundingClientRect();
+    return demander(k.slice(2), true, r && [r.left + r.width / 2, r.top + r.height / 2]);
+  }
+  if (k === 'projets') {
+    oublier();
+    return voirProjets();
+  }
   if (k === 'sortir') return sortir();
   if (k === 'fermer') {
     if (L.id) fermer();
@@ -1236,15 +1301,6 @@ function agir(k) {
   }
   retourDe = null;
   ouvrir(k);
-}
-/* une suggestion s'écrit d'abord dans la barre : on voit d'où vient la goutte */
-function ecrire(t) {
-  if (L.occ || VB.envoi || scene !== 'atelier') return;
-  champQ.value = t;
-  VB.plein = true;
-  VB.inkc = 0.6;
-  const s = () => demander(t, true); // une suggestion du site : sa réponse est déjà écrite
-  calme ? s() : apres(0.38, s);
 }
 $('chat').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1275,35 +1331,9 @@ comp.addEventListener('click', (e) => {
   const b = e.target.closest('[data-q]');
   if (b) {
     const t = b.dataset.q;
-    fermer(() => ecrire(t));
+    const r = b.getBoundingClientRect();
+    demander(t, true, [r.left + r.width / 2, r.top + r.height / 2]);
   }
-});
-[
-  ['Qui est Ahmet' + NB + '?'],
-  ['Ses projets'],
-  ['Il est dispo quand' + NB + '?'],
-  ['J’ai un problème'],
-].forEach(([t], i) => {
-  const b = document.createElement('button'),
-    s = VB.g[i + 1];
-  b.type = 'button';
-  b.className = 'sug';
-  b.textContent = t;
-  b.tabIndex = -1;
-  b.onclick = () => {
-    retourDe = b;
-    ecrire(t);
-  };
-  b.onpointerenter = () => {
-    s.surC = 1;
-    s.r = 2;
-    sNote(i, 0.022, 0, 1);
-  };
-  b.onpointerleave = () => (s.surC = 0);
-  b.onfocus = () => (s.surC = 1);
-  b.onblur = () => (s.surC = 0);
-  s.e = b;
-  $('suggestions').append(b);
 });
 /* on peut taper sans cliquer dans la barre : les lettres y vont toutes seules */
 addEventListener('keydown', (e) => {

@@ -49,7 +49,6 @@ window.lui = {
   confier,
   envoyer,
   demander,
-  ecrire,
   comprendre,
   VB,
   MOT,

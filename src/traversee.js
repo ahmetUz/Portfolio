@@ -24,6 +24,7 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     sxn: -1,
     carte: '', // le projet dont la carte est ouverte, et sa sculpture à côté
     hk: 1.26,
+    elan: 1, // la vitesse du geste : une molette lancée le fait filer, jusqu'à deux fois plus vite
     voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
     y: 1.3,
   };
@@ -86,11 +87,12 @@ function defileLieu(d) {
 function voyager(dt) {
   const but = VOY.doigt ?? VOY.vise,
     au = VOY.doigt != null, // sous le doigt, tout suit de près
-    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6); // d'un bout à l'autre, il file
+    e = au || calme ? 1 : VOY.elan,
+    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6) * e; // d'un bout à l'autre, il file
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
-    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6, m * 1.1, dt);
-    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9, m, dt);
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6 * e, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9 * e, m, dt);
   }
   const z = VOY.z0 + PAS * VOY.p;
   defileLieu(z - avz);
@@ -124,13 +126,14 @@ function voyager(dt) {
 function sillage(dt, vit) {
   if (vit < 0.1) return;
   const s = VOY.vl > 0 ? 1 : -1, // derrière lui
-    f = Math.min(1, vit) * VOY.n,
+    f = Math.min(1, vit) * VOY.n * VOY.elan ** 1.6, // plus il file, plus il fait de vagues
     q = E.hk / 1.26;
   for (const c of [-1, 1]) teinte(HD[0].v + c * (0.55 + rr(-0.16, 0.16)) * q, HD[2].v + s * 1.2 * q, 0.26, 22 * f);
   if ((VOY.si = (VOY.si || 0) + dt) < 0.05) return;
   VOY.si = 0;
   // quand il revient vers nous, il fait moins de vagues : elles passeraient sous le menu
   onde(HD[0].v + rr(-0.25, 0.25), HD[2].v + s * 0.8, 0.45, (s > 0 ? 9 : 3) * f);
+  if (VOY.elan > 1.45 && vit > 1.2 && rnd() < 0.35) gouttes(1, [HD[0].v + rr(-0.7, 0.7), 0.25, HD[2].v + s * 0.5], 0.8);
 }
 /* il se retourne et regarde ce qui s'ouvre */
 function accoster(g) {
@@ -147,7 +150,7 @@ function accoster(g) {
   VOY.clavier = false;
 }
 /* vers une étape. Au bout, on ne va pas plus loin : l'eau résiste */
-function aller(j) {
+function aller(j, elan = 1) {
   const b = clamp(j, 0, ETAPES.length - 1),
     d = b - VOY.vise;
   repos = 0;
@@ -159,6 +162,7 @@ function aller(j) {
   if (VOY.n < 0.2) VOY.sens = E.x > 0 ? -1 : 1;
   VOY.vise = b;
   VOY.route = true;
+  VOY.elan = elan;
   VOY.voit = 0;
   const g = etape(),
     f = document.activeElement;
@@ -216,7 +220,7 @@ function seRelever() {
 }
 
 /* ---- la molette, le doigt, les flèches ---- */
-const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true };
+const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true, v: 0 }; // v : la vitesse du geste, en pixels par milliseconde
 /* un cran de molette, ou un geste sur le pavé tactile, fait une étape. L'élan du pavé continue bien après le geste :
    tant qu'il retombe, il ne compte pas */
 addEventListener(
@@ -228,8 +232,11 @@ addEventListener(
       a = Math.abs(d),
       t = e.timeStamp;
     if (!a || e.ctrlKey) return;
+    ROUE.v = t - ROUE.t > 400 ? 0.3 : mix(ROUE.v, a / clamp(t - ROUE.t, 8, 400), 0.35);
+    const elan = clamp(0.9 + 0.35 * ROUE.v, 1, 2); // un cran tranquille : son allure habituelle
+    if (VOY.route) VOY.elan = Math.max(VOY.elan, elan); // on relance pendant qu'il nage : il accélère
     if (t - ROUE.t > 150) Object.assign(ROUE, { s: 0, a: 0, libre: true });
-    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430)))
+    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430 / elan)))
       Object.assign(ROUE, { s: 0, libre: true });
     ROUE.t = t;
     ROUE.a = mix(ROUE.a, a, 0.6);
@@ -237,7 +244,7 @@ addEventListener(
     ROUE.s += d;
     if (Math.abs(ROUE.s) < 24) return;
     Object.assign(ROUE, { libre: false, fait: t });
-    aller(VOY.vise + Math.sign(ROUE.s));
+    aller(VOY.vise + Math.sign(ROUE.s), elan);
   },
   { passive: true },
 );

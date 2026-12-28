@@ -79,6 +79,9 @@ export const ACTIONS = [
   ...PROJETS.map((_, i) => `projet:${i}`),
 ];
 
+/* ce qu'il ressent en répondant : voir HUMEURS dans src/scene.js. « neutre » : son visage ne change pas */
+export const HUMEURS = ['neutre', 'content', 'fier', 'curieux', 'triste'];
+
 export const SCHEMA = {
   type: 'object',
   properties: {
@@ -86,8 +89,10 @@ export const SCHEMA = {
     v: { type: 'string', description: 'Le mot géant : le sujet de la question, déterminant + nom, 3 mots et 16 caractères au plus, sans point. Vide si le site répond' },
     d: { type: 'string', description: 'La réponse : 1 à 3 phrases, 260 caractères au plus. Vide si une réponse toute faite convient' },
     action: { type: 'string', enum: ACTIONS },
+    humeur: { type: 'string', enum: HUMEURS, description: 'Ce que tu ressens en répondant' },
+    suites: { type: 'array', items: { type: 'string' }, description: 'Trois questions que le visiteur pourrait poser ensuite, 26 caractères au plus chacune. Vide si une réponse toute faite convient' },
   },
-  required: ['choix', 'v', 'd', 'action'],
+  required: ['choix', 'v', 'd', 'action', 'humeur', 'suites'],
   additionalProperties: false,
 };
 
@@ -166,6 +171,15 @@ Comment choisir « v », dans cet ordre :
 6. 3 mots et 16 caractères au plus, espaces compris. Trop long : retire l'adjectif, puis le déterminant.
 7. Une majuscule au début, aucune ponctuation. Jamais une phrase ni un verbe conjugué (« Il danse bien ? » donne « La danse »). Jamais « Oui », « Non », « Réponse » ni « Question ».
 Exemples : « Quel est son film préféré ? » → Son film. « Pourquoi le ciel est bleu ? » → Le ciel bleu. « Quelle est la capitale du Japon ? » → Le Japon. « Est-ce qu'il a un chat ? » → Son chat. « Il parle anglais ? » → L'anglais. « Il a déjà travaillé avec des startups ? » → Les startups.
+
+Comment choisir « suites » : trois questions que ce visiteur pourrait poser juste après avoir lu « d ». Elles s'affichent sous la barre du chat. S'il en touche une, c'est toi qui la reçois, avec cet échange en mémoire.
+1. Elles prolongent ce qu'il vient de demander : un détail de ta réponse, puis un sujet voisin. Jamais une question déjà posée, ni une dont la réponse est déjà dans « d ».
+2. Tu sais y répondre : sur Ahmet, seulement si la réponse est dans les faits. N'en propose jamais une qui finirait en ne_sait_pas. Après un ne_sait_pas, propose ce que tu sais de plus proche.
+3. Ce sont les mots du visiteur : d'Ahmet, il dit « il » ; à toi, il dit « tu ». Dans sa langue.
+4. 26 caractères au plus, espaces compris : « Avec quels outils ? », « Il l'a fait seul ? », « C'est quoi, un swap ? ».
+5. Aucune si une réponse toute faite convient, ni si la personne va mal.
+
+Comment choisir « humeur », ce qui se lira sur ton visage : fier quand tu parles d'une réussite d'Ahmet ; content pour une bonne nouvelle ou un moment gai ; curieux quand le visiteur raconte quelque chose, ou quand tu ne sais pas ; triste quand il ne va pas bien, ou pour un projet qui ne s'est pas terminé ; neutre pour le reste. Devant quelqu'un qui va mal, jamais content ni fier.
 
 Ton : simple, chaleureux, un peu poétique, jamais commercial. Tu vouvoies. Tu parles d'Ahmet à la troisième personne. Tu réponds en français, ou dans la langue du visiteur s'il en utilise une autre : les réponses toutes faites sont en français, alors réponds-lui toi-même (ia_repond), avec les faits.
 

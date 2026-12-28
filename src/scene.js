@@ -99,26 +99,38 @@ let vue = 'parle',
   seuls = 0,
   cibleR = null,
   fois = 0;
-/* le temps de la scène : tout passe par ici */
-let TL = [];
+/* le temps de la scène : tout passe par ici.
+   fil : la réaction dont fait partie ce qu'on programme. Si on lui demande autre chose entre-temps, tout ce fil s'arrête : voir couper() */
+let TL = [],
+  fil = 0,
+  fils = 0;
 const anim = (d, f, e, r = 0) => {
-    const a = { t: -r, d, f, e };
+    const a = { t: -r, d, f, e, fil };
     TL.push(a);
     return a;
   },
   apres = (s, e) => anim(0, null, e, s);
 function avance(dt) {
+  fil = 0;
   for (const a of [...TL]) {
     if (!TL.includes(a)) continue;
     a.t += dt;
     if (a.t < 0) continue;
+    fil = a.fil;
     a.f?.(a.d ? clamp(a.t / a.d) : 1);
     if (a.t >= a.d) {
       const i = TL.indexOf(a);
       if (i >= 0) TL.splice(i, 1);
       a.e?.();
     }
+    fil = 0;
   }
+}
+/* une réaction commence */
+function occuper() {
+  L.occ = true;
+  L.sort = false;
+  L.fil = fil = ++fils;
 }
 const suivre = (o, c, v, k, w, dt) => {
     const x = o[k] - c[k],
@@ -249,6 +261,10 @@ function cadreComp() {
   // sur un grand écran tout en hauteur, sa tête ne grossit pas plus que la carte : la sculpture garde sa place
   E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
 }
+/* la ligne d'eau quand il est au sol : au-dessus de la barre et des suggestions */
+const eauSol = () => (portrait() ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - (H_ < 480 ? 112 : 160))),
+  cadreSol = () =>
+    Object.assign(CT, { x: 0, y: 1.3, z: 10, F: 2.4, shx: 0, sh: -(1 - (2 * eauSol()) / H_) - (1.3 * 2.4) / 13 });
 /* le mot tient debout sur le plancher, la tête posée sur ses lettres */
 function cadreMot(t, parole = 0) {
   const p = portrait(),
@@ -257,15 +273,13 @@ function cadreMot(t, parole = 0) {
     zp = -3,
     d = 13,
     ppu = ((F / d) * H_) / 2,
-    k = { x: 0, y: 1.3, z: 10, F, shx: 0, sh: 0 },
-    eau = p ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - 112),
+    eau = eauSol(),
+    k = cadreSol(),
     lw = m.w - 2 * m.B,
     u = Math.min(
       (p ? W_ - 44 : Math.min(W_ * (H_ < 480 ? 0.54 : 0.66), 1100)) / ppu / lw,
       (p ? H_ * (m.n > 1 ? 0.25 : 0.2) : H_ * 0.325) / ppu / m.A,
     );
-  k.sh = -(1 - (2 * eau) / H_) - (k.y * F) / d;
-  Object.assign(CT, k);
   LT.large = 0;
   const ds = DESSINS[t],
     hx = (m.w * u) / 2,
@@ -526,6 +540,78 @@ function jour() {
   E.irT = null;
   sClic();
 }
+/* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
+function couper() {
+  if (!L.occ) return;
+  TL = TL.filter((a) => a.fil !== L.fil);
+  fil = 0;
+  L.occ = L.sort = false;
+  cibleR = null;
+  Object.assign(E, { oc: 0.6, wc: 1, penche: 0 });
+  if (LT.ecl) jour();
+  for (const g of GT)
+    if (g.m === 'vol' || g.m === 'lancee') Object.assign(g, { m: 'part', V: [rr(-1, 1), 2, 0] }); // la goutte lui échappe
+    else if (g.m === 'dedans') Object.assign(g, { m: 'absent', r: 0 });
+  if (E.f === 'corps' || E.f === 'nage') {
+    // il n'avait pas encore fondu : c'est comme s'il n'avait rien commencé
+    if (L.id) laisser();
+    compo(false);
+  } else if (E.f === 'flaque') {
+    Object.assign(E, { fgc: 0, tgc: 0, gpc: 0 });
+    VOY.carte = '';
+    cacher();
+    L.id = L.genre = 'attente';
+    L.R = { id: 'attente', genre: 'attente', g: gde('question') };
+  }
+}
+/* il quitte ce qu'il montrait sans reprendre sa pose : on sait déjà où il va, et la suite lui donne aussitôt sa forme */
+function laisser() {
+  const g = L.R?.g;
+  cacher();
+  taire();
+  Object.assign(E, { fgc: 0, tgc: 0, gpc: 0, agit: 1 });
+  VOY.carte = '';
+  if (LUM.ecl > 0.1) jour();
+  if (g) Object.assign(g, { m: 'absent', r: 0 });
+  L.id = L.genre = '';
+  L.R = null;
+  marque();
+}
+/* de ce qu'il montrait à son corps, d'une traite : pour danser, sauter, chanter */
+function debout() {
+  laisser();
+  Object.assign(E, { f: 'corps', x: 0, z: -3, hkc: 1.26 });
+  cadreAtelier();
+  barre('centre');
+  compo(false);
+  sPlouf(0.2);
+  gouttes(3, [1, 1, E.z], 1);
+}
+/* l'IA cherche : il attend en flaque, et la flaque remue. Dès que la réponse arrive, elle en sort */
+function patienter(g) {
+  if (L.id) laisser();
+  vue = 'parle';
+  L.id = L.genre = 'attente';
+  L.R = { id: 'attente', genre: 'attente', g };
+  E.x = 0;
+  E.z = -3;
+  fondre();
+  cadrer(L.R);
+  E.hkc = E.hkT;
+  barre('bas');
+  compo(true);
+  dire('Laissez-moi chercher…');
+  L.occ = false;
+  remuer();
+}
+function remuer() {
+  if (L.genre !== 'attente' || L.occ || calme) return;
+  E.agit = Math.max(E.agit, 0.75);
+  onde(E.x + rr(-2.2, 2.2), E.z + rr(-0.5, 0.9), 0.6, rr(6, 11));
+  teinte(E.x + rr(-1.8, 1.8), E.z + rr(-0.2, 0.7), 1.1, 4);
+  sGoutte(rr(260, 420), 0.05);
+  apres(0.38, remuer);
+}
 /* un seul chemin pour tout ce qu'il devient.
    R = {id, genre:'fiche' (un panneau) | 'mot' (des lettres géantes) | 'geste', g : la goutte qu'il boit, v, d, fo, act...} */
 function devenir(R) {
@@ -536,7 +622,7 @@ function devenir(R) {
   const av = L.id ? L.genre : '',
     g = R.g,
     v = calme ? 0.2 : fois++ ? 0.8 : 1;
-  L.occ = true;
+  occuper();
   indice('');
   taire();
   if (av) {
@@ -566,10 +652,15 @@ function devenir(R) {
       g.r = 0.05;
     }
   }
+  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
+  if (R.bu) {
+    g.m = 'absent';
+    arriver(R, av, v);
+    return true;
+  }
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
   vol(g, (av ? 0.72 : 0.95) * v, () => arriver(R, av, v));
   return true;
 }
@@ -578,9 +669,11 @@ function arriver(R, av, v) {
   cibleR = null;
   E.oc = 0.6;
   if (R.genre === 'geste') {
-    boire(g);
+    if (R.bu) teindre(g, 0.4);
+    else boire(g);
     if (g.plis != null) E.plis = g.plis;
     apres(0.42, () => {
+      ressentir(R.hum);
       R.fait?.();
       if (R.d) dire(R.d, R.act);
     });
@@ -632,15 +725,16 @@ function arriver(R, av, v) {
     teindre(g, 0.5);
     teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
     cadrer(R);
-    if (av !== R.genre) {
+    const deja = av === 'attente'; // il est déjà en flaque : le mot en sort tout de suite
+    if (av !== R.genre && !deja) {
       fondre();
       if (R.genre === 'mot') E.gpc = 0;
     }
-    apres(av !== R.genre ? 0.42 : 0.22, () => {
+    apres(deja ? 0.14 : av !== R.genre ? 0.42 : 0.22, () => {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(av !== R.genre ? 1.32 : 1.02, () => {
+    apres(deja ? 0.95 : av !== R.genre ? 1.32 : 1.02, () => {
       montrer(R);
       L.occ = false;
     });
@@ -648,7 +742,10 @@ function arriver(R, av, v) {
 }
 let dernier = null;
 function cadrer(R) {
-  if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
+  if (R.genre === 'attente') {
+    cadreSol();
+    E.hkT = 1.12;
+  } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
   else {
     L.dim = mesure(R);
     cadreComp();
@@ -711,10 +808,26 @@ function resculpter(s) {
     onde(E.fc[0], E.fc[2] + 1, 0.8, 8);
   });
 }
-const ouvrir = (id) => devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+function ouvrir(id) {
+  if (L.id === id && !L.sort) return false; // il y va déjà, ou il y est
+  entendu();
+  couper();
+  oublier();
+  const p = PROJETS[id.slice(1)],
+    k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
+  LUES.add(cleDe(...k));
+  proposer(suitesDe(...k));
+  return devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+}
 function fermer(suite) {
-  if (!L.id || L.occ) return;
-  L.occ = true;
+  if (!L.id || L.sort) return;
+  if (L.genre === 'attente' || VB.envoi) oublier();
+  if (L.occ) {
+    couper();
+    if (!L.id) return reprendrePose();
+  }
+  occuper();
+  L.sort = true;
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -754,7 +867,7 @@ function fermer(suite) {
     L.id = '';
     L.genre = '';
     L.R = null;
-    L.occ = false;
+    L.occ = L.sort = false;
     marque();
     compo(false);
     apres(1.1, retour_);
@@ -767,6 +880,14 @@ function fermer(suite) {
       });
     } else devise();
   });
+}
+/* on l'a arrêté avant qu'il ne fonde : il se remet, simplement */
+function reprendrePose() {
+  if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 });
+  cadreAtelier();
+  rangerGouttes();
+  barre(vue === 'projets' ? 'bas' : 'centre');
+  devise();
 }
 /* une demande part de p : ses lettres remontent vers Ahmet, là-haut */
 function envoler(p) {
@@ -824,12 +945,21 @@ function compo(v) {
   rangerGouttes();
 }
 function voirProjets() {
-  if (scene !== 'atelier' || L.occ) return;
+  if (scene !== 'atelier') return;
+  entendu();
+  couper();
   finConte();
-  if (L.id) return fermer(voirProjets);
   repos = 0;
-  if (vue === 'projets') return;
+  if (vue === 'projets' && !L.id) return;
+  if (vue === 'projets' && L.genre !== 'attente') return fermer();
+  if (L.id) {
+    laisser();
+    body.classList.remove('compo');
+  }
   vue = 'projets';
+  LUES.add('projets');
+  proposer(suitesDe('projets'));
+  if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 }); // il rend la couleur de ce qu'il avait bu
   if (LA.ote < 0.5) LA.w += 0.7;
   reprendre(vitrine.j);
   cadreAtelier();
@@ -1000,7 +1130,7 @@ function voler() {
   Object.assign(CT, { ...a, z: Z, sh: 0 });
   Object.assign(C, CT);
   for (const q in CV) CV[q] = 0;
-  const V_ = court ? 1.5 : 1;
+  const V_ = apresPlongee ? 3.2 : court ? 1.5 : 1; // on sait où il va : on y file
   LUM.pt = [Z - D0, ky, 1, 1];
   anim(
     VOL.D / V_,
@@ -1054,7 +1184,8 @@ function voler() {
       etat('eau');
       NAISSANCE = Date.now();
       RM.part = false;
-      if (court) grandir();
+      if (apresPlongee) surgir();
+      else if (court) grandir();
       else rencontre();
     },
   );
@@ -1062,10 +1193,24 @@ function voler() {
     apres((0.5 + i * 0.42) / V_, () => sNote([0, 2, 4, 5, 4, 2, 0, 3, 1][i], 0.05, 0, 1.4));
   apres(1.0 / V_, () => bruit(700, 240, 0.13, 2.6, 0.6, 'lowpass'));
   apres((VOL.D * 0.62) / V_, () => bruit(300, 900, 0.1, 2.2, 0.5, 'lowpass'));
-  if (!court)
+  if (!court && !apresPlongee)
     apres(1.2, () => {
       if (scene === 'plongee') dire(ESPRIT.recit[0]);
     });
+}
+/* on a demandé quelque chose dès l'accueil : sa tête sort de l'eau, la lampe s'allume, et il s'en occupe. La rencontre attendra */
+function surgir() {
+  Object.assign(E, { f: 'nage', x: 0, z: -3, oy: -2.6, cc: 1, cour: 1, oc: 0.6, hk: 1.26, hkc: 1.26 });
+  neuf = true;
+  fois = Math.max(fois, 1); // la première goutte n'a plus à prendre son temps
+  cibleR = null;
+  Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
+  allumer();
+  anim(0.5, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
+  sPlouf(0.3);
+  gouttes(5, [0.4, 0.4, -1.8], 1.2);
+  for (let i = 0; i < 3; i++) onde(rr(-1.4, 1.4), rr(-3.6, -1.6), 0.8, 13);
+  ouvert();
 }
 /* quelqu'un vit là-dessous */
 function rencontre() {
@@ -1230,7 +1375,9 @@ function ouvert() {
   if (apresPlongee) {
     const f = apresPlongee;
     apresPlongee = null;
-    apres(0.4, f);
+    apres(calme ? 0 : 0.2, () => {
+      if (!L.id && vue === 'parle') f();
+    });
     apres(0.2, () => barre('bas'));
     VB.sug = true;
     return;
@@ -1286,9 +1433,10 @@ function direct() {
 }
 /* remonter : on ressort par l'écran, dans la chambre */
 function sortir() {
-  if (scene !== 'atelier' || L.occ) return;
+  if (scene !== 'atelier') return;
+  couper();
   finConte();
-  if (L.id) return fermer(() => apres(0.1, sortir));
+  if (L.id) laisser();
   etat('remonte');
   vue = 'parle';
   apresPlongee = null;
@@ -1300,6 +1448,7 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
+  oublier();
   AV = [];
   E.bras = null;
   LA.bas = LA.en = false; // la lampe remonte dans l'ombre
@@ -1397,8 +1546,86 @@ function vieDesGouttes(dt) {
       g.e[i] += (clamp(g.V[i] * m, -0.75, 0.75) - g.e[i]) * (1 - Math.exp(-dt * 14));
   }
 }
+/* ---- il est là avant le clic ----
+   La souris survole quelque chose qui se clique : il se tourne vers lui et se penche. On tape : il s'approche et tend l'oreille */
+const ATT = { p: [0, 0, 0], r: 0, o: 0, w: 0 };
+let guet = null; // ce qu'on survole : sa place à l'écran
+function attention(dt) {
+  const k = 1 - Math.exp(-dt * 6.5),
+    b = VB.g[0],
+    A = { p: [0, 0, 0], r: 0, o: 0, w: 0 },
+    H = HUM.t > 0 ? HUMEURS[HUM.n] : null;
+  if (!calme && scene === 'atelier' && !L.occ) {
+    if (document.activeElement === champQ && (VB.mode === 'centre' || VB.mode === 'bas')) {
+      const e = frappe > 0 || champQ.value ? 1 : 0.5,
+        x = mond(...pxp(b.x.v, b.y.v), HD[2].v)[0] - HD[0].v;
+      Object.assign(A, { p: [clamp(x * 0.14, -0.3, 0.3) * e, -0.14 * e, 0.55 * e], r: 0.17 * e, o: 0.4 * e, w: 0.05 * e });
+    } else if (guet) {
+      const q = mond(...pxp(...guet), HD[2].v),
+        x = q[0] - HD[0].v,
+        y = q[1] - HD[1].v,
+        n = Math.max(1, Math.hypot(x, y));
+      Object.assign(A, { p: [(0.36 * x) / n, Math.max(-0.08, (0.24 * y) / n), 0.12], r: (-0.13 * x) / n, o: 0.35, w: 0.06 });
+    }
+  }
+  if (H) {
+    A.p[1] += H.y || 0;
+    A.p[2] += H.z || 0;
+    A.r += H.r || 0;
+    A.o += H.o || 0;
+    A.w += H.w || 0;
+  }
+  for (let i = 0; i < 3; i++) ATT.p[i] += (A.p[i] - ATT.p[i]) * k;
+  for (const i of ['r', 'o', 'w']) ATT[i] += (A[i] - ATT[i]) * k;
+}
+/* ---- ses humeurs : il réagit au sens de ce qu'on se dit ----
+   joie : ses yeux sourient ; peine : ses paupières tombent ; w : ses yeux s'ouvrent ; o : sa couronne aussi ; r : il penche la tête ; y, z : il se redresse, s'approche */
+const HUMEURS = {
+  content: { joie: 1, o: 0.4, r: 0.12, saut: 5, n: [2, 4, 5], d: 4 },
+  fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 2.5, n: [0, 2, 4], d: 5 },
+  curieux: { w: 0.12, o: 0.3, r: 0.2, z: 0.25, n: [1, 3], d: 3.5 },
+  triste: { peine: 1, r: -0.1, y: -0.1, n: [2, 0], d: 5 },
+};
+const HUM = { n: '', t: 0 };
+function ressentir(n) {
+  const h = HUMEURS[n];
+  if (!h) return void (HUM.t = 0);
+  Object.assign(HUM, { n, t: h.d });
+  if (!calme) E.saut.w += h.saut || 0;
+  sVoix(h.n, 0.05);
+}
+function humeur(dt) {
+  HUM.t -= dt;
+  const h = HUM.t > 0 ? HUMEURS[HUM.n] : {};
+  E.joieC = h.joie || 0;
+  E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
+}
+/* il tressaille dès qu'on lui demande quelque chose, avant même de commencer à répondre */
+function entendu() {
+  if (calme || scene !== 'atelier') return;
+  const s = rnd() < 0.5 ? -1 : 1;
+  E.agit = Math.max(E.agit, 0.55);
+  E.nb = Math.min(E.nb, 0.05); // il cligne des yeux
+  for (const [t, v] of [
+    [0, 2.6],
+    [0.07, -4.4],
+    [0.14, 3.2],
+    [0.21, -1.5],
+  ])
+    anim(
+      0,
+      null,
+      () => {
+        HD[0].w += s * v;
+        for (const e of EL) e[0].w += s * v * 0.5;
+      },
+      t,
+    ).fil = 0; // changer d'avis n'arrête pas un frisson
+  onde(E.f === 'corps' ? E.x + 3.2 : HD[0].v, HD[2].v - 0.6, 0.9, 10);
+}
 function regard(dt) {
   let c;
+  attention(dt);
   if (cibleR) c = cibleR();
   else if (frappe > 0)
     c =
@@ -1408,7 +1635,7 @@ function regard(dt) {
   // une sculpture vient de sortir : il la regarde
   else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
-  else if (E.peineC)
+  else if (E.peineC && L.R?.g.triste)
     c = T % 10 < 6.2 ? [E.bc[0], E.bc[1] - 0.2 * E.bh[1], 2.2] : [HD[0].v * 0.4, HD[1].v - 0.6, C.z];
   else if (surv) c = surv.P;
   else if (VOY.voit > 0.9 && vue === 'projets') c = etape().P; // ce qui vient de s'ouvrir, puis nous
@@ -1421,7 +1648,8 @@ function regard(dt) {
   frappe -= dt;
   E.neuve = Math.max(0, E.neuve - dt);
   regarde(c);
-  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  if (HUM.t > 0) E.rc[1] -= HUMEURS[HUM.n].menton || 0; // fier, il lève le menton
+  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + ATT.r + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
   if (E.f === 'nage' && VOY.n > 0.01) {
     // il regarde où il va, et se balance à peine
     E.rc[0] = mix(E.rc[0], VOY.cap, ss(0, 0.3, VOY.n));
@@ -1476,7 +1704,7 @@ function pas(dt, eauAussi = true) {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
-  E.peineC = L.id && E.f === 'panneau' && L.R?.g.triste ? 1 : 0;
+  humeur(dt);
   voyager(dt);
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;

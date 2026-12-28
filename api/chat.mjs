@@ -1,12 +1,12 @@
 /* ================= LE CHAT, CÔTÉ SERVEUR =================
    Fonction Vercel : POST /api/chat {q, avant} -> l'IA choisit qui répond. avant : les derniers échanges, [{q, r}] :
    {choix: 'danse'}                       une réponse toute faite du site
-   {choix: 'ia_repond', v, d, action}     elle répond elle-même
-   {choix: 'ne_sait_pas', v, d}           l'information sur Ahmet manque ; d : ce qu'elle sait de plus proche
+   {choix: 'ia_repond', v, d, action, humeur, suites}  elle répond elle-même ; suites : ce qu'on peut demander ensuite
+   {choix: 'ne_sait_pas', v, d, suites}   l'information sur Ahmet manque ; d : ce qu'elle sait de plus proche
    La page règle seule les messages évidents : voir evident() dans src/dialogue.js.
    Tous les garde-fous sont ici : rien de ce que fait le navigateur ne peut les enlever.
    Réglage Vercel : ANTHROPIC_API_KEY, dans Settings > Environment Variables. */
-import { CONSIGNES, SCHEMA, ACTIONS, CHOIX } from '../serveur/consignes.mjs';
+import { CONSIGNES, SCHEMA, ACTIONS, CHOIX, HUMEURS } from '../serveur/consignes.mjs';
 import { TARIF } from '../serveur/contenu.mjs';
 import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
 
@@ -17,6 +17,7 @@ const QUESTION_MAX = 240, // comme le champ de la page
   REPONSE_MAX = 340, // caractères, pour chacun
   MOT_MAX = 16, // caractères, sur 3 mots au plus
   PHRASE_MAX = 320,
+  SUITE_MAX = 30, // au-delà, elle ne tiendrait pas sous la barre d'un téléphone
   ATTENTE = 8000; // ms
 
 /* ---- limites d'usage ----
@@ -77,17 +78,44 @@ export function phrase(x, v = '') {
   }
   return d;
 }
+/* les questions proposées ensuite : trois au plus, courtes, relues comme une réponse. Ni celle qu'on vient de poser, ni deux fois la même */
+const reduit = (s) =>
+  propre(s)
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}+#]/gu, '');
+export function questions(l, q = '') {
+  const vues = new Set([reduit(q)]),
+    R = [];
+  for (const x of Array.isArray(l) ? l : []) {
+    const t = phrase(x)?.replace(/^(?:[-•]|\d[.)])\s+/, '').replace(/[.…]+$/, ''),
+      k = t && reduit(t);
+    if (!k || t.length > SUITE_MAX || /[<>«»"]/.test(t) || vues.has(k)) continue;
+    vues.add(k);
+    R.push(t[0].toLocaleUpperCase('fr') + t.slice(1));
+  }
+  return R.slice(0, 3);
+}
 /* on relit la réponse avant de l'envoyer */
-export function relire(r) {
+export function relire(r, q) {
   if (!r || !CHOIX.includes(r.choix)) return null;
   if (r.choix === 'ne_sait_pas') {
     const d = phrase(r.d);
-    return { choix: r.choix, v: motGeant(r.v) || '?', ...(d && { d }) };
+    return { choix: r.choix, v: motGeant(r.v) || '?', ...(d && { d }), suites: questions(r.suites, q) };
   }
   if (r.choix !== 'ia_repond') return { choix: r.choix };
   const v = motGeant(r.v) || 'Voilà',
     d = phrase(r.d, v);
-  return d && { choix: 'ia_repond', v, d, action: ACTIONS.includes(r.action) ? r.action : 'aucune' };
+  return (
+    d && {
+      choix: 'ia_repond',
+      v,
+      d,
+      action: ACTIONS.includes(r.action) ? r.action : 'aucune',
+      humeur: HUMEURS.includes(r.humeur) ? r.humeur : 'neutre',
+      suites: questions(r.suites, q),
+    }
+  );
 }
 
 /* les derniers échanges, tels que la page les envoie : on ne garde que du texte court, sans balise */
@@ -106,7 +134,7 @@ async function demanderClaude(q, avant, cle) {
     headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: MODELE,
-      max_tokens: 400,
+      max_tokens: 500,
       thinking: { type: 'disabled' }, // une phrase courte, tout de suite
       // toujours le même texte : gardé 5 minutes, il coûte dix fois moins et la réponse part plus vite
       system: [{ type: 'text', text: CONSIGNES, cache_control: { type: 'ephemeral' } }],
@@ -144,7 +172,7 @@ export async function POST(req) {
   if (q.length < 2 || q.length > QUESTION_MAX) return rendre({ erreur: 'longueur' }, 400);
   if (tropDeQuestions(adresse(req))) return rendre({ erreur: 'doucement' }, 429);
   try {
-    return rendre(relire(await demanderClaude(q, souvenirs(avant), cle)) || { choix: 'ne_sait_pas', v: '?' });
+    return rendre(relire(await demanderClaude(q, souvenirs(avant), cle), q) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
     return rendre({ erreur: 'indisponible' }, 502);
