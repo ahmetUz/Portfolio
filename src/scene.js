@@ -614,7 +614,7 @@ function lever(R, d) {
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
       sNote(R.g.n + 2, 0.05);
-      if (E.fo === 7) regler(10, 10);
+      if (E.fo === 7) reglerHorloge(10, 10);
     });
   }
 }

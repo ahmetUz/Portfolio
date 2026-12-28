@@ -115,7 +115,7 @@ function montrer(R) {
   comp.inert = false;
   if (R.id === 'rdv' && R_.rdv) {
     const h = HEURES[+R_.rdv.slice(-1)];
-    regler(h[1], h[2]);
+    reglerHorloge(h[1], h[2]);
   }
   if (R.id === 'noir' && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
   else if (clavier) comp.querySelector('h2').focus({ preventScroll: true });
@@ -154,7 +154,7 @@ comp.addEventListener('click', (e) => {
     const a = $('envoi');
     a.hidden = false;
     a.href = lienMail();
-    regler(HEURES[h][1], HEURES[h][2]);
+    reglerHorloge(HEURES[h][1], HEURES[h][2]);
     sClic();
     sNote(h * 2, 0.06);
     E.tou = [E.fc[0], E.fc[1] + 1.2 * E.fs.v, E.fc[2] + 0.6, 0.35];
@@ -171,7 +171,7 @@ comp.addEventListener('input', (e) => {
   }
 });
 /* l'horloge tourne jusqu'à l'heure choisie */
-function regler(h, m) {
+function reglerHorloge(h, m) {
   const a = [...E.heure],
     b = (m / 60) * 2 * PI,
     c = (((h % 12) + m / 60) / 12) * 2 * PI,
@@ -276,7 +276,7 @@ function confier() {
   apres(0.95, () => {
     E.fo = 7;
     E.fgc = 1;
-    regler(10, 10);
+    reglerHorloge(10, 10);
   });
   apres(1.55, () => {
     montrer(R);
