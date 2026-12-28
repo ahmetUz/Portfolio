@@ -83,7 +83,9 @@ function placerParole() {
     '--dl',
     (p
       ? e.classList.contains('bas')
-        ? W_ * (vue === 'projets' ? 0.6 : 0.39)
+        ? vue === 'projets'
+          ? W_ - 40
+          : W_ * 0.39
         : W_ - 2 * m
       : e.classList.contains('bas')
         ? Math.min(300, (W_ - 480) / 2 - m - 18)

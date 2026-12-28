@@ -136,14 +136,21 @@ function cadreNage() {
   Object.assign(CT, { x: 0, y: VOY.y, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
   VOY.hk = p ? 1.12 : 1.26;
   let x = W_ / 2 + Math.min(W_ * 0.17, 90);
+  // la sculpture du projet : devant, au bord de la lumière. ls : la moitié de sa largeur à l'écran
+  VOY.ss = p ? 0.62 : 0.86;
+  const ls = (0.95 * VOY.ss * CT.F * H_) / (2 * (CT.z + 1)),
+    sx = p ? 12 + ls : etapeBord() + 10 + ls;
   if (!p) {
-    // sur un grand écran, la lumière du fond se lève entre la fenêtre et lui : elle ne passe derrière aucun texte
+    // sur un grand écran, la lumière du fond se lève entre la sculpture et lui : elle ne passe derrière aucun texte
     const R = ((10.5 * CT.F) / (CT.z + 62)) * H_ * 0.5,
-      l = clamp(etapeBord() + R + 14, W_ * 0.5, W_ * 0.62);
+      l = clamp(etapeBord() + R + 14 + ls * 1.1, W_ * 0.5, W_ * 0.68);
     CT.shx = -pxp(l, 0)[0];
-    x = clamp(l + R + H_ * 0.075, W_ * 0.6, W_ - H_ * 0.17);
+    x = clamp(l + R + H_ * 0.06, W_ * 0.6, W_ - H_ * 0.17);
   }
-  VOY.x = mond(pxp(x, 0)[0], 0, -3, CT)[0];
+  const place = (x, z) => mond(pxp(x, 0)[0], 0, z, CT)[0];
+  VOY.x = place(x, -3);
+  VOY.sx = place(sx, -1);
+  VOY.sxn = place(p ? Math.max(sx, 118) : sx, -1); // son nom est plus large
   maisons();
 }
 function cadreAtelier() {
@@ -372,8 +379,10 @@ function maisons() {
   const p = portrait();
   for (const g of GT) {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
-    g.rh = g.q ? 0.46 : g === noire ? (p ? 0.62 : 0.8) : 0.35;
+    g.rh = g.q ? (p ? 0.4 : 0.46) : g === noire ? (p ? 0.56 : 0.72) : 0.35;
   }
+  // la goutte noire flotte au-dessus de son socle, là où viendra la prochaine sculpture
+  noire.h = [VOY.sxn, 0.33 * VOY.ss + noire.rh + 0.14, -1];
 }
 function vol(g, d, e) {
   const a = [...g.P],
@@ -507,6 +516,7 @@ function devenir(R) {
   if (av) {
     cacher();
     E.fgc = 0;
+    VOY.carte = '';
     E.tgc = 0;
     if (!g.noir && LUM.ecl > 0.1) jour();
     const o = L.R?.g;
@@ -641,9 +651,10 @@ function lever(R, d) {
       E.gpc = 1;
     });
     apres(d ? 0.12 : 0.44, () => {
+      sNote(R.g.n + 2, 0.05);
+      if (gde(R.id)?.q) return void (VOY.carte = R.id); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
-      sNote(R.g.n + 2, 0.05);
       if (E.fo === 7) reglerHorloge(10, 10);
     });
   }
@@ -657,15 +668,19 @@ function resculpter(s) {
   if (plonge_?.R === R) return void (plonge_.s = s);
   const c = (plonge_ = { R, s });
   E.fgc = 0;
+  VOY.carte = '';
   sGoutte(300, 0.09);
   onde(E.fc[0], E.fc[2] + 1, 0.7, 6);
   apres(0.3, () => {
     if (plonge_ === c) plonge_ = null;
     if (L.R !== R || L.occ) return; // on a refermé pendant qu'elle était sous l'eau
-    E.fo = c.s.fo;
-    E.fgc = 1;
     E.neuve = 1.3;
-    if (E.fo === 7) reglerHorloge(10, 10);
+    if (c.s.carte) VOY.carte = c.s.carte;
+    else {
+      E.fo = c.s.fo;
+      E.fgc = 1;
+      if (E.fo === 7) reglerHorloge(10, 10);
+    }
     sNote(JALONS.indexOf(c.s), 0.05);
     onde(E.fc[0], E.fc[2] + 1, 0.8, 8);
   });
@@ -680,6 +695,7 @@ function fermer(suite) {
   cacher();
   taire();
   E.fgc = 0;
+  VOY.carte = '';
   E.tgc = 0;
   apres(0.12, () => {
     E.gpc = 0;
@@ -721,7 +737,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          dire('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', [], true);
+          direEnBas('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -797,13 +813,17 @@ function voirProjets() {
   visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
-  dire(
+  direEnBas(
     PROJETS.length > 1
       ? PROJETS.length + ' problèmes qu’on lui a confiés. Faites défiler, je vous emmène.'
       : 'Un problème qu’on lui a confié. Donnez-le-moi.',
-    [],
-    true,
+    PROJETS.length > 1 ? 'Faites défiler, je vous emmène.' : 'Donnez-le-moi.',
   );
+}
+/* sous la fenêtre d'un projet. Sur un petit écran, il en dit moins ; sur un téléphone couché, il n'y a pas la place */
+function direEnBas(t, court) {
+  if (H_ < 480) return taire();
+  dire(H_ < 600 ? court : t, [], true);
 }
 
 /* ---- son bureau, d'abord ---- */
@@ -1410,6 +1430,7 @@ function pas(dt, eauAussi = true) {
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);
   vieDesGouttes(dt);
+  sculpter(dt);
   tombe(dt);
   if (E.f === 'nage' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.12) {
     E.sil = 0;
@@ -1590,6 +1611,7 @@ function suivreMouvement(f, U0, sh0) {
     eiv: a.f.ei,
     bav: a.f.ba,
     bev: a.f.be,
+    ...sculpturesMobiles(),
   });
   plein('mou');
 }
@@ -1771,8 +1793,10 @@ function dessine() {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   U0.sh = [C0[0] + JR[0], C0[1] + JR[1]];
+  dessinerSculptures(U0, UE, 1, rh, false);
   uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
+  dessinerSculptures(U0, UE, 1, rh, true);
   encres(1, rh);
   gl.depthMask(false);
   lettres(1);
@@ -1824,8 +1848,10 @@ function dessine() {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  dessinerSculptures(U0, UE, 0, ih, false);
   uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
+  dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);
   encres(0, ih);
   lettres(0);

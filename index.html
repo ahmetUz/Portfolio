@@ -57,7 +57,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #chat{display:flex;border-radius:40px}#q{flex:1;height:100%;margin:0;padding:0 4px 0 28px;border:0;border-radius:40px;outline:0;background:none;color:#fff;caret-color:#fff;font:inherit;font-size:clamp(20px,1.25vw,24px);font-weight:700;text-shadow:0 1px 4px #000a;transition:opacity .22s,filter .22s,letter-spacing .22s}#q::placeholder{color:#fff;opacity:.82;font-weight:500}#q::selection{background:#ffffff55}.fond #q{opacity:0;filter:blur(8px);letter-spacing:.09em}
 #envoyer{flex:none;aspect-ratio:1;height:100%;display:grid;place-items:center;border-radius:50%}#envoyer svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#envoyer:focus-visible{outline-offset:-5px}
 .sug{height:44px;padding:0 20px;border-radius:30px;font-size:16px;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}.sug:focus-visible{outline-offset:3px}
-.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:15px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,44px);height:var(--r,44px);margin:0 auto;border-radius:50%}.goutte span{position:absolute;left:50%;top:calc(50% + var(--n,20px) + 4px);transform:translateX(-50%);white-space:nowrap;padding:4px 10px 5px;border-radius:20px;background:#0c0d10c7;text-shadow:none;opacity:0;transition:opacity .25s}.goutte.nomme span,.goutte:focus-visible span{opacity:1}@media(hover:hover){.goutte:hover span{opacity:1}}.noire.nomme span{font-size:18px}.goutte:hover span,.goutte:focus-visible span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}
+.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:15px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,44px);height:var(--r,44px);margin:0 auto;border-radius:50%}.goutte span{position:absolute;left:50%;bottom:calc(50% + var(--n,20px) + 3px);transform:translateX(-50%);white-space:nowrap;padding:4px 10px 5px;border-radius:20px;background:#0c0d10c7;text-shadow:none;opacity:0;transition:opacity .25s}.goutte.nomme span,.goutte:focus-visible span{opacity:1}@media(hover:hover){.goutte:hover span{opacity:1}}.noire.nomme span{font-size:18px}.goutte:hover span,.goutte:focus-visible span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}
+#gouttes{position:relative;z-index:2}
 /* les repères de la traversée : un point par projet, au bord */
 #etapes{position:fixed;z-index:3;right:clamp(4px,1.6vw,26px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#etapes.in{opacity:1;visibility:visible;transition:opacity .5s .3s,visibility 0s}
 #etapes button{position:relative;display:flex;align-items:center;justify-content:flex-end;width:30px;height:min(26px,calc(34vh/var(--n)));padding-right:10px}#etapes i{width:8px;height:8px;border-radius:8px;background:var(--blanc);opacity:.5;box-shadow:0 0 6px #0009;transition:height .35s,opacity .35s}#etapes [aria-current] i{height:min(22px,calc(30vh/var(--n)));opacity:1}#etapes span{position:absolute;right:30px;white-space:nowrap;font-size:15px;font-weight:700;text-shadow:0 1px 12px #000c;opacity:0;pointer-events:none;transition:opacity .2s}#etapes button:focus-visible{outline:0}#etapes button:focus-visible i{outline:3px solid var(--blanc);outline-offset:3px}#etapes button:focus-visible span{opacity:1}@media(hover:hover){#etapes button:hover span,#etapes button:hover i{opacity:1}}
@@ -97,7 +98,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
 #texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
-@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:136px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
+@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:121px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
 @media(max-height:599px) and (max-aspect-ratio:95/100){.legende span{display:none}}
 @media(max-height:640px){.fiche{font-size:16px;line-height:1.4}.fiche h2{font-size:28px}.fiche .dit{font-size:19px}.actes{margin-top:12px}}
 @media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:15px}#nav button{font-size:15px}}
@@ -170,7 +171,10 @@ const ESPRIT = {
    suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
    mots : les autres noms sous lesquels on peut le demander
-   encre : deux couleurs, sa sculpture (fo), et la couleur du titre. Jamais de vert : voir sa réponse dans src/dialogue.js */
+   fo : sa sculpture. 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie ; ou une forme plus simple, de 1 à 10,
+        parmi celles du parcours, plus bas. Voir src/sculptures.js
+   encre : enc et enb, ses deux couleurs ; acc, facultative, celle des détails de la sculpture ; css, celle du titre.
+        Jamais de vert : voir sa réponse dans src/dialogue.js */
 const PROJETS = [
   {
     t: 'UniCSE',
@@ -203,7 +207,7 @@ const PROJETS = [
     ],
     avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
     mots: ['unice', 'uni cse', 'goodwave'],
-    fo: 4,
+    fo: 11, // un cadeau : les chèques cadeaux
     enc: [0.16, 0.006, 0.56], // le violet et le rouge de leur logo
     enb: [0.8, 0.012, 0.05],
     css: '#6a08d4',
@@ -224,7 +228,7 @@ const PROJETS = [
     suite: [
       [
         'Son rôle',
-        'Développeur full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
+        'Ingénieur informatique full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
       ],
       [
         'Ce qu’il a fait',
@@ -260,7 +264,7 @@ const PROJETS = [
       'React',
     ],
     mots: ['nesil', 'bon a tirer', 'bons a tirer', 'signaletique'],
-    fo: 7,
+    fo: 12, // des panneaux : la signalétique
     enc: [0.13, 0.034, 0.01], // le brun et le cuivre de leur logo
     enb: [0.6, 0.3, 0.17],
     css: '#5d321c',
@@ -301,7 +305,7 @@ const PROJETS = [
       'TypeScript',
     ],
     mots: ['menuiserie', 'menuisier'],
-    fo: 3,
+    fo: 13, // une commode, et ses tiroirs
     enc: [0.86, 0.17, 0.01],
     enb: [0.05, 0.025, 0.26],
     css: '#b93705',
@@ -316,7 +320,7 @@ const PROJETS = [
     q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger ?',
     d: 'ESTER conseille les entreprises et les investisseurs sur ces risques. Ahmet développe les outils que ses équipes utilisent en interne.',
     suite: [
-      ['Son rôle', 'Développeur full-stack .NET chez ESTER.'],
+      ['Son rôle', 'Ingénieur informatique full-stack .NET chez ESTER.'],
       [
         'Ce qu’il a fait',
         [
@@ -349,7 +353,8 @@ const PROJETS = [
       'PowerShell',
     ],
     mots: ['ester', 'esterfinance', 'ester finance'],
-    fo: 5, // des barres qui montent
+    fo: 14, // un parapluie : la couverture contre les marchés
+    acc: [0.9, 0.9, 0.88],
     enc: [0.004, 0.17, 0.62], // le bleu et la nuit de leur logo
     enb: [0.006, 0.012, 0.045],
     css: '#0b5fa5',
@@ -376,7 +381,7 @@ const PARCOURS = [
   {
     quand: '2022 – 2026',
     t: 'École 42',
-    q: 'Il en sort expert en architecture informatique, niveau bac+5 (RNCP 7).',
+    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
     d: 'D’abord les fondations : C, C++, algorithmes, mémoire, réseaux. Puis l’IA : un réseau de neurones écrit de zéro, et un autre qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,
     enc: [0.9, 0.3, 0.02],
@@ -393,14 +398,14 @@ const PARCOURS = [
   {
     quand: 'Depuis 2025',
     t: 'Nesil France',
-    q: 'Développeur full-stack, de l’architecture à la mise en production.',
+    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
     d: 'Il a construit en autonomie l’application qui prépare leurs bons à tirer. Ce qui prenait environ deux heures ne prend plus que 10 à 20 minutes.',
     projet: 'Nesil France',
   },
   {
     quand: 'Aujourd’hui',
     t: 'ESTER',
-    q: 'Développeur full-stack .NET.',
+    q: 'Ingénieur informatique full-stack .NET.',
     d: 'Il construit les outils que les équipes utilisent en interne : données de marché, calcul des prix, relation client.',
     projet: 'ESTER',
   },
@@ -1371,6 +1376,7 @@ const LOURD = () => ({
   gly: [VGLY, FGLY],
   lieu: [VS, FLIEU],
   etr: [VETR, FETR],
+  scu: [VETR, FSCU], // voir sculptures.js
   fond: [VS, FOND],
   bil: [VBIL, FBIL],
   pou: [VPOU, FPOU],
@@ -1438,7 +1444,7 @@ async function installerMonde(avance) {
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);
-  for (const k of ['etr', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
+  for (const k of ['etr', 'scu', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
   V.vide = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, V.vide);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array([50]));
@@ -1538,6 +1544,11 @@ vec4 prj(vec3 w) {
 
 /* ---- le lieu : l'intérieur de l'ordi. Des accolades géantes et des murs de code, qui deviennent les arches d'un tunnel ----
    code : 1 = tout est écrit, 0 = tout est bâti. gra : ce qui reste gravé et luit un peu dans la pierre */
+const BRUME = `vec3 brume(vec3 rd) {
+  float s = max(-rd.z, 0.);
+  return bru*(.42+.30*pow(s, 10.)+1.05*pow(s, 90.))+sol*soi*.16*pow(s, 260.);
+}
+`;
 const LIEU = `
 uniform vec3 sol, bru, lpo, ldi;
 // avz : les mètres parcourus dans le tunnel, d'un projet à l'autre. Lui et la caméra ne bougent pas : c'est le lieu qui défile
@@ -1545,11 +1556,7 @@ uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz;
 uniform sampler2D TK;
 uniform vec4 pt;
 const float RA = 7.2;
-vec3 brume(vec3 rd) {
-  float s = max(-rd.z, 0.);
-  return bru*(.42+.30*pow(s, 10.)+1.05*pow(s, 90.))+sol*soi*.16*pow(s, 260.);
-}
-vec3 encre_(float k) {
+${BRUME}vec3 encre_(float k) {
   float m = mod(k*2.+1., 7.);
   return m<1.?vec3(1., .44, .15):m<4.?vec3(.86, .86, .93):m<5.?vec3(.46, .36, .95):vec3(.74, .74, .82);
 }
@@ -1668,7 +1675,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 `;
 
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
-const SDF = `
+const FORMES_DE_BASE = `
 uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
 uniform vec4 ba[6], bb[6], bd[6], be[6], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
@@ -1844,7 +1851,10 @@ float forme(vec3 p) {
   }
   return d;
 }
-// le mot : une carte de distances, gonflée comme un ballon. tc : centre et avancement ; tv : demi-taille, unité, rondeur
+`;
+const SDF =
+  FORMES_DE_BASE +
+  `// le mot : une carte de distances, gonflée comme un ballon. tc : centre et avancement ; tv : demi-taille, unité, rondeur
 float mot(vec3 p) {
   vec3 q = p-tc.xyz;
   float g = tc.w;
@@ -1984,6 +1994,67 @@ void main() {
   gl_Position = vec4(p/A, 0., 1.);
 }
 `;
+/* la lumière, l'encre et le lait : pour lui, et pour les sculptures (voir sculptures.js) */
+const ECLAIRAGE = `vec3 envi(vec3 r, vec3 p, vec3 lv, float li) {
+  vec3 sv = normalize(vec3(0., 1.5, -60.)-p);
+  float s = dot(r, sv);
+  vec3 c = bru*(.20+.25*max(r.y, 0.));
+  if(r.z<0.) {
+    float g = length(r.xy)/max(-r.z, .06);
+    float ba = .5+.5*sin(9./max(g, .24)+1.);
+    c += bru*(.20+.75*exp(-g*1.4))*(.35+.65*ba);
+  }
+  c += sol*soi*(smoothstep(.972, .984, s)*1.5+.30*pow(max(s, 0.), 18.));
+  c *= r.y<0.?.45:1.;
+  c += vec3(1., .96, .9)*li*(pow(max(dot(r, lv), 0.), 420.)*9.+pow(max(dot(r, lv), 0.), 34.)*.16);
+  vec3 bl = normalize(vec3(-.50, .56, .66)), bx = normalize(cross(vec3(0., 1., 0.), bl)), by = cross(bl, bx);
+  float bd = dot(r, bl);
+  vec2 bq = vec2(dot(r, bx), dot(r, by))/max(bd, .05);
+  float bo = length(max(abs(bq)-vec2(.20, .34), 0.))-.10;
+  c += vec3(.95, .97, 1.)*remp*step(.05, bd)*(smoothstep(.10, -.10, bo)*(2.4+1.2*bq.y)+.35*exp(-max(bo, 0.)*3.5));
+  return c;
+}
+vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
+  vec3 lv = lpo-p;
+  float ld = length(lv);
+  lv /= ld;
+  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
+  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
+  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
+  vec3 sv = normalize(vec3(0., 3., -40.)-p);
+  float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
+  float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
+  kf *= kf;
+  vec3 c = al*(vec3(1., .957, .89)*li*kd+sol*soi*kb*.85+(bru*(.60+.40*n.y)*1.5+vec3(.95, .965, 1.)*remp*(kf*.95+.10)+sol*soi*.30*clamp(.15-n.y*.95, 0., 1.)*exp(-max(p.y, 0.)*.10)+vec3(.012))*ao*amb);
+  c += mix(vec3(1.), al, .72)*sol*soi*pow(1.-nv, 2.2)*tr*(.22+1.35*smoothstep(-.75, .35, dot(n, sv)));
+  vec3 r = reflect(-v, n);
+  float fr = .035+.965*pow(1.-nv, 5.);
+  vec3 e = envi(r, p, lv, li*so);
+  return mix(c, e, fr*gl)+e*.060*gl;
+}
+// l'encre dans le lait : nappes, filets et marbrures qui descendent depuis la fêlure
+vec2 marbre(vec3 p) {
+  vec3 q = (p-pos*vec3(1., .0, 1.))*.62;
+  float t = ft*.05;
+  vec3 w = vec3(vn(q*.95+vec3(0., t*2., 0.)), vn(q*.95+vec3(5.2, t*1.4, 1.3)), vn(q*.95+vec3(1.7, 9.2, -t*1.2)))-.5;
+  vec3 r = q*.9+w*3.1;
+  vec3 z = vec3(vn(r*1.3+7.), vn(r*1.3+vec3(3.1, 1., t)), vn(r*1.3+vec3(8., t, 2.)))-.5;
+  r += z*1.7;
+  float a = vn(r*vec3(1.35, 1.1, 1.35)), b = vn(r*3.1+4.), c = vn(r*7.5+2.);
+  return vec2(a*.64+b*.25+c*.11, b*.62+c*.38);
+}
+vec3 lait(vec3 p, float ret) {
+  vec3 b = vec3(.93, .935, .93);
+  if(quan<.004)return b;
+  vec2 m = marbre(p);
+  float f = m.x, hy = clamp(p.y/haut, -.1, 1.15), cov = smoothstep(0., .42, quan*1.80-(1.-hy)-.22+(f-.5)*1.15);
+  float na = smoothstep(.34, .70, f), ve = 1.-smoothstep(.0, .045, abs(f-.485)), k = cov*clamp(mix(mix(.16, .62, plis), 1., na)*.92+ve*.40, 0., 1.)*ret;
+  vec3 ic = mix(enc, enb, smoothstep(1.-sepa, 1.12-sepa+.22, m.y*.75+f*.35+.10*sepa));
+  vec3 pa = mix(b, ic, .42);
+  vec3 c = mix(b, pa, smoothstep(0., .42, k));
+  return mix(c, ic, smoothstep(.34, .92, k));
+}
+`;
 const FETR =
   COM +
   LIEU +
@@ -2073,66 +2144,7 @@ float ombre(vec3 p, vec3 l, float m) {
   }
   return clamp(r, 0., 1.);
 }
-vec3 envi(vec3 r, vec3 p, vec3 lv, float li) {
-  vec3 sv = normalize(vec3(0., 1.5, -60.)-p);
-  float s = dot(r, sv);
-  vec3 c = bru*(.20+.25*max(r.y, 0.));
-  if(r.z<0.) {
-    float g = length(r.xy)/max(-r.z, .06);
-    float ba = .5+.5*sin(9./max(g, .24)+1.);
-    c += bru*(.20+.75*exp(-g*1.4))*(.35+.65*ba);
-  }
-  c += sol*soi*(smoothstep(.972, .984, s)*1.5+.30*pow(max(s, 0.), 18.));
-  c *= r.y<0.?.45:1.;
-  c += vec3(1., .96, .9)*li*(pow(max(dot(r, lv), 0.), 420.)*9.+pow(max(dot(r, lv), 0.), 34.)*.16);
-  vec3 bl = normalize(vec3(-.50, .56, .66)), bx = normalize(cross(vec3(0., 1., 0.), bl)), by = cross(bl, bx);
-  float bd = dot(r, bl);
-  vec2 bq = vec2(dot(r, bx), dot(r, by))/max(bd, .05);
-  float bo = length(max(abs(bq)-vec2(.20, .34), 0.))-.10;
-  c += vec3(.95, .97, 1.)*remp*step(.05, bd)*(smoothstep(.10, -.10, bo)*(2.4+1.2*bq.y)+.35*exp(-max(bo, 0.)*3.5));
-  return c;
-}
-vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
-  vec3 lv = lpo-p;
-  float ld = length(lv);
-  lv /= ld;
-  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
-  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
-  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
-  vec3 sv = normalize(vec3(0., 3., -40.)-p);
-  float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
-  float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
-  kf *= kf;
-  vec3 c = al*(vec3(1., .957, .89)*li*kd+sol*soi*kb*.85+(bru*(.60+.40*n.y)*1.5+vec3(.95, .965, 1.)*remp*(kf*.95+.10)+sol*soi*.30*clamp(.15-n.y*.95, 0., 1.)*exp(-max(p.y, 0.)*.10)+vec3(.012))*ao*amb);
-  c += mix(vec3(1.), al, .72)*sol*soi*pow(1.-nv, 2.2)*tr*(.22+1.35*smoothstep(-.75, .35, dot(n, sv)));
-  vec3 r = reflect(-v, n);
-  float fr = .035+.965*pow(1.-nv, 5.);
-  vec3 e = envi(r, p, lv, li*so);
-  return mix(c, e, fr*gl)+e*.060*gl;
-}
-// l'encre dans le lait : nappes, filets et marbrures qui descendent depuis la fêlure
-vec2 marbre(vec3 p) {
-  vec3 q = (p-pos*vec3(1., .0, 1.))*.62;
-  float t = ft*.05;
-  vec3 w = vec3(vn(q*.95+vec3(0., t*2., 0.)), vn(q*.95+vec3(5.2, t*1.4, 1.3)), vn(q*.95+vec3(1.7, 9.2, -t*1.2)))-.5;
-  vec3 r = q*.9+w*3.1;
-  vec3 z = vec3(vn(r*1.3+7.), vn(r*1.3+vec3(3.1, 1., t)), vn(r*1.3+vec3(8., t, 2.)))-.5;
-  r += z*1.7;
-  float a = vn(r*vec3(1.35, 1.1, 1.35)), b = vn(r*3.1+4.), c = vn(r*7.5+2.);
-  return vec2(a*.64+b*.25+c*.11, b*.62+c*.38);
-}
-vec3 lait(vec3 p, float ret) {
-  vec3 b = vec3(.93, .935, .93);
-  if(quan<.004)return b;
-  vec2 m = marbre(p);
-  float f = m.x, hy = clamp(p.y/haut, -.1, 1.15), cov = smoothstep(0., .42, quan*1.80-(1.-hy)-.22+(f-.5)*1.15);
-  float na = smoothstep(.34, .70, f), ve = 1.-smoothstep(.0, .045, abs(f-.485)), k = cov*clamp(mix(mix(.16, .62, plis), 1., na)*.92+ve*.40, 0., 1.)*ret;
-  vec3 ic = mix(enc, enb, smoothstep(1.-sepa, 1.12-sepa+.22, m.y*.75+f*.35+.10*sepa));
-  vec3 pa = mix(b, ic, .42);
-  vec3 c = mix(b, pa, smoothstep(0., .42, k));
-  return mix(c, ic, smoothstep(.34, .92, k));
-}
-// l'oeil : une flaque d'encre, deux reflets
+${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
 vec2 eye2(vec3 p, float s) {
   vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
   float a = -s*.05;
@@ -2719,7 +2731,10 @@ uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
 // avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
 uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
-uniform int nbr;
+// st : les sculptures, pieds et taille ; sd : de combien elles ont bougé
+uniform vec4 st[5];
+uniform vec3 sd[5];
+uniform int nbr, nst;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
   ivec2 c = ivec2(uv*si), mx = ivec2(si)-1;
@@ -2771,6 +2786,13 @@ void main() {
     w = max(length(u-vec3(0., 1., 0.))-1.3, 0.)*fs+.04;
     w = 1./(w*w*w);
     s += w*(fcv+u*fsv-P);
+    t += w;
+  }
+  for(int i = 0;i<5;i++)if(i<nst) {
+    vec3 u = P-st[i].xyz;
+    w = max(length(u.xz)-st[i].w, 0.)+max(abs(u.y-1.15*st[i].w)-1.25*st[i].w, 0.)+.03;
+    w = 1./(w*w*w);
+    s -= w*sd[i];
     t += w;
   }
   vec3 V = P+s/t;
@@ -4807,14 +4829,21 @@ function cadreNage() {
   Object.assign(CT, { x: 0, y: VOY.y, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
   VOY.hk = p ? 1.12 : 1.26;
   let x = W_ / 2 + Math.min(W_ * 0.17, 90);
+  // la sculpture du projet : devant, au bord de la lumière. ls : la moitié de sa largeur à l'écran
+  VOY.ss = p ? 0.62 : 0.86;
+  const ls = (0.95 * VOY.ss * CT.F * H_) / (2 * (CT.z + 1)),
+    sx = p ? 12 + ls : etapeBord() + 10 + ls;
   if (!p) {
-    // sur un grand écran, la lumière du fond se lève entre la fenêtre et lui : elle ne passe derrière aucun texte
+    // sur un grand écran, la lumière du fond se lève entre la sculpture et lui : elle ne passe derrière aucun texte
     const R = ((10.5 * CT.F) / (CT.z + 62)) * H_ * 0.5,
-      l = clamp(etapeBord() + R + 14, W_ * 0.5, W_ * 0.62);
+      l = clamp(etapeBord() + R + 14 + ls * 1.1, W_ * 0.5, W_ * 0.68);
     CT.shx = -pxp(l, 0)[0];
-    x = clamp(l + R + H_ * 0.075, W_ * 0.6, W_ - H_ * 0.17);
+    x = clamp(l + R + H_ * 0.06, W_ * 0.6, W_ - H_ * 0.17);
   }
-  VOY.x = mond(pxp(x, 0)[0], 0, -3, CT)[0];
+  const place = (x, z) => mond(pxp(x, 0)[0], 0, z, CT)[0];
+  VOY.x = place(x, -3);
+  VOY.sx = place(sx, -1);
+  VOY.sxn = place(p ? Math.max(sx, 118) : sx, -1); // son nom est plus large
   maisons();
 }
 function cadreAtelier() {
@@ -5043,8 +5072,10 @@ function maisons() {
   const p = portrait();
   for (const g of GT) {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
-    g.rh = g.q ? 0.46 : g === noire ? (p ? 0.62 : 0.8) : 0.35;
+    g.rh = g.q ? (p ? 0.4 : 0.46) : g === noire ? (p ? 0.56 : 0.72) : 0.35;
   }
+  // la goutte noire flotte au-dessus de son socle, là où viendra la prochaine sculpture
+  noire.h = [VOY.sxn, 0.33 * VOY.ss + noire.rh + 0.14, -1];
 }
 function vol(g, d, e) {
   const a = [...g.P],
@@ -5178,6 +5209,7 @@ function devenir(R) {
   if (av) {
     cacher();
     E.fgc = 0;
+    VOY.carte = '';
     E.tgc = 0;
     if (!g.noir && LUM.ecl > 0.1) jour();
     const o = L.R?.g;
@@ -5312,9 +5344,10 @@ function lever(R, d) {
       E.gpc = 1;
     });
     apres(d ? 0.12 : 0.44, () => {
+      sNote(R.g.n + 2, 0.05);
+      if (gde(R.id)?.q) return void (VOY.carte = R.id); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
-      sNote(R.g.n + 2, 0.05);
       if (E.fo === 7) reglerHorloge(10, 10);
     });
   }
@@ -5328,15 +5361,19 @@ function resculpter(s) {
   if (plonge_?.R === R) return void (plonge_.s = s);
   const c = (plonge_ = { R, s });
   E.fgc = 0;
+  VOY.carte = '';
   sGoutte(300, 0.09);
   onde(E.fc[0], E.fc[2] + 1, 0.7, 6);
   apres(0.3, () => {
     if (plonge_ === c) plonge_ = null;
     if (L.R !== R || L.occ) return; // on a refermé pendant qu'elle était sous l'eau
-    E.fo = c.s.fo;
-    E.fgc = 1;
     E.neuve = 1.3;
-    if (E.fo === 7) reglerHorloge(10, 10);
+    if (c.s.carte) VOY.carte = c.s.carte;
+    else {
+      E.fo = c.s.fo;
+      E.fgc = 1;
+      if (E.fo === 7) reglerHorloge(10, 10);
+    }
     sNote(JALONS.indexOf(c.s), 0.05);
     onde(E.fc[0], E.fc[2] + 1, 0.8, 8);
   });
@@ -5351,6 +5388,7 @@ function fermer(suite) {
   cacher();
   taire();
   E.fgc = 0;
+  VOY.carte = '';
   E.tgc = 0;
   apres(0.12, () => {
     E.gpc = 0;
@@ -5392,7 +5430,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          dire('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', [], true);
+          direEnBas('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -5468,13 +5506,17 @@ function voirProjets() {
   visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
-  dire(
+  direEnBas(
     PROJETS.length > 1
       ? PROJETS.length + ' problèmes qu’on lui a confiés. Faites défiler, je vous emmène.'
       : 'Un problème qu’on lui a confié. Donnez-le-moi.',
-    [],
-    true,
+    PROJETS.length > 1 ? 'Faites défiler, je vous emmène.' : 'Donnez-le-moi.',
   );
+}
+/* sous la fenêtre d'un projet. Sur un petit écran, il en dit moins ; sur un téléphone couché, il n'y a pas la place */
+function direEnBas(t, court) {
+  if (H_ < 480) return taire();
+  dire(H_ < 600 ? court : t, [], true);
 }
 
 /* ---- son bureau, d'abord ---- */
@@ -6081,6 +6123,7 @@ function pas(dt, eauAussi = true) {
   const n = dt > 0.02 ? 3 : 2;
   for (let i = 0; i < n; i++) vivre(dt / n, T);
   vieDesGouttes(dt);
+  sculpter(dt);
   tombe(dt);
   if (E.f === 'nage' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.12) {
     E.sil = 0;
@@ -6261,6 +6304,7 @@ function suivreMouvement(f, U0, sh0) {
     eiv: a.f.ei,
     bav: a.f.ba,
     bev: a.f.be,
+    ...sculpturesMobiles(),
   });
   plein('mou');
 }
@@ -6442,8 +6486,10 @@ function dessine() {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   U0.sh = [C0[0] + JR[0], C0[1] + JR[1]];
+  dessinerSculptures(U0, UE, 1, rh, false);
   uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
+  dessinerSculptures(U0, UE, 1, rh, true);
   encres(1, rh);
   gl.depthMask(false);
   lettres(1);
@@ -6495,8 +6541,10 @@ function dessine() {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  dessinerSculptures(U0, UE, 0, ih, false);
   uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
+  dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);
   encres(0, ih);
   lettres(0);
@@ -6581,12 +6629,14 @@ async function etalonner(avance) {
         B = VB.g[0],
         sv = [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v];
       Object.assign(g, { m: 'libre', r: 0.3, P: [0, 2, -1] });
+      Object.assign(SCU[0], { vu: true, P: [0, 0, -1], s: 0.8 });
       V.dG.set([0, 3, -3, 0.4, 0, 0, 1, 0]);
       V.nL = 1;
       VB.mode = 'centre';
       [B.x.v, B.y.v, B.w.v, B.h.v] = [W_ / 2, H_ / 2, 200, 60];
       dessine();
       V.nL = 0;
+      SCU[0].vu = false;
       [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
     },
     essai = (mp, n, tout) => {
@@ -6807,7 +6857,7 @@ const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
-const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0');
+const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/full-stack/g, 'full-\u2060stack'); // ni coupé en deux
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
 const suiteDe = (g) =>
   `<p>${fr_(g.d)}</p>` +
@@ -7179,6 +7229,7 @@ for (const g of visibles) {
   b.className = 'goutte' + (g.noir ? ' noire' : '');
   b.innerHTML = '<i></i><span></span>';
   b.lastChild.textContent = g.nom;
+  b.style.zIndex = visibles.length - visibles.indexOf(g); // la plus proche passe devant les suivantes
   g.b = b;
   boules.append(b);
   poignee(b, g, () => {
@@ -7751,6 +7802,10 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     cap: 0, // vers où il est tourné
     sens: -1, // de quel côté il se retourne
     x: 2.6, // sa place, à côté de la fenêtre
+    sx: -1, // et celle de la sculpture ; ss : sa taille ; sxn : la place du socle vide
+    ss: 0.8,
+    sxn: -1,
+    carte: '', // le projet dont la carte est ouverte, et sa sculpture à côté
     hk: 1.26,
     voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
     y: 1.3,
@@ -7759,24 +7814,17 @@ ETAPES.forEach((g, j) => (g.j = j));
 const enVoyage = () =>
     vue === 'projets' && scene === 'atelier' && !L.id && !L.occ && VOY.attend <= 0 && $('texte').hidden,
   etape = () => ETAPES[VOY.vise],
-  // il change de côté à chaque étape sur un téléphone, où la fenêtre est au milieu : la goutte suivante est toujours de l'autre
-  placeX = (j) => {
-    if (!portrait()) return VOY.x;
-    const i = Math.floor(j),
-      s = (k) => (k % 2 ? -1 : 1) * VOY.x;
-    return mix(s(i), s(i + 1), ss(0, 1, j - i));
-  };
+  // il reste du côté libre, et serpente un peu en chemin
+  placeX = (j) => VOY.x - 0.45 * Math.sin((j - Math.floor(j)) * PI) ** 2;
 
-/* où flotte une goutte : de loin, à fleur d'eau, un coup à gauche, un coup à droite ; quand on arrive, à la place de sa fenêtre */
+/* où flotte une goutte : de loin, au-dessus de sa sculpture ; quand on arrive, elle la quitte pour la place de sa fenêtre */
 function chemin(g) {
   const u = g.j - VOY.p,
     k = ss(0.04, 0.94, u),
-    p = portrait(),
     b = calme ? 0 : 1;
   return [
-    mix(g.h[0], (g.j % 2 ? -1 : 1) * 1.8 - (p ? 0 : 0.5), k) + Math.sin(T * 0.7 + g.ph) * 0.05 * b,
-    // les hauteurs alternent aussi : de n'importe où, on les voit toutes, sans qu'elles se cachent
-    mix(g.h[1], (g.j + 1) % 4 < 2 ? 1.7 : 0.75, k) + Math.sin(T * 1.05 + g.ph * 1.3) * 0.08 * b,
+    mix(g.h[0], fileX(g, u), k) + Math.sin(T * 0.7 + g.ph) * 0.04 * b,
+    mix(g.h[1], g.noir ? g.h[1] : 2.3 * VOY.ss + g.rh + 0.12, k) + Math.sin(T * 1.05 + g.ph * 1.3) * 0.05 * b,
     -1 - PAS * u,
   ];
 }
@@ -8045,6 +8093,290 @@ function marquerEtape() {
 }
 marquerEtape();
 
+/* ================= LES SCULPTURES : une par projet =================
+   Dans le tunnel, chacune attend sous sa goutte, les pieds dans l'eau, l'une derrière l'autre jusqu'à la lumière.
+   Quand on ouvre une carte, celle du projet replonge et ressort à côté.
+   fo, dans src/contenu.js, dit laquelle : 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie.
+   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). La goutte noire, elle, attend sur un socle vide.
+   Chacune mesure environ 2,3 de haut, socle compris, et tient dans un cylindre de 0,95 de rayon */
+const FSCU =
+  COM +
+  `
+uniform vec3 sol, bru, lpo, ldi;
+uniform float soi, lamp;
+` +
+  BRUME +
+  FORMES_DE_BASE +
+  `
+in vec2 uv;
+out vec4 o;
+uniform vec2 A, sh;
+uniform vec3 cam, lo, hi, pos, enc, enb, acc;
+uniform float F, mir, px, quan, sepa, haut, amb, plis, remp;
+uniform int zero;
+// de quoi est faite la pièce la plus proche : 0, marbrée ; 1, d'une seule couleur ; 2, le socle
+float ma_ = 0.;
+float cadeau(vec3 p, out float e) {
+  float l = .02+.07*(.5+.5*sin(ft*1.1));
+  float d = bte(p-vec3(0., .46, 0.), vec3(.52, .46, .52), .06);
+  vec3 q = p-vec3(0., 1.02+l, 0.);
+  d = min(d, bte(q, vec3(.60, .12, .60), .05));
+  e = min(bte(p-vec3(0., .46, 0.), vec3(.115, .465, .555), .02), bte(p-vec3(0., .46, 0.), vec3(.555, .465, .115), .02));
+  e = min(e, min(bte(q, vec3(.115, .145, .635), .025), bte(q, vec3(.635, .145, .115), .025)));
+  // le noeud : deux boucles, et deux bouts qui retombent
+  q.y -= .15;
+  q.x = abs(q.x);
+  e = min(e, cap(q, vec3(.06, .03, .06), vec3(.40, .02, .46), .045, .06));
+  e = min(e, ell(q-vec3(0., .05, 0.), vec3(.12, .10, .13)));
+  q -= vec3(.27, .19, 0.);
+  q.xy = mat2(.853, -.522, .522, .853)*q.xy;
+  float r = length(q.xy*vec2(.85, 1.35))-.235;
+  e = min(e, (length(vec2(r, max(abs(q.z)-.08, 0.)))-.045)*.74);
+  return d;
+}
+float panneaux(vec3 p, out float e) {
+  e = min(cap(p, vec3(0., -.1, 0.), vec3(0., 1.66, 0.), .075, .06), length(p-vec3(0., 1.76, 0.))-.12);
+  float d = 9.;
+  for(int i = 0;i<3;i++) {
+    float f = float(i), a = (i==0?.34:i==1?-.42:.16)+.07*sin(ft*.9+f*2.), L = .70-.07*f, h = .165;
+    vec3 q = p-vec3(0., 1.40-.42*f, 0.);
+    q.xz = mat2(cos(a), -sin(a), sin(a), cos(a))*q.xz;
+    if(i==1)q.x = -q.x;
+    q -= vec3(.12, 0., .085);
+    float b = max(abs(q.y)-h, max(-q.x-L*.78, (q.x-L+abs(q.y)*1.15)*.656));
+    d = min(d, sM(b, abs(q.z)-.05, .05)-.012);
+  }
+  return d;
+}
+float commode(vec3 p, out float e) {
+  float d = bte(p-vec3(0., .86, 0.), vec3(.58, .64, .36), .05);
+  d = min(d, cap(vec3(abs(p.x)-.46, p.y, abs(p.z)-.25), vec3(0., -.05, 0.), vec3(-.02, .26, 0.), .05, .075));
+  e = bte(p-vec3(0., 1.54, 0.), vec3(.66, .055, .44), .04);
+  for(int i = 0;i<3;i++) {
+    float f = float(i), t = .5+.5*sin(ft*.6+f*2.1), u = .07+.36*t*t, y = .46+.40*f;
+    d = min(d, bte(p-vec3(0., y, .06+u), vec3(.51, .168, .31), .035));
+    e = min(e, length(vec3(abs(p.x)-.21, p.y-y, p.z-.42-u))-.058);
+  }
+  return d;
+}
+float parapluie(vec3 p, out float e) {
+  e = 9.;
+  // les marchés montent et descendent, à l'abri
+  for(int i = 0;i<4;i++) {
+    float f = float(i), h = .30+.13*f+.10*sin(ft*1.2+f*1.9);
+    e = min(e, bte(p-vec3(-.51+.34*f, h*.5, 0.), vec3(.125, h*.5+.03, .16), .035));
+  }
+  float a = .10+.03*sin(ft*.8);
+  p.xy = mat2(cos(a), -sin(a), sin(a), cos(a))*p.xy;
+  e = min(e, min(cap(p, vec3(0., -.1, 0.), vec3(0., 1.75, 0.), .040, .035), cap(p, vec3(0., 1.74, 0.), vec3(0., 1.96, 0.), .055, .012)));
+  vec3 q = p-vec3(0., 1.00, 0.);
+  float t = atan(q.z, q.x), l = length(q*vec3(1., 1.15, 1.));
+  return max(abs(l-.92-.014*cos(t*8.))-.022, (.05+.10*abs(sin(t*4.))-q.y)*.8)*.86;
+}
+float sculpture(vec3 p) {
+  float lo_ = length(p-vec3(0., 1.15, 0.))-1.55;
+  if(lo_>.4) {
+    ma_ = 0.;
+    return lo_;
+  }
+  vec2 c = vec2(length(p.xz)-.74, abs(p.y-.12)-.16);
+  float so = min(max(c.x, c.y), 0.)+length(max(c, 0.))-.05, d = 9., e = 9.;
+  p.y -= .33;
+  if(fo>0&&fo<11)d = forme(p);
+  else if(fo>10) {
+    float a = sin(ft*.5)*.26+(fo==11?.52:fo==12?.10:fo==13?-.62:.22);
+    p.xz = mat2(cos(a), -sin(a), sin(a), cos(a))*p.xz;
+    d = fo==11?cadeau(p, e):fo==12?panneaux(p, e):fo==13?commode(p, e):parapluie(p, e);
+  }
+  ma_ = so<min(d, e)?2.:e<d?1.:0.;
+  return min(so, min(d, e));
+}
+// là où elle sort de l'eau, elle s'évase un peu
+float tout(vec3 P) {
+  float d = sculpture((P-fc)/fs)*fs;
+  return d<.5?sm(d, P.y+.05+2.4*max(d-.10, 0.), .16):d;
+}
+float ombre(vec3 p, vec3 l, float m) {
+  float r = 1., t = .05;
+  for(int i = 0;i<8;i++) {
+    float d = tout(p+l*t);
+    r = min(r, 7.*d/t);
+    t += clamp(d, .05, .5);
+    if(r<.02||t>min(m, 2.6*fs))break;
+  }
+  return clamp(r, 0., 1.);
+}
+${ECLAIRAGE}void main() {
+  vec2 p = (uv*2.-1.)*A;
+  vec3 rd = normalize(vec3(p+sh, -F)), ro = cam;
+  float tf = rd.y<-1e-4?-cam.y/rd.y:1e4, t0 = .05;
+  if(mir>.5) {
+    if(rd.y>-1e-4)discard;
+    ro.y = -ro.y;
+    rd.y = -rd.y;
+    t0 = tf;
+    tf = 1e4;
+  }
+  vec3 a_ = (lo-ro)/rd, b_ = (hi-ro)/rd, mi = min(a_, b_), mx = max(a_, b_);
+  float t = max(t0, max(mi.x, max(mi.y, mi.z))), tm, mn = 9.;
+  tf = min(tf, min(mx.x, min(mx.y, mx.z)));
+  if(t>tf)discard;
+  tm = t;
+  bool hit = false;
+  for(int i = 0;i<64;i++) {
+    float d = tout(ro+rd*t);
+    if(d<px*t*.5) {
+      hit = true;
+      break;
+    }
+    float e = d/(t*px);
+    if(e<mn) {
+      mn = e;
+      tm = t;
+    }
+    t += max(d*.92, px*t*.4);
+    if(t>tf)break;
+  }
+  float al = 1.;
+  if(!hit) {
+    if(mn>1.1)discard;
+    t = tm;
+    al = 1.-smoothstep(0., 1.1, mn);
+  }
+  vec3 P = ro+rd*t, v = -rd, n = vec3(0.);
+  gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
+  float ep = max(.004, px*t*.8);
+  for(int i = zero;i<4;i++) {
+    vec3 k = .5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.);
+    n += k*tout(P+k*ep);
+  }
+  n = normalize(n);
+  tout(P);
+  float m = ma_, ao = mix(.35, 1., clamp(tout(P+n*.10*fs)/(.10*fs), 0., 1.)*.5+clamp(tout(P+n*.32*fs)/(.32*fs), 0., 1.)*.5);
+  vec3 q = (P-fc)/fs, a = m>1.5?vec3(.94, .935, .92)*(.93+.10*vn(q*5.)):m>.5?acc:lait(pos*vec3(1., 0., 1.)+q*2.1+vec3(0., .4, 0.), 1.);
+  vec3 c = eclaire(P, n, v, a, m>.5?.85:.65, ao, m>1.5?.75:.45);
+  c *= mix(1., .72, exp(-max(P.y, 0.)*5.));
+  c = mix(c, brume(rd), clamp(1.-exp(-t*.0125)+.16*exp(-max(P.y, 0.)*1.1)*smoothstep(4., 14., t), 0., 1.));
+  o = vec4(ton(c)*al, al);
+}
+`;
+
+/* ---- où elles se tiennent ----
+   g : de 0, sous l'eau, à 1, debout ; c : à côté d'une carte plutôt que dans le tunnel ; P : ses pieds ; s : sa taille ;
+   A : où elle était à l'image d'avant, pour que ses contours restent nets quand elle bouge */
+const SCU = ETAPES.map((g) => ({ g, v: nb(), c: false, P: [0, -9, -1], s: 1, A: null, mouille: false }));
+/* sa file dans le tunnel, un peu à gauche, un peu à droite : de n'importe où, on voit les suivantes. La première vient à sa place */
+function fileX(g, u) {
+  const p = portrait(),
+    l = (p ? -1.1 : 0) + (g.j % 2 ? -1 : 1) * (p ? mix(0.15, 0.6, clamp(u - 1)) : mix(0.3, 0.9, clamp(u - 1)));
+  return mix(g.noir ? VOY.sxn : VOY.sx, l, ss(0, 1, u));
+}
+function sculpter(dt) {
+  for (const S of SCU) {
+    const { g, v } = S,
+      u = g.j - VOY.p,
+      carte = VOY.carte === g.id;
+    let but;
+    if (S.c !== carte) {
+      // elle replonge d'abord, puis change de place
+      but = 0;
+      if (v.v < 0.03) {
+        S.c = carte;
+        S.A = null;
+      }
+    } else if (carte) but = !SCU.some((o) => o !== S && o.c && o.v.v > 0.15) && E.fg.v < 0.15; // la précédente d'abord
+    else but = vue === 'projets' && scene === 'atelier' && !L.id && !g.cache && !(g.nait > 0);
+    if (calme) v.v = +but;
+    else if (but) res(v, 1, S.c ? 46 : 34, S.c ? 7.4 : 8.6, dt);
+    else res(v, 0, S.c ? 144 : 60, S.c ? 24 : 15, dt);
+    v.v = Math.max(0, v.v);
+    if (S.c) {
+      // sur un téléphone, elle est posée sur la carte : elle monte et retombe avec elle
+      const h = Math.min(1, v.v),
+        pose = E.fc[1] > 1 ? (1 - E.gp.v) * 2.02 * E.bh[1] : 0;
+      S.s = 0.88 * E.fs.v * (0.25 + 0.75 * v.v);
+      S.P = [E.fc[0], E.fc[1] - pose - (1 - h) * 1.2 * E.fsc, E.fc[2] - (1 - h) * E.recul];
+      S.vu = v.v > 0.02;
+      continue;
+    }
+    // celle qu'on dépasse replonge ; celles qui arrivent au loin sortent de l'eau
+    const h = v.v * ss(-0.5, -0.06, u) * ss(5.4, 4.6, u),
+      x = fileX(g, u),
+      z = -1 - PAS * u;
+    S.s = VOY.ss;
+    S.P = [x, Math.min(0.03, (h - 1) * 2.45 * S.s), z];
+    S.vu = h > 0.02 && u > -0.6 && u < 5.4;
+    const m = h > 0.12;
+    if (m !== S.mouille) {
+      S.mouille = m;
+      if (Math.abs(u) < 1.6 && scene === 'atelier') {
+        onde(x, z, 0.8 * S.s + 0.2, m ? 17 : -13);
+        if (Math.abs(u) < 0.6) {
+          sPlouf(0.08);
+          if (m) gouttes(2, [x, 0.2, z], 0.6);
+        }
+      }
+    }
+  }
+}
+/* les plus lointaines d'abord ; devant : celles qui sont entre lui et nous. Lui se dessine entre les deux */
+const visiblesScu = () =>
+  SCU.filter((S) => S.vu && S.P[2] < C.z - 1.4)
+    .sort((a, b) => a.P[2] - b.P[2])
+    .slice(-5);
+function dessinerSculptures(U0, UE, mir, h, devant) {
+  for (const S of visiblesScu()) {
+    if (S.P[2] > (S.c ? 9 : E.z) !== devant) continue;
+    const [x, y, z] = S.P,
+      s = S.s,
+      r = 1.04 * s,
+      lo = [x - r, Math.max(-0.05, y), z - r],
+      hi = [x + r, y + 2.42 * s, z + r],
+      cad = boite(lo, hi, mir);
+    if (hi[1] < 0 || cad[2] <= cad[0] || cad[3] <= cad[1]) continue;
+    const { g } = S;
+    uni('scu', U0, {
+      mir,
+      cad,
+      lo,
+      hi,
+      px: 2 / (h * C.F),
+      fc: S.P,
+      fs: s,
+      fo: g.noir ? 0 : g.fo,
+      ft: T,
+      pos: [x, 0, z],
+      enc: g.enc,
+      enb: g.enb,
+      acc: g.acc || g.enb,
+      quan: 1,
+      sepa: 0.5,
+      haut: 5.6,
+      plis: 0.6,
+      amb: 1,
+      soi: UE.soi,
+      zero: 0,
+    });
+    carre('scu');
+  }
+}
+/* de combien chacune a bougé depuis l'image d'avant */
+function sculpturesMobiles() {
+  const st = new Float32Array(20),
+    sd = new Float32Array(15);
+  let n = 0;
+  for (const S of SCU) {
+    const p = [...S.P, S.s];
+    if (S.vu && S.P[2] < C.z - 1.4 && n < 5) {
+      st.set(p, n * 4);
+      if (S.A) sd.set([0, 1, 2].map((i) => p[i] - S.A[i]), n * 3);
+      n++;
+    }
+    S.A = S.vu ? p : null;
+  }
+  return { st, sd, nst: n };
+}
+
 /* ================= LA CONVERSATION ================= */
 const champQ = $('q'),
   NB = '\u00a0';
@@ -8130,7 +8462,9 @@ function placerParole() {
     '--dl',
     (p
       ? e.classList.contains('bas')
-        ? W_ * (vue === 'projets' ? 0.6 : 0.39)
+        ? vue === 'projets'
+          ? W_ - 40
+          : W_ * 0.39
         : W_ - 2 * m
       : e.classList.contains('bas')
         ? Math.min(300, (W_ - 480) / 2 - m - 18)

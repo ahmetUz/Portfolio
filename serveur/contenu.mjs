@@ -44,7 +44,10 @@ const ESPRIT = {
    suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
    mots : les autres noms sous lesquels on peut le demander
-   encre : deux couleurs, sa sculpture (fo), et la couleur du titre. Jamais de vert : voir sa réponse dans src/dialogue.js */
+   fo : sa sculpture. 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie ; ou une forme plus simple, de 1 à 10,
+        parmi celles du parcours, plus bas. Voir src/sculptures.js
+   encre : enc et enb, ses deux couleurs ; acc, facultative, celle des détails de la sculpture ; css, celle du titre.
+        Jamais de vert : voir sa réponse dans src/dialogue.js */
 const PROJETS = [
   {
     t: 'UniCSE',
@@ -77,7 +80,7 @@ const PROJETS = [
     ],
     avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
     mots: ['unice', 'uni cse', 'goodwave'],
-    fo: 4,
+    fo: 11, // un cadeau : les chèques cadeaux
     enc: [0.16, 0.006, 0.56], // le violet et le rouge de leur logo
     enb: [0.8, 0.012, 0.05],
     css: '#6a08d4',
@@ -98,7 +101,7 @@ const PROJETS = [
     suite: [
       [
         'Son rôle',
-        'Développeur full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
+        'Ingénieur informatique full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
       ],
       [
         'Ce qu’il a fait',
@@ -134,7 +137,7 @@ const PROJETS = [
       'React',
     ],
     mots: ['nesil', 'bon a tirer', 'bons a tirer', 'signaletique'],
-    fo: 7,
+    fo: 12, // des panneaux : la signalétique
     enc: [0.13, 0.034, 0.01], // le brun et le cuivre de leur logo
     enb: [0.6, 0.3, 0.17],
     css: '#5d321c',
@@ -175,7 +178,7 @@ const PROJETS = [
       'TypeScript',
     ],
     mots: ['menuiserie', 'menuisier'],
-    fo: 3,
+    fo: 13, // une commode, et ses tiroirs
     enc: [0.86, 0.17, 0.01],
     enb: [0.05, 0.025, 0.26],
     css: '#b93705',
@@ -190,7 +193,7 @@ const PROJETS = [
     q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger ?',
     d: 'ESTER conseille les entreprises et les investisseurs sur ces risques. Ahmet développe les outils que ses équipes utilisent en interne.',
     suite: [
-      ['Son rôle', 'Développeur full-stack .NET chez ESTER.'],
+      ['Son rôle', 'Ingénieur informatique full-stack .NET chez ESTER.'],
       [
         'Ce qu’il a fait',
         [
@@ -223,7 +226,8 @@ const PROJETS = [
       'PowerShell',
     ],
     mots: ['ester', 'esterfinance', 'ester finance'],
-    fo: 5, // des barres qui montent
+    fo: 14, // un parapluie : la couverture contre les marchés
+    acc: [0.9, 0.9, 0.88],
     enc: [0.004, 0.17, 0.62], // le bleu et la nuit de leur logo
     enb: [0.006, 0.012, 0.045],
     css: '#0b5fa5',
@@ -250,7 +254,7 @@ const PARCOURS = [
   {
     quand: '2022 – 2026',
     t: 'École 42',
-    q: 'Il en sort expert en architecture informatique, niveau bac+5 (RNCP 7).',
+    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
     d: 'D’abord les fondations : C, C++, algorithmes, mémoire, réseaux. Puis l’IA : un réseau de neurones écrit de zéro, et un autre qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,
     enc: [0.9, 0.3, 0.02],
@@ -267,14 +271,14 @@ const PARCOURS = [
   {
     quand: 'Depuis 2025',
     t: 'Nesil France',
-    q: 'Développeur full-stack, de l’architecture à la mise en production.',
+    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
     d: 'Il a construit en autonomie l’application qui prépare leurs bons à tirer. Ce qui prenait environ deux heures ne prend plus que 10 à 20 minutes.',
     projet: 'Nesil France',
   },
   {
     quand: 'Aujourd’hui',
     t: 'ESTER',
-    q: 'Développeur full-stack .NET.',
+    q: 'Ingénieur informatique full-stack .NET.',
     d: 'Il construit les outils que les équipes utilisent en interne : données de marché, calcul des prix, relation client.',
     projet: 'ESTER',
   },

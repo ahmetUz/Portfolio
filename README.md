@@ -44,6 +44,7 @@ Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se me
 | `src/dialogue.js` | les réponses et les gestes du géant |
 | `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
+| `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |
 | `src/code.js` | le code à l'écran, sur les murs et qui tombe |

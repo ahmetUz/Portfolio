@@ -392,6 +392,7 @@ const LOURD = () => ({
   gly: [VGLY, FGLY],
   lieu: [VS, FLIEU],
   etr: [VETR, FETR],
+  scu: [VETR, FSCU], // voir sculptures.js
   fond: [VS, FOND],
   bil: [VBIL, FBIL],
   pou: [VPOU, FPOU],
@@ -459,7 +460,7 @@ async function installerMonde(avance) {
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);
-  for (const k of ['etr', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
+  for (const k of ['etr', 'scu', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
   V.vide = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, V.vide);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array([50]));

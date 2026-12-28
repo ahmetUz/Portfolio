@@ -58,12 +58,14 @@ async function etalonner(avance) {
         B = VB.g[0],
         sv = [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v];
       Object.assign(g, { m: 'libre', r: 0.3, P: [0, 2, -1] });
+      Object.assign(SCU[0], { vu: true, P: [0, 0, -1], s: 0.8 });
       V.dG.set([0, 3, -3, 0.4, 0, 0, 1, 0]);
       V.nL = 1;
       VB.mode = 'centre';
       [B.x.v, B.y.v, B.w.v, B.h.v] = [W_ / 2, H_ / 2, 200, 60];
       dessine();
       V.nL = 0;
+      SCU[0].vu = false;
       [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
     },
     essai = (mp, n, tout) => {

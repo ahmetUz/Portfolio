@@ -8,7 +8,7 @@ const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
-const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0');
+const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/full-stack/g, 'full-\u2060stack'); // ni coupé en deux
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
 const suiteDe = (g) =>
   `<p>${fr_(g.d)}</p>` +
@@ -380,6 +380,7 @@ for (const g of visibles) {
   b.className = 'goutte' + (g.noir ? ' noire' : '');
   b.innerHTML = '<i></i><span></span>';
   b.lastChild.textContent = g.nom;
+  b.style.zIndex = visibles.length - visibles.indexOf(g); // la plus proche passe devant les suivantes
   g.b = b;
   boules.append(b);
   poignee(b, g, () => {

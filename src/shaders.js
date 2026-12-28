@@ -60,6 +60,11 @@ vec4 prj(vec3 w) {
 
 /* ---- le lieu : l'intérieur de l'ordi. Des accolades géantes et des murs de code, qui deviennent les arches d'un tunnel ----
    code : 1 = tout est écrit, 0 = tout est bâti. gra : ce qui reste gravé et luit un peu dans la pierre */
+const BRUME = `vec3 brume(vec3 rd) {
+  float s = max(-rd.z, 0.);
+  return bru*(.42+.30*pow(s, 10.)+1.05*pow(s, 90.))+sol*soi*.16*pow(s, 260.);
+}
+`;
 const LIEU = `
 uniform vec3 sol, bru, lpo, ldi;
 // avz : les mètres parcourus dans le tunnel, d'un projet à l'autre. Lui et la caméra ne bougent pas : c'est le lieu qui défile
@@ -67,11 +72,7 @@ uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz;
 uniform sampler2D TK;
 uniform vec4 pt;
 const float RA = 7.2;
-vec3 brume(vec3 rd) {
-  float s = max(-rd.z, 0.);
-  return bru*(.42+.30*pow(s, 10.)+1.05*pow(s, 90.))+sol*soi*.16*pow(s, 260.);
-}
-vec3 encre_(float k) {
+${BRUME}vec3 encre_(float k) {
   float m = mod(k*2.+1., 7.);
   return m<1.?vec3(1., .44, .15):m<4.?vec3(.86, .86, .93):m<5.?vec3(.46, .36, .95):vec3(.74, .74, .82);
 }
@@ -190,7 +191,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 `;
 
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
-const SDF = `
+const FORMES_DE_BASE = `
 uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
 uniform vec4 ba[6], bb[6], bd[6], be[6], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
@@ -366,7 +367,10 @@ float forme(vec3 p) {
   }
   return d;
 }
-// le mot : une carte de distances, gonflée comme un ballon. tc : centre et avancement ; tv : demi-taille, unité, rondeur
+`;
+const SDF =
+  FORMES_DE_BASE +
+  `// le mot : une carte de distances, gonflée comme un ballon. tc : centre et avancement ; tv : demi-taille, unité, rondeur
 float mot(vec3 p) {
   vec3 q = p-tc.xyz;
   float g = tc.w;
@@ -506,6 +510,67 @@ void main() {
   gl_Position = vec4(p/A, 0., 1.);
 }
 `;
+/* la lumière, l'encre et le lait : pour lui, et pour les sculptures (voir sculptures.js) */
+const ECLAIRAGE = `vec3 envi(vec3 r, vec3 p, vec3 lv, float li) {
+  vec3 sv = normalize(vec3(0., 1.5, -60.)-p);
+  float s = dot(r, sv);
+  vec3 c = bru*(.20+.25*max(r.y, 0.));
+  if(r.z<0.) {
+    float g = length(r.xy)/max(-r.z, .06);
+    float ba = .5+.5*sin(9./max(g, .24)+1.);
+    c += bru*(.20+.75*exp(-g*1.4))*(.35+.65*ba);
+  }
+  c += sol*soi*(smoothstep(.972, .984, s)*1.5+.30*pow(max(s, 0.), 18.));
+  c *= r.y<0.?.45:1.;
+  c += vec3(1., .96, .9)*li*(pow(max(dot(r, lv), 0.), 420.)*9.+pow(max(dot(r, lv), 0.), 34.)*.16);
+  vec3 bl = normalize(vec3(-.50, .56, .66)), bx = normalize(cross(vec3(0., 1., 0.), bl)), by = cross(bl, bx);
+  float bd = dot(r, bl);
+  vec2 bq = vec2(dot(r, bx), dot(r, by))/max(bd, .05);
+  float bo = length(max(abs(bq)-vec2(.20, .34), 0.))-.10;
+  c += vec3(.95, .97, 1.)*remp*step(.05, bd)*(smoothstep(.10, -.10, bo)*(2.4+1.2*bq.y)+.35*exp(-max(bo, 0.)*3.5));
+  return c;
+}
+vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
+  vec3 lv = lpo-p;
+  float ld = length(lv);
+  lv /= ld;
+  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
+  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
+  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
+  vec3 sv = normalize(vec3(0., 3., -40.)-p);
+  float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
+  float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
+  kf *= kf;
+  vec3 c = al*(vec3(1., .957, .89)*li*kd+sol*soi*kb*.85+(bru*(.60+.40*n.y)*1.5+vec3(.95, .965, 1.)*remp*(kf*.95+.10)+sol*soi*.30*clamp(.15-n.y*.95, 0., 1.)*exp(-max(p.y, 0.)*.10)+vec3(.012))*ao*amb);
+  c += mix(vec3(1.), al, .72)*sol*soi*pow(1.-nv, 2.2)*tr*(.22+1.35*smoothstep(-.75, .35, dot(n, sv)));
+  vec3 r = reflect(-v, n);
+  float fr = .035+.965*pow(1.-nv, 5.);
+  vec3 e = envi(r, p, lv, li*so);
+  return mix(c, e, fr*gl)+e*.060*gl;
+}
+// l'encre dans le lait : nappes, filets et marbrures qui descendent depuis la fêlure
+vec2 marbre(vec3 p) {
+  vec3 q = (p-pos*vec3(1., .0, 1.))*.62;
+  float t = ft*.05;
+  vec3 w = vec3(vn(q*.95+vec3(0., t*2., 0.)), vn(q*.95+vec3(5.2, t*1.4, 1.3)), vn(q*.95+vec3(1.7, 9.2, -t*1.2)))-.5;
+  vec3 r = q*.9+w*3.1;
+  vec3 z = vec3(vn(r*1.3+7.), vn(r*1.3+vec3(3.1, 1., t)), vn(r*1.3+vec3(8., t, 2.)))-.5;
+  r += z*1.7;
+  float a = vn(r*vec3(1.35, 1.1, 1.35)), b = vn(r*3.1+4.), c = vn(r*7.5+2.);
+  return vec2(a*.64+b*.25+c*.11, b*.62+c*.38);
+}
+vec3 lait(vec3 p, float ret) {
+  vec3 b = vec3(.93, .935, .93);
+  if(quan<.004)return b;
+  vec2 m = marbre(p);
+  float f = m.x, hy = clamp(p.y/haut, -.1, 1.15), cov = smoothstep(0., .42, quan*1.80-(1.-hy)-.22+(f-.5)*1.15);
+  float na = smoothstep(.34, .70, f), ve = 1.-smoothstep(.0, .045, abs(f-.485)), k = cov*clamp(mix(mix(.16, .62, plis), 1., na)*.92+ve*.40, 0., 1.)*ret;
+  vec3 ic = mix(enc, enb, smoothstep(1.-sepa, 1.12-sepa+.22, m.y*.75+f*.35+.10*sepa));
+  vec3 pa = mix(b, ic, .42);
+  vec3 c = mix(b, pa, smoothstep(0., .42, k));
+  return mix(c, ic, smoothstep(.34, .92, k));
+}
+`;
 const FETR =
   COM +
   LIEU +
@@ -595,66 +660,7 @@ float ombre(vec3 p, vec3 l, float m) {
   }
   return clamp(r, 0., 1.);
 }
-vec3 envi(vec3 r, vec3 p, vec3 lv, float li) {
-  vec3 sv = normalize(vec3(0., 1.5, -60.)-p);
-  float s = dot(r, sv);
-  vec3 c = bru*(.20+.25*max(r.y, 0.));
-  if(r.z<0.) {
-    float g = length(r.xy)/max(-r.z, .06);
-    float ba = .5+.5*sin(9./max(g, .24)+1.);
-    c += bru*(.20+.75*exp(-g*1.4))*(.35+.65*ba);
-  }
-  c += sol*soi*(smoothstep(.972, .984, s)*1.5+.30*pow(max(s, 0.), 18.));
-  c *= r.y<0.?.45:1.;
-  c += vec3(1., .96, .9)*li*(pow(max(dot(r, lv), 0.), 420.)*9.+pow(max(dot(r, lv), 0.), 34.)*.16);
-  vec3 bl = normalize(vec3(-.50, .56, .66)), bx = normalize(cross(vec3(0., 1., 0.), bl)), by = cross(bl, bx);
-  float bd = dot(r, bl);
-  vec2 bq = vec2(dot(r, bx), dot(r, by))/max(bd, .05);
-  float bo = length(max(abs(bq)-vec2(.20, .34), 0.))-.10;
-  c += vec3(.95, .97, 1.)*remp*step(.05, bd)*(smoothstep(.10, -.10, bo)*(2.4+1.2*bq.y)+.35*exp(-max(bo, 0.)*3.5));
-  return c;
-}
-vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
-  vec3 lv = lpo-p;
-  float ld = length(lv);
-  lv /= ld;
-  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
-  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
-  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
-  vec3 sv = normalize(vec3(0., 3., -40.)-p);
-  float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
-  float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
-  kf *= kf;
-  vec3 c = al*(vec3(1., .957, .89)*li*kd+sol*soi*kb*.85+(bru*(.60+.40*n.y)*1.5+vec3(.95, .965, 1.)*remp*(kf*.95+.10)+sol*soi*.30*clamp(.15-n.y*.95, 0., 1.)*exp(-max(p.y, 0.)*.10)+vec3(.012))*ao*amb);
-  c += mix(vec3(1.), al, .72)*sol*soi*pow(1.-nv, 2.2)*tr*(.22+1.35*smoothstep(-.75, .35, dot(n, sv)));
-  vec3 r = reflect(-v, n);
-  float fr = .035+.965*pow(1.-nv, 5.);
-  vec3 e = envi(r, p, lv, li*so);
-  return mix(c, e, fr*gl)+e*.060*gl;
-}
-// l'encre dans le lait : nappes, filets et marbrures qui descendent depuis la fêlure
-vec2 marbre(vec3 p) {
-  vec3 q = (p-pos*vec3(1., .0, 1.))*.62;
-  float t = ft*.05;
-  vec3 w = vec3(vn(q*.95+vec3(0., t*2., 0.)), vn(q*.95+vec3(5.2, t*1.4, 1.3)), vn(q*.95+vec3(1.7, 9.2, -t*1.2)))-.5;
-  vec3 r = q*.9+w*3.1;
-  vec3 z = vec3(vn(r*1.3+7.), vn(r*1.3+vec3(3.1, 1., t)), vn(r*1.3+vec3(8., t, 2.)))-.5;
-  r += z*1.7;
-  float a = vn(r*vec3(1.35, 1.1, 1.35)), b = vn(r*3.1+4.), c = vn(r*7.5+2.);
-  return vec2(a*.64+b*.25+c*.11, b*.62+c*.38);
-}
-vec3 lait(vec3 p, float ret) {
-  vec3 b = vec3(.93, .935, .93);
-  if(quan<.004)return b;
-  vec2 m = marbre(p);
-  float f = m.x, hy = clamp(p.y/haut, -.1, 1.15), cov = smoothstep(0., .42, quan*1.80-(1.-hy)-.22+(f-.5)*1.15);
-  float na = smoothstep(.34, .70, f), ve = 1.-smoothstep(.0, .045, abs(f-.485)), k = cov*clamp(mix(mix(.16, .62, plis), 1., na)*.92+ve*.40, 0., 1.)*ret;
-  vec3 ic = mix(enc, enb, smoothstep(1.-sepa, 1.12-sepa+.22, m.y*.75+f*.35+.10*sepa));
-  vec3 pa = mix(b, ic, .42);
-  vec3 c = mix(b, pa, smoothstep(0., .42, k));
-  return mix(c, ic, smoothstep(.34, .92, k));
-}
-// l'oeil : une flaque d'encre, deux reflets
+${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
 vec2 eye2(vec3 p, float s) {
   vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
   float a = -s*.05;
@@ -1241,7 +1247,10 @@ uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
 // avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
 uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
-uniform int nbr;
+// st : les sculptures, pieds et taille ; sd : de combien elles ont bougé
+uniform vec4 st[5];
+uniform vec3 sd[5];
+uniform int nbr, nst;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
   ivec2 c = ivec2(uv*si), mx = ivec2(si)-1;
@@ -1293,6 +1302,13 @@ void main() {
     w = max(length(u-vec3(0., 1., 0.))-1.3, 0.)*fs+.04;
     w = 1./(w*w*w);
     s += w*(fcv+u*fsv-P);
+    t += w;
+  }
+  for(int i = 0;i<5;i++)if(i<nst) {
+    vec3 u = P-st[i].xyz;
+    w = max(length(u.xz)-st[i].w, 0.)+max(abs(u.y-1.15*st[i].w)-1.25*st[i].w, 0.)+.03;
+    w = 1./(w*w*w);
+    s -= w*sd[i];
     t += w;
   }
   vec3 V = P+s/t;

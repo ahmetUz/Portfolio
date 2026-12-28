@@ -19,6 +19,10 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     cap: 0, // vers où il est tourné
     sens: -1, // de quel côté il se retourne
     x: 2.6, // sa place, à côté de la fenêtre
+    sx: -1, // et celle de la sculpture ; ss : sa taille ; sxn : la place du socle vide
+    ss: 0.8,
+    sxn: -1,
+    carte: '', // le projet dont la carte est ouverte, et sa sculpture à côté
     hk: 1.26,
     voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
     y: 1.3,
@@ -27,24 +31,17 @@ ETAPES.forEach((g, j) => (g.j = j));
 const enVoyage = () =>
     vue === 'projets' && scene === 'atelier' && !L.id && !L.occ && VOY.attend <= 0 && $('texte').hidden,
   etape = () => ETAPES[VOY.vise],
-  // il change de côté à chaque étape sur un téléphone, où la fenêtre est au milieu : la goutte suivante est toujours de l'autre
-  placeX = (j) => {
-    if (!portrait()) return VOY.x;
-    const i = Math.floor(j),
-      s = (k) => (k % 2 ? -1 : 1) * VOY.x;
-    return mix(s(i), s(i + 1), ss(0, 1, j - i));
-  };
+  // il reste du côté libre, et serpente un peu en chemin
+  placeX = (j) => VOY.x - 0.45 * Math.sin((j - Math.floor(j)) * PI) ** 2;
 
-/* où flotte une goutte : de loin, à fleur d'eau, un coup à gauche, un coup à droite ; quand on arrive, à la place de sa fenêtre */
+/* où flotte une goutte : de loin, au-dessus de sa sculpture ; quand on arrive, elle la quitte pour la place de sa fenêtre */
 function chemin(g) {
   const u = g.j - VOY.p,
     k = ss(0.04, 0.94, u),
-    p = portrait(),
     b = calme ? 0 : 1;
   return [
-    mix(g.h[0], (g.j % 2 ? -1 : 1) * 1.8 - (p ? 0 : 0.5), k) + Math.sin(T * 0.7 + g.ph) * 0.05 * b,
-    // les hauteurs alternent aussi : de n'importe où, on les voit toutes, sans qu'elles se cachent
-    mix(g.h[1], (g.j + 1) % 4 < 2 ? 1.7 : 0.75, k) + Math.sin(T * 1.05 + g.ph * 1.3) * 0.08 * b,
+    mix(g.h[0], fileX(g, u), k) + Math.sin(T * 0.7 + g.ph) * 0.04 * b,
+    mix(g.h[1], g.noir ? g.h[1] : 2.3 * VOY.ss + g.rh + 0.12, k) + Math.sin(T * 1.05 + g.ph * 1.3) * 0.05 * b,
     -1 - PAS * u,
   ];
 }
