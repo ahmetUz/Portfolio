@@ -5506,12 +5506,7 @@ function voirProjets() {
   visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
-  direEnBas(
-    PROJETS.length > 1
-      ? PROJETS.length + ' problèmes qu’on lui a confiés. Faites défiler, je vous emmène.'
-      : 'Un problème qu’on lui a confié. Donnez-le-moi.',
-    PROJETS.length > 1 ? 'Faites défiler, je vous emmène.' : 'Donnez-le-moi.',
-  );
+  taire(); // rien d'écrit : les sculptures et les noms suffisent
 }
 /* sous la fenêtre d'un projet. Sur un petit écran, il en dit moins ; sur un téléphone couché, il n'y a pas la place */
 function direEnBas(t, court) {
