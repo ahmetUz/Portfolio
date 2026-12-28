@@ -62,6 +62,8 @@ const X0 = () => 0,
   vous = (y) => [0, y, 9];
 /* la chambre : m grossit quand on s'approche de l'écran */
 const SCR = [0.1545, 0, 0.1576, 0.0909],
+  // la lampe de bureau : du bord de son pied au bord de son abat-jour, et le milieu de l'abat-jour (voir blender/chambre.py)
+  LAMPE = { g: -0.156, d: -0.037, abat: [-0.077, 0.004] },
   RM = { m: 1, m0: 1, c0: [0, 0], fl: 0, rip: [0, 9, 0], lamp: 1, al: 1, voile: 0, ciel: null };
 let vue = 'parle',
   scene = 'haut',
@@ -826,7 +828,8 @@ let monde = false,
   attend = null,
   court = false,
   apresPlongee = null;
-/* sur un téléphone, l'écran prend presque toute la largeur et se glisse entre le texte et le bouton : son code reste entier et lisible */
+/* sur un téléphone, l'écran prend presque toute la largeur et se glisse entre le texte et le bouton : son code reste entier et lisible.
+   Le bord de la page ne coupe jamais la lampe : on la voit en entier sur une grande tablette, sinon seule sa lumière se voit */
 const cadreChambre = () => {
     const p = portrait();
     RM.vb = -9;
@@ -839,13 +842,15 @@ const cadreChambre = () => {
       h = $('phrase'),
       y0 = t + h.offsetTop + h.offsetHeight,
       y1 = t + $('entrer').offsetTop,
-      w = Math.min(W_ * 0.88, (y1 - y0 - 34) * 1.72, 620),
+      tout = W_ >= 1000 && asp >= 0.7,
+      w = Math.min(W_ * 0.88, (y1 - y0 - 34) * 1.72, tout ? 620 : Math.max(620, W_ * 0.83)),
       k = w / (2 * SCR[2] * 1.2 * H_),
       l = (w * SCR[3]) / SCR[2],
       Y = clamp(H_ * 0.47, y0 + 18 + l / 2, Math.max(y0 + 18 + l / 2, y1 - 26 - l / 2)),
-      v = 1 / (2.4 * k);
+      v = 1 / (2.4 * k),
+      x = tout ? (LAMPE.g + SCR[0] + SCR[2]) / 2 : Math.max(SCR[0], LAMPE.d + asp * v);
     RM.m0 = k;
-    RM.c0 = [SCR[0], clamp(SCR[1] - (1 - (2 * Y) / H_) * v, -0.403 + v, Math.max(0.473 - v, -0.403 + v))];
+    RM.c0 = [x, clamp(SCR[1] - (1 - (2 * Y) / H_) * v, -0.403 + v, Math.max(0.473 - v, -0.403 + v))];
     RM.vb = 1 - (2 * y0) / H_;
   },
   centreVue = () => {

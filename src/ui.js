@@ -625,7 +625,7 @@ const surEcran = () => {
     return Math.abs(ptr[0] - q[0]) < w * 1.06 && Math.abs(ptr[1] - q[1]) < h * 1.1;
   },
   surLampe = () => {
-    const q = dansVue(-0.026, 0.012);
+    const q = dansVue(...LAMPE.abat);
     return Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.13;
   };
 /* le code à l'écran défile : au doigt, à la souris ou à la molette. Lui reste à sa place, en bas à droite.

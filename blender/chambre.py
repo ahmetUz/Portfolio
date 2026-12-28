@@ -532,24 +532,26 @@ image((-3.9, -15.15, ZM + 0.075), 1.76, 1.21, mat('toile', '#cfc6b2', 0.85))
 # tapis
 boite((0.6, 0.012, 7.4), (5.4, 0.03, 3.0), TAPIS2, 0.01)
 boite((0.6, 0.018, 7.4), (5.1, 0.034, 2.7), TAPIS, 0.01)
-# ---------- la lampe de bureau, à gauche de l'écran
-LA = (-0.62, BY, 3.25)
-tour((LA[0], LA[1], LA[2]), [(0, 0), (0.26, 0), (0.27, 0.03), (0.25, 0.06), (0.03, 0.08), (0, 0.08)], LAITON)
+# ---------- la lampe de bureau, à gauche de l'écran et jamais devant lui : la page redessine l'écran par-dessus
+# ces images, et couperait l'abat-jour. Elle est aussi à gauche de ce que montre un téléphone, qui ne garde que
+# sa lumière. Si on la déplace, changer LAMPE dans src/scene.js.
+LA = (-0.83 if VUE != 'b' else -0.75, BY, 3.25)  # de tout près, un peu plus à droite : elle toucherait le bord de l'image
+tour((LA[0], LA[1], LA[2]), [(0, 0), (0.21, 0), (0.22, 0.03), (0.205, 0.06), (0.03, 0.08), (0, 0.08)], LAITON)
 tube([(LA[0], BY + 0.05, LA[2]), (LA[0] - 0.02, BY + 0.9, LA[2])], 0.028, LAITON)
 tube(
     [
         (LA[0] - 0.02, BY + 0.88, LA[2]),
         (LA[0] + 0.0, BY + 1.30, LA[2] + 0.05),
-        (LA[0] + 0.24, BY + 1.52, LA[2] + 0.28),
-        (LA[0] + 0.36, BY + 1.42, LA[2] + 0.42),
+        (LA[0] + 0.21, BY + 1.52, LA[2] + 0.25),
+        (LA[0] + 0.32, BY + 1.42, LA[2] + 0.38),
     ],
     0.028,
     LAITON,
 )
-AJ = (LA[0] + 0.38, BY + 1.22, LA[2] + 0.44)
+AJ = (LA[0] + 0.34, BY + 1.22, LA[2] + 0.40)
 tour(
     AJ,
-    [(0.05, 0.26), (0.09, 0.24), (0.30, -0.04), (0.31, -0.05), (0.295, -0.05), (0.085, 0.21), (0, 0.22)],
+    [(0.05, 0.26), (0.08, 0.24), (0.245, -0.04), (0.254, -0.05), (0.242, -0.05), (0.07, 0.21), (0, 0.22)],
     mat('abatj', '#20222a', 0.4, 0.2),
 )
 AMP = mat('ampoule', '#fff3dd', 0.4, emit='#ffcf96', force=0)
