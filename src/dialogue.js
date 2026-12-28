@@ -922,9 +922,26 @@ function reglerSon(on) {
   $('son').textContent = on ? 'Son activé' : 'Son coupé';
 }
 
-/* ---- quand ses règles ne trouvent rien, il demande à Claude ----
-   La clé et tous les garde-fous sont sur le serveur : voir api/chat.mjs.
-   Sans serveur, sans clé ou en cas de panne, il répond « ? » et propose un mail, comme avant. */
+/* ---- qui répond ? ----
+   1. un message évident : ses règles (cerveau.js), tout de suite
+   2. tout le reste : Claude choisit entre une réponse toute faite et une réponse à lui
+   3. sans serveur, sans clé, trop lent ou en panne : ses règles, comme avant
+   La clé et tous les garde-fous sont sur le serveur : voir api/chat.mjs. */
+const TOUJOURS = new Set(
+  'calcul oui non vide salut bouh atchoum reponse42 page404 sudo monde fermer hasard'.split(' '),
+);
+/* un ordre ou un mot-clé tout court (« ses projets », « danse », « deviens rouge »), sans faute à deviner */
+function evident(r, q) {
+  if (r.id === 'inconnu') return false;
+  if (TOUJOURS.has(r.id)) return true;
+  const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
+  return (
+    M.length <= 3 &&
+    !r.devine &&
+    !/\?/.test(q) &&
+    !(M.length > 1 && /^(il|elle|on|je|tu|vous|c|pourquoi|comment|ahmet)$/.test(M[0]))
+  );
+}
 let IA_ = /^https?:$/.test(location.protocol);
 const ACTES_IA = {
   projets: () => ['Voir ses projets', 'projets'],
@@ -933,9 +950,10 @@ const ACTES_IA = {
   probleme: () => ['Raconter mon problème', 'noir'],
   mail: (q) => ['Lui laisser un mot', lienQuestion(q)],
 };
-async function demanderIA(q) {
+/* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris */
+async function demanderIA(q, r_) {
   const c = new AbortController(),
-    t = setTimeout(() => c.abort(), 10000);
+    t = setTimeout(() => c.abort(), r_.id === 'inconnu' ? 9000 : 5000); // les règles ont une idée : on attend moins
   try {
     const r = await fetch('/api/chat', {
       method: 'POST',
@@ -945,9 +963,17 @@ async function demanderIA(q) {
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
     if (!r.ok) return null;
-    const j = await r.json(),
-      a = Object.hasOwn(ACTES_IA, j.action) && ACTES_IA[j.action](q);
-    return j.sait && j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
+    const j = await r.json();
+    if (j.choix === 'ne_sait_pas') return { ...REP.inconnu(null, q), v: String(j.v || '?') };
+    if (j.choix === 'ia_repond') {
+      const a = Object.hasOwn(ACTES_IA, j.action) && ACTES_IA[j.action](q);
+      return j.v && j.d ? { v: String(j.v), d: String(j.d), act: a ? [a] : [] } : null;
+    }
+    const [id, x] = String(j.choix).split(':');
+    if (!Object.hasOwn(REP, id)) return null;
+    if (id === 'projet') return PROJETS[x] ? REP.projet(+x) : null;
+    if (id === 'couleur') return REP.couleur(Object.hasOwn(COULEURS, x) ? x : null);
+    return REP[id](id === 'rdv' ? quand(plat(q)) : null, q);
   } catch {
     return null;
   } finally {
@@ -982,7 +1008,7 @@ function lancer(R) {
   B.r = 5;
   sGoutte(520, 0.16);
 }
-function demander(txt) {
+function demander(txt, sur = false) {
   const q = (txt || '').trim();
   if (scene !== 'atelier') return;
   repos = 0;
@@ -999,7 +1025,7 @@ function demander(txt) {
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
-  const ia = r.id === 'inconnu' && IA_ ? demanderIA(q) : null;
+  const ia = IA_ && !(sur ? r.id !== 'inconnu' : evident(r, q)) ? demanderIA(q, r) : null;
   suiteOui = ia ? null : rep.oui || null;
   // les mots se dissolvent dans le verre
   VB.envoi = true;
@@ -1023,7 +1049,7 @@ function demander(txt) {
       while (L.occ && scene === 'atelier') await souffler(60);
       VB.envoi = false;
       if (scene !== 'atelier') return; // il est remonté entre-temps
-      if (!x) suiteOui = rep.oui;
+      suiteOui = (x || rep).oui || null;
       repondre(x || rep);
     });
   });
@@ -1119,7 +1145,7 @@ function ecrire(t) {
   champQ.value = t;
   VB.plein = true;
   VB.inkc = 0.6;
-  const s = () => demander(t);
+  const s = () => demander(t, true); // une suggestion du site : sa réponse est déjà écrite
   calme ? s() : apres(0.38, s);
 }
 $('chat').addEventListener('submit', (e) => {
@@ -1206,7 +1232,7 @@ addEventListener('keydown', (e) => {
     i = e.key === K[i] ? i + 1 : e.key === K[0] ? 1 : 0;
     if (i === K.length) {
       i = 0;
-      setTimeout(() => demander('fais la fête'), 60);
+      setTimeout(() => demander('fais la fête', true), 60);
     }
   });
 }
