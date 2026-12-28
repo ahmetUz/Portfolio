@@ -448,7 +448,7 @@ function mesurerSites() {
       x = p ? (W_ - tout) / 2 : 20,
       gauche = n && cote < 0;
     vitrine.pl = [x + (gauche ? col + 12 : 0) + l / 2, y0 + h / 2];
-    A.forEach((g, i) => (g.pl = [gauche ? x + col / 2 : x + l + 12 + col / 2, y0 + (h * (i + 0.5)) / n - 8]));
+    A.forEach((g, i) => (g.pl = [gauche ? x + col / 2 : x + l + 12 + col / 2, y0 + ((h + (n > 2 ? 26 : 0)) * (i + 0.5)) / n - 8]));
   }
   return y0 + h + 36;
 }

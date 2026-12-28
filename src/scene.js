@@ -337,7 +337,7 @@ function maisons() {
   const p = portrait();
   for (const g of GT) {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
-    g.rh = 0.35 * (p && g.q ? 0.8 : 1);
+    g.rh = 0.35 * (p && g.q ? (FEN.length > 3 ? 0.62 : 0.8) : 1); // à quatre projets, il faut la place des noms
   }
   // sur un petit téléphone, elle remonte un peu : son nom ne touche jamais la phrase du bas
   noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 480 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);

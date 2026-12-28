@@ -50,6 +50,7 @@ const PROJETS = [
     adr: 'uni-cse.fr',
     lien: 'https://www.uni-cse.fr',
     img: 'unicse',
+    film: 'films/unicse.mp4',
     q: 'Réunir au même endroit les avantages et les chèques cadeaux des CSE.',
     d: 'C’est la plateforme UniCSE. Ahmet a travaillé à sa refonte, puis sur son back-office, là où circule l’argent.',
     chiffres: [
@@ -177,6 +178,54 @@ const PROJETS = [
     enb: [0.05, 0.025, 0.26],
     css: '#b93705',
     n: 3,
+  },
+  {
+    t: 'ESTER',
+    adr: 'esterfinance.com',
+    lien: 'https://www.esterfinance.com',
+    img: 'ester',
+    film: 'films/ester.mp4',
+    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger ?',
+    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques. Ahmet développe les outils que ses équipes utilisent en interne.',
+    suite: [
+      ['Son rôle', 'Développeur full-stack .NET chez ESTER.'],
+      [
+        'Ce qu’il a fait',
+        [
+          'L’historique des données de marché et les courbes de taux.',
+          'Le calcul des prix : swaps, caps, swaptions et change. Et les termsheets qui vont avec.',
+          'Les outils du quotidien : la relation client, les congés et le suivi des temps.',
+          'Une IA qui transcrit et résume les appels. Elle tourne sur une machine de l’entreprise.',
+          'Des compléments pour Excel, Outlook et PowerPoint, là où les équipes travaillent déjà.',
+          'Des tâches qui se font toutes seules : rapports, mails, mise à jour du site.',
+        ],
+      ],
+      ['Accès', 'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.'],
+    ],
+    avec: [
+      'C#',
+      '.NET',
+      'WPF',
+      'SQL Server',
+      'EF Core',
+      'Power BI',
+      'Excel-DNA',
+      'VBA',
+      'ASP.NET',
+      'React',
+      'TypeScript',
+      'Vite',
+      'whisper.cpp',
+      'llama.cpp',
+      'Azure OpenAI',
+      'PowerShell',
+    ],
+    mots: ['ester', 'esterfinance', 'ester finance'],
+    fo: 5, // des barres qui montent
+    enc: [0.004, 0.17, 0.62], // le bleu et la nuit de leur logo
+    enb: [0.006, 0.012, 0.045],
+    css: '#0b5fa5',
+    n: 4,
   },
 ];
 const PARCOURS = [
