@@ -35,6 +35,13 @@ Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes s
 
 Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se mettent à jour toutes seules.
 
+### Garder un chargement rapide sous Windows
+
+Windows traduit chaque programme graphique pour DirectX, et recopie une forme à chaque endroit du code qui la mesure. Avec plusieurs endroits, un vieux portable mettait trois minutes à charger. Sous Windows, le géant et les sculptures ont donc leur propre boucle, où tout se mesure au même endroit : `MARCHE_DX` dans `src/shaders.js`, `SCU_MARCHE_DX` dans `src/sculptures.js`.
+
+- Une nouvelle sculpture s'ajoute comme d'habitude, dans `forme()` ou `sculpture()` : les deux versions la partagent.
+- Un changement dans `MARCHE`, `MESURES` ou `SCU_MARCHE` est à reporter dans la version Windows. Ne jamais y appeler `tout()` une deuxième fois.
+
 ### Changer ce que le chat sait d'Ahmet
 
 Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniversaire), son lieu, ses langues, son permis, sa situation et ses liens. `OUTILS` contient tout ce qu'il maîtrise, par famille. Son statut, son salaire et son numéro n'y sont pas : le chat renvoie vers un rendez-vous ou un mail.

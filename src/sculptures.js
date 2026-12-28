@@ -4,6 +4,102 @@
    fo, dans src/contenu.js, dit laquelle : 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie.
    De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). La goutte noire, elle, attend sur un socle vide.
    Chacune mesure environ 2,3 de haut, socle compris, et tient dans un cylindre de 0,95 de rayon */
+/* sous Windows, tout se mesure au même endroit, comme pour lui : voir « Windows » dans shaders.js */
+const SCU_OMBRE = `float ombre(vec3 p, vec3 l, float m) {
+  float r = 1., t = .05;
+  for(int i = 0;i<8;i++) {
+    float d = tout(p+l*t);
+    r = min(r, 7.*d/t);
+    t += clamp(d, .05, .5);
+    if(r<.02||t>min(m, 2.6*fs))break;
+  }
+  return clamp(r, 0., 1.);
+}
+`;
+const SCU_MARCHE = `  bool hit = false;
+  for(int i = 0;i<64;i++) {
+    float d = tout(ro+rd*t);
+    if(d<px*t*.5) {
+      hit = true;
+      break;
+    }
+    float e = d/(t*px);
+    if(e<mn) {
+      mn = e;
+      tm = t;
+    }
+    t += max(d*.92, px*t*.4);
+    if(t>tf)break;
+  }
+  float al = 1.;
+  if(!hit) {
+    if(mn>1.1)discard;
+    t = tm;
+    al = 1.-smoothstep(0., 1.1, mn);
+  }
+  vec3 P = ro+rd*t, v = -rd, n = vec3(0.);
+  gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
+  float ep = max(.004, px*t*.8);
+  for(int i = zero;i<4;i++) {
+    vec3 k = .5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.);
+    n += k*tout(P+k*ep);
+  }
+  n = normalize(n);
+  tout(P);
+  float m = ma_, ao = mix(.35, 1., clamp(tout(P+n*.10*fs)/(.10*fs), 0., 1.)*.5+clamp(tout(P+n*.32*fs)/(.32*fs), 0., 1.)*.5);
+`;
+const SCU_MARCHE_DX = `  // ph : 0, le rayon avance ; 1, il revient au bord ; 2 à 5, la normale ; 6 et 7, le creux ; à partir de 8, l'ombre
+  int ph = 0;
+  bool hit = false;
+  float al = 1., m = 0., e = 0., cr = 0., r = 1., s = .05, ld = 1.;
+  vec3 P = ro, v = -rd, n = vec3(0.), k = vec3(0.), lv = vec3(0., 1., 0.);
+  for(int i = zero;i<80;i++) {
+    if(ph==0&&(i>63||t>tf)) {
+      if(mn>1.1)break;
+      t = tm;
+      ph = 1;
+    }
+    if(ph>1&&ph<6)k = .5773*(2.*vec3(float(((ph+1)>>1)&1), float(((ph-2)>>1)&1), float(ph&1))-1.);
+    float q = (ph==6?.10:.32)*fs, d = tout(ph<2?ro+rd*t:ph<6?P+k*e:ph<8?P+n*q:P+n*.04+lv*s);
+    if(ph<2) {
+      if(ph==1||d<px*t*.5) {
+        hit = true;
+        P = ro+rd*t;
+        m = ma_;
+        e = max(.004, px*t*.8);
+        if(ph==1)al = 1.-smoothstep(0., 1.1, mn);
+        ph = 2;
+      } else {
+        float w = d/(t*px);
+        if(w<mn) {
+          mn = w;
+          tm = t;
+        }
+        t += max(d*.92, px*t*.4);
+      }
+    } else if(ph<6) {
+      n += k*d;
+      if(++ph==6)n = normalize(n);
+    } else if(ph<8) {
+      cr += clamp(d/q, 0., 1.)*.5;
+      if(++ph==8) {
+        lv = lpo-P;
+        ld = length(lv);
+        lv /= ld;
+        if(dot(n, lv)+.30<.0026)r = 0.;
+        if(r<.02||lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi))<=.01)break;
+      }
+    } else {
+      r = min(r, 7.*d/s);
+      s += clamp(d, .05, .5);
+      if(r<.02||s>min(ld, 2.6*fs)||++ph>15)break;
+    }
+  }
+  if(!hit)discard;
+  so_ = clamp(r, 0., 1.);
+  gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
+  float ao = mix(.35, 1., cr);
+`;
 const FSCU =
   COM +
   `
@@ -101,17 +197,7 @@ float tout(vec3 P) {
   float d = sculpture((P-fc)/fs)*fs;
   return d<.5?sm(d, P.y+.05+2.4*max(d-.10, 0.), .16):d;
 }
-float ombre(vec3 p, vec3 l, float m) {
-  float r = 1., t = .05;
-  for(int i = 0;i<8;i++) {
-    float d = tout(p+l*t);
-    r = min(r, 7.*d/t);
-    t += clamp(d, .05, .5);
-    if(r<.02||t>min(m, 2.6*fs))break;
-  }
-  return clamp(r, 0., 1.);
-}
-${ECLAIRAGE}void main() {
+${DX ? OMBRE_DX : SCU_OMBRE}${ECLAIRAGE}void main() {
   vec2 p = (uv*2.-1.)*A;
   vec3 rd = normalize(vec3(p+sh, -F)), ro = cam;
   float tf = rd.y<-1e-4?-cam.y/rd.y:1e4, t0 = .05;
@@ -127,38 +213,7 @@ ${ECLAIRAGE}void main() {
   tf = min(tf, min(mx.x, min(mx.y, mx.z)));
   if(t>tf)discard;
   tm = t;
-  bool hit = false;
-  for(int i = 0;i<64;i++) {
-    float d = tout(ro+rd*t);
-    if(d<px*t*.5) {
-      hit = true;
-      break;
-    }
-    float e = d/(t*px);
-    if(e<mn) {
-      mn = e;
-      tm = t;
-    }
-    t += max(d*.92, px*t*.4);
-    if(t>tf)break;
-  }
-  float al = 1.;
-  if(!hit) {
-    if(mn>1.1)discard;
-    t = tm;
-    al = 1.-smoothstep(0., 1.1, mn);
-  }
-  vec3 P = ro+rd*t, v = -rd, n = vec3(0.);
-  gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
-  float ep = max(.004, px*t*.8);
-  for(int i = zero;i<4;i++) {
-    vec3 k = .5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.);
-    n += k*tout(P+k*ep);
-  }
-  n = normalize(n);
-  tout(P);
-  float m = ma_, ao = mix(.35, 1., clamp(tout(P+n*.10*fs)/(.10*fs), 0., 1.)*.5+clamp(tout(P+n*.32*fs)/(.32*fs), 0., 1.)*.5);
-  vec3 q = (P-fc)/fs, a = m>1.5?vec3(.94, .935, .92)*(.93+.10*vn(q*5.)):m>.5?acc:lait(pos*vec3(1., 0., 1.)+q*2.1+vec3(0., .4, 0.), 1.);
+${DX ? SCU_MARCHE_DX : SCU_MARCHE}  vec3 q = (P-fc)/fs, a = m>1.5?vec3(.94, .935, .92)*(.93+.10*vn(q*5.)):m>.5?acc:lait(pos*vec3(1., 0., 1.)+q*2.1+vec3(0., .4, 0.), 1.);
   vec3 c = eclaire(P, n, v, a, m>.5?.85:.65, ao, m>1.5?.75:.45);
   c *= mix(1., .72, exp(-max(P.y, 0.)*5.));
   c = mix(c, brume(rd), clamp(1.-exp(-t*.0125)+.16*exp(-max(P.y, 0.)*1.1)*smoothstep(4., 14., t), 0., 1.));
@@ -229,6 +284,10 @@ const visiblesScu = () =>
   SCU.filter((S) => S.vu && S.P[2] < C.z - 1.4)
     .sort((a, b) => a.P[2] - b.P[2])
     .slice(-5);
+/* leurs programmes : un seul pour toutes, ou un par sculpture sous Windows, qui les prépare bien plus vite ainsi */
+const laquelle = (g) => (g.noir ? 0 : g.fo),
+  progScu = (g) => (DX ? 'scu' + laquelle(g) : 'scu'),
+  SCULPTEES = () => (DX ? ETAPES.map((g) => [progScu(g), seule(FSCU, laquelle(g))]) : [['scu', FSCU]]);
 function dessinerSculptures(U0, UE, mir, h, devant) {
   for (const S of visiblesScu()) {
     if (S.P[2] > (S.c ? 9 : E.z) !== devant) continue;
@@ -240,7 +299,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       cad = boite(lo, hi, mir);
     if (hi[1] < 0 || cad[2] <= cad[0] || cad[3] <= cad[1]) continue;
     const { g } = S;
-    uni('scu', U0, {
+    uni(progScu(g), U0, {
       mir,
       cad,
       lo,
@@ -248,7 +307,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       px: 2 / (h * C.F),
       fc: S.P,
       fs: s,
-      fo: g.noir ? 0 : g.fo,
+      fo: laquelle(g),
       ft: T,
       pos: [x, 0, z],
       enc: g.enc,
@@ -262,7 +321,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       soi: UE.soi,
       zero: 0,
     });
-    carre('scu');
+    carre(progScu(g));
   }
 }
 /* de combien chacune a bougé depuis l'image d'avant */

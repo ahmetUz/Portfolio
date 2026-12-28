@@ -465,7 +465,7 @@ float dedans(vec3 p) {
   return dedansQ(corpsT(p), p*BB);
 }
 // po, de_ : la dernière mesure de la coque et du liquide, gardée pour la couleur. rt : jusqu'où vont les éclats
-float po = 9., de_ = 9.;
+float po = 9., de_ = 9.;${DX ? '\nbool tous = false;' : ''}
 float tete(vec3 p) {
   vec3 q = M*(p-hc)/hk, u;
   float b = length(q)-rt;
@@ -475,7 +475,7 @@ float tete(vec3 p) {
   u = q*BB;
   po = porcQ(b, u);
   // le liquide se cache derrière la coque, sauf par l'ouverture
-  if(u.y>.33||b<-.05)de_ = dedansQ(b, u);
+  if(u.y>.33||b<-.05${DX ? '||tous' : ''})de_ = dedansQ(b, u);
   return min(po, de_)*hk*.92;
 }
 // ---- la lampe d'atelier
@@ -571,29 +571,12 @@ vec3 lait(vec3 p, float ret) {
   return mix(c, ic, smoothstep(.34, .92, k));
 }
 `;
-const FETR =
-  COM +
-  LIEU +
-  SDF +
-  `
-in vec2 uv;
-out vec4 o;
-uniform vec2 A;
-uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
-uniform vec2 sh;
-uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
-uniform vec2 look, tcs;
-uniform sampler2D TC;
-uniform float precone, remp;
-uniform int zero;
-bool boul = false;
-// lc, lt : le corps et la tête ne peuvent pas être plus près que ça. On ne mesure que celui des deux qui compte.
-// lim : au-delà, la distance exacte n'intéresse personne
-float lc = 0., lt = 0.;
-float tete_(vec3 p) {
-  return boul?length(p-hc)-1.03*hk:tete(p);
-}
-float tout(vec3 p, float lim) {
+/* ---- Windows ----
+   Le navigateur y traduit chaque programme pour DirectX, et ce compilateur recopie une fonction à chaque endroit qui l'appelle.
+   Le géant se mesurait à une dizaine d'endroits : trois minutes de préparation sur un vieux portable.
+   Il a donc ici sa propre boucle, où tout se mesure au même endroit. L'image est la même ; ailleurs, rien ne change.
+   Pour ajouter une sculpture : dans forme(), comme d'habitude, les deux versions la partagent */
+const TOUT = `float tout(vec3 p, float lim) {
   float d = lim;
   if(lt<lc) {
     if(lt<d) {
@@ -616,15 +599,21 @@ float tout(vec3 p, float lim) {
   }
   return d;
 }
-void avance(float s) {
-  lc -= s*1.1;
-  lt -= s*1.1;
+`;
+const TOUT_DX = `float tout(vec3 p, float lim) {
+  float d = lim;
+  if(lt<d) {
+    lt = tete_(p);
+    d = min(d, lt);
+  }
+  if(lc<d) {
+    lc = liquide(p);
+    d = min(d, lc);
+  }
+  return d;
 }
-vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
-  vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
-  return vec2(max(mi.x, max(mi.y, mi.z)), min(ma.x, min(ma.y, ma.z)));
-}
-float mapI(vec3 p, int i) {
+`;
+const MESURES = `float mapI(vec3 p, int i) {
   return i==0?liquide(p):i==1?porc(M*(p-hc)/hk)*hk:i==2?dedans(M*(p-hc)/hk)*hk:lampe(p);
 }
 // boucles à départ variable : le compilateur ne recopie pas la forme quatre fois.
@@ -660,66 +649,13 @@ float ombre(vec3 p, vec3 l, float m) {
   }
   return clamp(r, 0., 1.);
 }
-${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
-vec2 eye2(vec3 p, float s) {
-  vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
-  float a = -s*.05;
-  e = mat2(cos(a), sin(a), -sin(a), cos(a))*e;
-  vec2 R = vec2(.200, .300)*wide*(s>0.?.93:1.);
-  R.y *= max(1.-blink, .075);
-  R.x *= 1.-.32*blink*blink;
-  float l = length(e/R), c = (l-1.)*min(R.x, R.y);
-  float lid = e.y-R.y*(1.05-1.0*pen*(s>0.?1.:.35))-.10*s*e.x*pen;
-  // triste : les paupières tombent, plus bas vers l'extérieur
-  lid = max(lid, e.y-R.y*mix(1.35, .40, peine)+.66*s*e.x*peine);
-  return vec2(sM(c, lid, .04), l);
+`;
+const OMBRE_DX = `float so_ = 1.;
+float ombre(vec3 p, vec3 l, float m) {
+  return so_;
 }
-vec3 oeil(vec3 p, vec3 n, vec3 v) {
-  float s = p.x>-.02?1.:-1.;
-  vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
-  vec2 R = vec2(.200, .300)*wide*(s>0.?.93:1.);
-  vec2 u = e/vec2(R.x*(1.-.32*blink*blink), R.y*max(1.-blink, .075)), g = u-look*vec2(.18, .14);
-  float l = length(u);
-  vec3 c = mix(vec3(.0030, .0032, .0042), iris, .9*smoothstep(.55, -1.0, g.y+.55*dot(g, g))*smoothstep(1.0, .55, l));
-  float lu = .30+.45*lamp+.45*amb*min(remp, 1.);
-  // le reflet descend avec la paupière, sinon elle le cache
-  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine)))-vec2(.07, .12*(1.-.6*peine)), 0.))-.115;
-  c += vec3(1.30)*lu*smoothstep(.02, -.05, w1);
-  c += vec3(.42)*lu*smoothstep(.13, .02, length((g-vec2(.33, -.36))*vec2(1., 1.2)));
-  c += sol*soi*.055*smoothstep(.70, .92, l)*smoothstep(1.0, .94, l)*smoothstep(.2, -.8, g.y);
-  return c;
-}
-float fissure(vec3 p) {
-  vec3 q = p*BB;
-  float y = q.y, x = -.30+.07*sin(y*9.+.6)+.03*sin(y*25.), w = .012*smoothstep(-.10, .45, y), x2 = .12+.05*sin(y*12.+2.)+.02*sin(y*33.), w2 = .010*smoothstep(.10, .45, y);
-  return max(smoothstep(w, w*.2, abs(q.x-x))*step(-.10, y), smoothstep(w2, w2*.2, abs(q.x-x2))*step(.10, y))*step(.1, p.z);
-}
-void main() {
-  vec2 p = (uv*2.-1.)*A;
-  vec3 rd = normalize(vec3(p+sh, -F)), ro = cam;
-  float tw = rd.y<-1e-4?-cam.y/rd.y:1e4, t0 = .05;
-  if(mir>.5) {
-    if(rd.y>-1e-4)discard;
-    ro.y = -ro.y;
-    rd.y = -rd.y;
-    t0 = tw;
-    tw = 1e4;
-  }
-  vec3 ir = 1./rd;
-  vec2 b1 = boiteR(ro, ir, lo, hi), b2 = boiteR(ro, ir, llo, lhi);
-  bool h1_ = b1.y>max(b1.x, 0.), h2_ = b2.y>max(b2.x, 0.);
-  if(!h1_&&!h2_)discard;
-  float t = max(t0, min(h1_?b1.x:1e4, h2_?b2.x:1e4)), tf = min(tw, max(h1_?b1.y:0., h2_?b2.y:0.));
-  if(passe<.5&&precone>.5) {
-    ivec2 ts = ivec2(tcs), i = ivec2(floor(uv*tcs-.5));
-    float m = 1e4;
-    for(int y = 0;y<2;y++)for(int x = 0;x<2;x++)m = min(m, texelFetch(TC, clamp(i+ivec2(x, y), ivec2(0), ts-1), 0).r);
-    if(m>9e3)discard;
-    t = max(t, m);
-  }
-  float ex = passe>.5?2.:.3;
-  if(passe>.5)tf += 1.7;
-  float mn = 9., tm = t;
+`;
+const MARCHE = `  float mn = 9., tm = t;
   bool hit = false;
   for(int i = 0;i<90;i++) {
     if(t>tf)break;
@@ -795,7 +731,235 @@ void main() {
   if(m<2)ao = mix(m==1?.30:.22, 1., creux(P, n, m==1?.12*hk:.22, m==1?.42*hk:.85));
   lc = ic_;
   lt = it_;
-  if(m==3) {
+`;
+/* ph : 0, le rayon avance ; 1, il est passé tout près d'un bord et y revient ; 2 à 5, la normale ; 6 et 7, le creux ;
+   à partir de 8, l'ombre. Les calculs sont ceux de MESURES et de MARCHE : si l'un change, l'autre aussi */
+const MARCHE_DX = `  int ph = 0, m = 0;
+  bool hit = false, uni_ = false;
+  float mn = 9., tm = t, al = 1., bo = 9., fa = 0., e = 0., d0 = 0., l0 = 9., t0_ = 9., cr = 0., r = 1., s = .06, ld = 1.;
+  vec3 P = ro, n = vec3(0.), lv = vec3(0., 1., 0.), k = vec3(0.), v = -rd, c, blanc = vec3(1.50, 1.50, 1.48)*mix(1., .90, nuit);
+  for(int i = zero;i<108;i++) {
+    // ce qu'il faut mesurer : où (D), jusqu'où (lim), son corps et sa tête (a), la lampe (b)
+    vec3 D;
+    float lim = 1e3, d = 1e3, dm = 9.;
+    bool a = true, b = false;
+    if(ph<2) {
+      if(ph==0&&(i>89||t>tf)) {
+        if(passe>.5||mn>1.1)break;
+        t = tm;
+        ph = 1;
+        lc = lt = -9.;
+      }
+      D = ro+rd*t;
+      a = h1_&&t<b1.y+ex;
+      b = h2_&&t<b2.y+ex;
+    } else if(ph<6) {
+      k = m==1?.5773*(2.*vec3(float(((ph+1)>>1)&1), float(((ph-2)>>1)&1), float(ph&1))-1.):vec3(ph==2, ph==3, ph==4);
+      D = P+k*e;
+      a = m<3;
+      b = m==3;
+      lc = m==0?-9.:1e4;
+      lt = m==0?1e4:-9.;
+    } else if(ph<8) {
+      lim = m==1?(ph==6?.12:.42)*hk:ph==6?.22:.85;
+      D = P+n*lim;
+      lc = l0-lim*1.1;
+      lt = t0_-lim*1.1;
+    } else {
+      D = P+n*.04+lv*s;
+      lim = max(.9, s*.143);
+    }
+    // la mesure
+    if(a)d = tout(D, lim);
+    else {
+      lc = lt = 1e3;
+      po = de_ = 9.;
+    }
+    if(b) {
+      dm = lampe(D);
+      d = min(d, dm);
+    }
+    // ce qu'on en fait
+    if(ph<2) {
+      if(passe>.5) {
+        if(d<cone*t) {
+          hit = true;
+          break;
+        }
+      } else if(ph==1||d<px*t*.55) {
+        hit = true;
+        P = D;
+        if(ph==1)al = 1.-smoothstep(0., 1.1, mn);
+        float ep = max(.004, px*t*1.2), dl = lc, dp = lt>lc?9.:po*hk, dd = lt>lc?9.:de_*hk;
+        m = dm<min(dl, min(dp, dd))?3:dp<min(dl, dd)?1:dd<dl?2:0;
+        // la feuille : bo, la distance à son bord ondulé ; fa, sa place sur lui
+        if(m==0&&gp>.4) {
+          vec3 q = P-bc;
+          vec2 w = abs(q.xy)-bh.xy+.52;
+          bo = length(max(w, 0.))+min(max(w.x, w.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
+          fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.55, .95, gp);
+        }
+        uni_ = fa>.999&&bo<-.04&&lt>.9;
+        if(uni_)break;
+        e = m==1?.004*hk+ep*.3:m==0?ep*1.3:.006;
+        d0 = m==1?0.:m==0?dl:m==2?dd:dm;
+        l0 = lc;
+        t0_ = m==0?lt-.15:lt;
+        tous = true;
+        ph = 2;
+      } else {
+        float w = d/(t*px);
+        if(w<mn) {
+          mn = w;
+          tm = t;
+        }
+      }
+      if(ph==0) {
+        d = max(d*.90, px*t*.4);
+        t += d;
+        avance(d);
+      }
+    } else if(ph<6) {
+      n += k*((m==0?lc:m==1?po*hk:m==2?de_*hk:d)-d0);
+      ph = ph==4&&m!=1?6:ph+1;
+      if(ph==6) {
+        n = normalize(n);
+        tous = false;
+        // vue du corps, la tête n'est plus qu'une boule
+        boul = m==0;
+        if(m>1)ph = 8;
+      }
+    } else if(ph<8) {
+      cr += clamp(d/lim, 0., 1.)*(ph==6?.42:.58);
+      ph++;
+    } else {
+      float w = clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
+      r = min(r, 7.*d/s);
+      s += w;
+      avance(w);
+      if(r<.02||s>ld||++ph>${TACTILE ? 13 : 17})break;
+    }
+    // l'ombre commence, si la lampe éclaire ce côté
+    if(ph==8) {
+      lv = lpo-P;
+      ld = length(lv);
+      lv /= ld;
+      lc = l0-.11;
+      lt = t0_-.11;
+      if(dot(n, lv)+.30<.0026)r = 0.;
+      if(r<.02||lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi))<=.01)break;
+    }
+  }
+  if(passe>.5) {
+    gl_FragDepth = 1.;
+    o = vec4(hit?t*.995:1e4, 0., 0., 1.);
+    return;
+  }
+  if(!hit)discard;
+  so_ = clamp(r, 0., 1.);
+  gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
+  // au milieu, loin de la tête, elle est d'un blanc uni : inutile de l'éclairer point par point
+  if(uni_) {
+    c = (blanc*.94+.06*mix(1., .50, nuit))*mix(1., .72, exp(-max(P.y, 0.)*5.));
+    c = mix(c, brume(rd), clamp(1.-exp(-t*.0125)+.16*exp(-max(P.y, 0.)*1.1)*smoothstep(4., 14., t), 0., 1.));
+    o = vec4(ton(c)*al, al);
+    return;
+  }
+  vec3 hl = M*(P-hc)/hk, a = vec3(.93), q = hl, bl_ = vec3(0.), ic = mix(enc, enb, sepa);
+  float ao = m<2?mix(m==1?.30:.22, 1., cr):1., vern = 1., tr = .5, br_ = 0., co = 0.;
+`;
+/* un programme réduit à une seule sculpture : toutes les autres en disparaissent. 0 : aucune */
+const seule = (t, fo) => t.replace('uniform int fo, ', `const int fo = ${fo};\nuniform int `);
+const FETR =
+  COM +
+  LIEU +
+  SDF +
+  `
+in vec2 uv;
+out vec4 o;
+uniform vec2 A;
+uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
+uniform vec2 sh;
+uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, peine, nuit, nacre;
+uniform vec2 look, tcs;
+uniform sampler2D TC;
+uniform float precone, remp;
+uniform int zero;
+bool boul = false;
+// lc, lt : le corps et la tête ne peuvent pas être plus près que ça. On ne mesure que celui des deux qui compte.
+// lim : au-delà, la distance exacte n'intéresse personne
+float lc = 0., lt = 0.;
+float tete_(vec3 p) {
+  return boul?length(p-hc)-1.03*hk:tete(p);
+}
+${DX ? TOUT_DX : TOUT}void avance(float s) {
+  lc -= s*1.1;
+  lt -= s*1.1;
+}
+vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
+  vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
+  return vec2(max(mi.x, max(mi.y, mi.z)), min(ma.x, min(ma.y, ma.z)));
+}
+${DX ? OMBRE_DX : MESURES}${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
+vec2 eye2(vec3 p, float s) {
+  vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
+  float a = -s*.05;
+  e = mat2(cos(a), sin(a), -sin(a), cos(a))*e;
+  vec2 R = vec2(.200, .300)*wide*(s>0.?.93:1.);
+  R.y *= max(1.-blink, .075);
+  R.x *= 1.-.32*blink*blink;
+  float l = length(e/R), c = (l-1.)*min(R.x, R.y);
+  float lid = e.y-R.y*(1.05-1.0*pen*(s>0.?1.:.35))-.10*s*e.x*pen;
+  // triste : les paupières tombent, plus bas vers l'extérieur
+  lid = max(lid, e.y-R.y*mix(1.35, .40, peine)+.66*s*e.x*peine);
+  return vec2(sM(c, lid, .04), l);
+}
+vec3 oeil(vec3 p, vec3 n, vec3 v) {
+  float s = p.x>-.02?1.:-1.;
+  vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
+  vec2 R = vec2(.200, .300)*wide*(s>0.?.93:1.);
+  vec2 u = e/vec2(R.x*(1.-.32*blink*blink), R.y*max(1.-blink, .075)), g = u-look*vec2(.18, .14);
+  float l = length(u);
+  vec3 c = mix(vec3(.0030, .0032, .0042), iris, .9*smoothstep(.55, -1.0, g.y+.55*dot(g, g))*smoothstep(1.0, .55, l));
+  float lu = .30+.45*lamp+.45*amb*min(remp, 1.);
+  // le reflet descend avec la paupière, sinon elle le cache
+  float w1 = length(max(abs(mat2(.97, -.24, .24, .97)*(g-vec2(-.27, .40-.42*peine)))-vec2(.07, .12*(1.-.6*peine)), 0.))-.115;
+  c += vec3(1.30)*lu*smoothstep(.02, -.05, w1);
+  c += vec3(.42)*lu*smoothstep(.13, .02, length((g-vec2(.33, -.36))*vec2(1., 1.2)));
+  c += sol*soi*.055*smoothstep(.70, .92, l)*smoothstep(1.0, .94, l)*smoothstep(.2, -.8, g.y);
+  return c;
+}
+float fissure(vec3 p) {
+  vec3 q = p*BB;
+  float y = q.y, x = -.30+.07*sin(y*9.+.6)+.03*sin(y*25.), w = .012*smoothstep(-.10, .45, y), x2 = .12+.05*sin(y*12.+2.)+.02*sin(y*33.), w2 = .010*smoothstep(.10, .45, y);
+  return max(smoothstep(w, w*.2, abs(q.x-x))*step(-.10, y), smoothstep(w2, w2*.2, abs(q.x-x2))*step(.10, y))*step(.1, p.z);
+}
+void main() {
+  vec2 p = (uv*2.-1.)*A;
+  vec3 rd = normalize(vec3(p+sh, -F)), ro = cam;
+  float tw = rd.y<-1e-4?-cam.y/rd.y:1e4, t0 = .05;
+  if(mir>.5) {
+    if(rd.y>-1e-4)discard;
+    ro.y = -ro.y;
+    rd.y = -rd.y;
+    t0 = tw;
+    tw = 1e4;
+  }
+  vec3 ir = 1./rd;
+  vec2 b1 = boiteR(ro, ir, lo, hi), b2 = boiteR(ro, ir, llo, lhi);
+  bool h1_ = b1.y>max(b1.x, 0.), h2_ = b2.y>max(b2.x, 0.);
+  if(!h1_&&!h2_)discard;
+  float t = max(t0, min(h1_?b1.x:1e4, h2_?b2.x:1e4)), tf = min(tw, max(h1_?b1.y:0., h2_?b2.y:0.));
+  if(passe<.5&&precone>.5) {
+    ivec2 ts = ivec2(tcs), i = ivec2(floor(uv*tcs-.5));
+    float m = 1e4;
+    for(int y = 0;y<2;y++)for(int x = 0;x<2;x++)m = min(m, texelFetch(TC, clamp(i+ivec2(x, y), ivec2(0), ts-1), 0).r);
+    if(m>9e3)discard;
+    t = max(t, m);
+  }
+  float ex = passe>.5?2.:.3;
+  if(passe>.5)tf += 1.7;
+${DX ? MARCHE_DX : MARCHE}  if(m==3) {
     q = repL(P);
     float r = length(q.xz), y = q.y+lgr;
     bool inn = dot(n, vec3(q.x, 0., q.z))<0.&&y<0.&&y>-.64&&r<.72;

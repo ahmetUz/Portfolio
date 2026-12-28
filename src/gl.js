@@ -21,6 +21,8 @@ const gl = cv.getContext('webgl2', {
   depth: false,
   powerPreference: 'high-performance',
 });
+/* Windows prépare les images autrement que les autres : voir « Windows » dans shaders.js */
+const DX = /Win/.test(navigator.platform || navigator.userAgent);
 const P = {};
 let W_ = 1,
   H_ = 1,
@@ -384,6 +386,11 @@ const plaques = (v) =>
         .map((k) => plaque(k, PLAQUES[k])),
     ),
   droit = () => innerWidth / innerHeight < 0.7 && !!PLAQUES.pf;
+/* Sous Windows, chaque sculpture des projets a son petit programme, et le géant arrive en deux fois : seul d'abord, pour qu'on puisse
+   entrer, puis avec tout ce qu'il devient. Il faut pour ça que le navigateur prépare en parallèle ; sinon la page se figerait
+   pendant la visite, et le géant complet vient tout de suite */
+const enDeux = () => DX && !!gl.getExtension('KHR_parallel_shader_compile');
+let complet = false; // tant que c'est faux, ce qu'il devient (maison, oiseau, horloge...) attend sous l'eau
 /* la chambre d'abord ; tout le reste se prépare pendant qu'on la regarde */
 const LOURD = () => ({
   ras: [VS, FRAS],
@@ -391,8 +398,8 @@ const LOURD = () => ({
   mou: [VS, FMOU],
   gly: [VGLY, FGLY],
   lieu: [VS, FLIEU],
-  etr: [VETR, FETR],
-  scu: [VETR, FSCU], // voir sculptures.js
+  etr: [VETR, enDeux() ? seule(FETR, 0) : FETR],
+  ...Object.fromEntries(SCULPTEES().map(([k, fs]) => [k, [VETR, fs]])), // voir sculptures.js
   fond: [VS, FOND],
   bil: [VBIL, FBIL],
   pou: [VPOU, FPOU],
@@ -444,9 +451,12 @@ async function installerMonde(avance) {
     L = {};
   for (const k of noms) L[k] = prog(...S[k]);
   // la carte prépare les images en parallèle : on suit où elle en est, sans figer la page
-  for (let t = 0; K; t += 50) {
-    const faits = noms.filter((k) => gl.getProgramParameter(L[k], K.COMPLETION_STATUS_KHR));
-    avance(Math.max(faits.reduce((s, k) => s + poids(k), 0) / total, 0.6 * (1 - Math.exp(-t / 1800))));
+  // le plus long finit seul : la barre avance encore un peu, pour ne jamais sembler bloquée
+  for (const debut = performance.now(); K; ) {
+    const faits = noms.filter((k) => gl.getProgramParameter(L[k], K.COMPLETION_STATUS_KHR)),
+      t = performance.now() - debut,
+      s = Math.max(faits.reduce((s, k) => s + poids(k), 0) / total, 0.6 * (1 - Math.exp(-t / 1800)));
+    avance(s + (1 - s) * 0.8 * (1 - Math.exp(-t / 9000)));
     if (faits.length === noms.length) break;
     await souffler(50);
   }
@@ -457,10 +467,24 @@ async function installerMonde(avance) {
     if (!K) avance((fait += poids(k)) / total);
   }
   monter();
+  complet = !enDeux();
+}
+/* la suite, pendant la visite : le géant complet */
+async function completer() {
+  if (complet) return;
+  const K = gl.getExtension('KHR_parallel_shader_compile'),
+    p = prog(VETR, FETR);
+  while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(200);
+  // la première image d'un programme neuf peut accrocher : on attend un moment calme, sans attendre toujours
+  for (let i = 0; i < 40 && TL.length; i++) await souffler(150);
+  gl.deleteProgram(P.etr.p);
+  P.etr = finir(p);
+  V.etr = vao('etr', [['q', car, 2]]);
+  complet = true;
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);
-  for (const k of ['etr', 'scu', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
+  for (const k of ['etr', 'bil', 'ver', ...SCULPTEES().map(([k]) => k)]) V[k] = vao(k, [['q', car, 2]]);
   V.vide = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, V.vide);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array([50]));

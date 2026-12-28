@@ -911,6 +911,7 @@ function demarrer(d) {
       cadrerTout();
       if (calme) body.classList.add('monde');
       plaques();
+      completer().catch((e) => console.error(e)); // au pire, il reste sans ses sculptures
       if (d?.s === 'atelier') {
         SON.muet = true;
         court = true;

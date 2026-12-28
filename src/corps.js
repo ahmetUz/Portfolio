@@ -332,7 +332,7 @@ function vivre(dt, t) {
     } else res(HD[j], c, r.k * 0.92, r.d * 0.95, dt);
   }
   res(E.gp, E.gpc, 54, 8.6, dt);
-  res(E.fg, E.fgc, 46, 7.0, dt);
+  res(E.fg, complet ? E.fgc : 0, 46, 7.0, dt); // complet : voir completer(), dans gl.js
   res(E.fs, E.fsc, 60, 8, dt);
   res(E.tg, E.tgc, 52, 7.6, dt);
   const f = (k, v) => 1 - Math.exp(-k * dt);

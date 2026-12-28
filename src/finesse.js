@@ -51,8 +51,8 @@ async function etalonner(avance) {
       lire();
       return (performance.now() - d) / n;
     },
-    /* la première fois qu'une carte dessine quelque chose, elle s'arrête pour le préparer : lettres, gouttes et verre
-       passent donc une fois ici, plutôt qu'au milieu d'une action */
+    /* la première fois qu'une carte dessine quelque chose, elle s'arrête pour le préparer : lettres, gouttes, verre
+       et sculptures passent donc une fois ici, plutôt qu'au milieu d'une action */
     repeter = () => {
       const g = GT[0],
         B = VB.g[0],
@@ -64,6 +64,13 @@ async function etalonner(avance) {
       VB.mode = 'centre';
       [B.x.v, B.y.v, B.w.v, B.h.v] = [W_ / 2, H_ / 2, 200, 60];
       dessine();
+      // les sculptures aussi, cinq à la fois : c'est ce qu'une image peut montrer
+      const sc = SCU.map(({ vu, P, s }) => ({ vu, P, s }));
+      for (let i = 0; i < SCU.length; i += 5) {
+        SCU.forEach((S, k) => Object.assign(S, { vu: k >= i && k < i + 5, P: [k - i - 2, 0, -4], s: 0.4 }));
+        dessine();
+      }
+      SCU.forEach((S, k) => Object.assign(S, sc[k]));
       V.nL = 0;
       SCU[0].vu = false;
       [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
