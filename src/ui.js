@@ -7,6 +7,7 @@ const R_ = { mots: '', rdv: null, css: null };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
+/* la première date demandée au navigateur est lente : on la demande pendant le chargement */
 const jours = () => {
   const d = new Date(),
     J = [];
@@ -683,16 +684,15 @@ function maisonsSur() {
 }
 function boucle(n) {
   requestAnimationFrame(boucle);
-  const r = n - appel;
+  rythme(n - appel);
   appel = n;
-  if (r > 0 && r < 250) brut = mix(brut, r, 0.05);
-  const ms = n - avant;
-  if (tenir || document.hidden || ms <= 0 || (FIN.cad === 30 && !enHaut() && ms < 29)) return;
+  // dans la chambre, quand seuls le code et la vapeur bougent, 30 images par seconde suffisent
+  const ms = n - avant,
+    repose = scene === 'haut' && lui_ && !RM.part && !TL.length && vuP > 1,
+    pas_ = repose ? 33 : enHaut() ? 16.7 : FIN.pas;
+  if (tenir || document.hidden || ms <= 0 || ms < pas_ - ECRAN.e * 0.5) return;
   avant = n;
-  if (ms < 250 && !enHaut()) {
-    lent = mix(lent, ms, 0.1);
-    regler(n);
-  }
+  if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
   const d = clamp(ms / 1000, 0.004, 0.034);
   for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
   if (enAttente && !L.occ && !VB.envoi) {
@@ -726,6 +726,9 @@ function demarrer(d) {
       await souffler();
       V.tg = alphabet();
       avancer(0.78);
+      await souffler();
+      jours();
+      preparerSon();
       await souffler();
       await etalonner((v) => avancer(0.78 + 0.2 * v));
       avancer(1);

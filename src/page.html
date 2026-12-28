@@ -62,6 +62,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 @media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:15px}#nav button{font-size:15px}}
 @media(max-width:760px) and (min-aspect-ratio:95/100){.jours>div{grid-template-columns:repeat(3,minmax(0,1fr))}.jours h3{grid-column:1/-1}}
 @media(max-height:480px) and (min-aspect-ratio:95/100){:root{--nom:36px}#titre{top:12px}#nav{top:6px;gap:16px}#nav button{font-size:14px}#dire{font-size:15px;line-height:1.2}#dire .actes{margin-top:8px;font-size:14px;gap:4px 14px}#role{font-size:15px}.sug{font-size:14px;padding:0 13px}#lien{display:none}.fiche,.fiche label{font-size:15px;line-height:1.35}.fiche h2{font-size:24px;margin-bottom:.35em}.fiche .dit{font-size:17px;margin-bottom:8px}.fiche p,.fiche li{margin-bottom:8px}.actes{margin-top:10px}.actes button,.actes a{min-height:44px}.fiche textarea{font-size:16px;padding:8px 12px;height:84px}.fiche ol li::before{font-size:22px}.fiche ol li{padding-left:30px}}
+/* sur un téléphone, les mots apparaissent sans flou : le flou se paie à chaque image, au moment où il parle */
+@media(pointer:coarse){@keyframes seche{from{opacity:0}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>

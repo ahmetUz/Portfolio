@@ -92,17 +92,18 @@ function etats(t) {
         [0.8 + g, 1.6, 1.35, 0.3],
         [0.6 + g * 0.6, 0.02, 1.5, 0.4],
       ],
+      // les deux autres sont rentrés dans le corps : sans épaisseur, ils ne coûtent rien (voir forme_)
       [
-        [3.6, 3.4 + b, 0.1, 0.6],
-        [3.7, 2.8, 0.2, 0.6],
-        [3.8, 2.2, 0.2, 0.6],
-        [3.9, 1.6, 0.2, 0.6],
+        [3.6, 3.4 + b, 0.1, 0],
+        [3.7, 2.8, 0.2, 0],
+        [3.8, 2.2, 0.2, 0],
+        [3.9, 1.6, 0.2, 0],
       ],
       [
-        [3.2, 1.2, -0.4, 0.3],
-        [3.3, 1.2, -0.4, 0.3],
-        [3.4, 1.2, -0.4, 0.3],
-        [3.5, 1.2, -0.4, 0.3],
+        [3.2, 1.2, -0.4, 0],
+        [3.3, 1.2, -0.4, 0],
+        [3.4, 1.2, -0.4, 0],
+        [3.5, 1.2, -0.4, 0],
       ],
     ];
     r.k = 62;
@@ -196,7 +197,7 @@ function etats(t) {
       z = Z + E.tt.R,
       bras = (s) => {
         const B = E.tt.br?.[s > 0 ? 1 : 0],
-          n = [a + s * 0.3, 0.02, Z - 0.2, 0.14];
+          n = [a + s * 0.3, 0.02, Z - 0.2, 0];
         return B?.ok
           ? [
               [a + s * 0.4 * k, y + 0.02, Z - 0.1, 0.26 * q],
@@ -210,10 +211,10 @@ function etats(t) {
       bras(-1),
       bras(1),
       [
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
       ],
     ];
     r.k = 70;
@@ -256,10 +257,10 @@ function etats(t) {
         [X + hx + 0.05, y(0.63) - b * 3, Z + 0.1, 0.15],
       ],
       [
-        [cx, y(0.95), Z - 0.3, 0.4],
-        [cx, y(0.8), Z - 0.34, 0.38],
-        [X, y(0.3), Z - 0.34, 0.38],
-        [X, 0.3, Z - 0.3, 0.5],
+        [cx, y(0.95), Z - 0.3, 0],
+        [cx, y(0.8), Z - 0.34, 0],
+        [X, y(0.3), Z - 0.34, 0],
+        [X, 0.3, Z - 0.3, 0],
       ],
     ];
     r.k = 66;
@@ -422,6 +423,19 @@ function eclats() {
   }
   return { eA, eB };
 }
+/* un bras : deux arcs qui se suivent. Départ, départ -> milieu, courbure, corde (et l'inverse de sa longueur au carré),
+   puis R : à quelle distance de la corde le bras peut encore se trouver */
+function bras_(B, p, q, r) {
+  const [a, b, c] = [p, q, r],
+    A = [0, 1, 2].map((i) => b[i] - a[i]),
+    K = [0, 1, 2].map((i) => a[i] - 2 * b[i] + c[i]),
+    e = [0, 1, 2].map((i) => c[i] - a[i]);
+  B.ba.push(a[0], a[1], a[2], a[3]);
+  B.bb.push(...A, b[3]);
+  B.bd.push(...K, c[3]);
+  B.be.push(...e, 1 / Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], 1e-5));
+  B.bR.push(Math.hypot(...K) / 4 + Math.max(a[3], b[3], c[3]));
+}
 function forme_() {
   const lo = [1e3, 0, 1e3],
     hi = [-1e3, -1e3, -1e3],
@@ -434,29 +448,32 @@ function forme_() {
     };
   const ec = [],
     ei = [],
-    ab = [],
-    gb = [],
+    B = { ba: [], bb: [], bd: [], be: [], bR: [] },
     dr = [];
+  let nbr = 0;
   for (const e of EL) {
     ec.push(e[0].v, e[1].v, e[2].v);
     ei.push(1 / e[3].v, 1 / e[4].v, 1 / e[5].v);
     g(e[0].v, e[1].v, e[2].v, e[3].v + 0.55, e[4].v + 0.35, e[5].v + 0.55);
   }
   for (const a of AB) {
-    let c = [0, 0, 0],
-      R = 0;
-    for (const p of a) {
-      ab.push(p[0].v, p[1].v, p[2].v, p[3].v);
-      g(p[0].v, p[1].v, p[2].v, p[3].v + 0.25);
-      for (let j = 0; j < 3; j++) c[j] += p[j].v / 4;
+    // un bras rentré dans le corps, ou resté sous l'eau, ne se voit pas : on ne le calcule pas
+    if (a.every((p) => p[3].v < 0.07) || a.every((p) => p[1].v + p[3].v < -0.7)) continue;
+    const p = a.map((q) => q.map((v) => v.v)),
+      m = p[1].map((v, i) => (v + p[2][i]) / 2);
+    bras_(B, p[0], p[1], m);
+    bras_(B, m, p[2], p[3]);
+    for (const q of p) g(q[0], q[1], q[2], q[3] + 0.25);
+    nbr++;
+  }
+  for (const d of GO)
+    if (d.r > 0.004) {
+      dr.push(...d.p, d.r);
+      g(...d.p, d.r + 0.1);
     }
-    for (const p of a) R = Math.max(R, Math.hypot(p[0].v - c[0], p[1].v - c[1], p[2].v - c[2]) + p[3].v);
-    gb.push(...c, R + 0.1);
-  }
-  for (const d of GO) {
-    dr.push(...d.p, d.r);
-    if (d.r > 0.003) g(...d.p, d.r + 0.1);
-  }
+  if (!nbr) bras_(B, [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]);
+  const ndr = dr.length / 4;
+  if (!ndr) dr.push(0, 0, 0, 0);
   const k = E.hk * (1.45 + 0.55 * E.cour);
   g(HD[0].v, HD[1].v, HD[2].v, k);
   const gp = clamp(E.gp.v, 0, 1.3),
@@ -475,9 +492,11 @@ function forme_() {
     tv: [...tt.h, tt.u, tt.R],
     ec,
     ei,
-    ab,
-    gb,
+    ...B,
+    nbr,
     dr,
+    ndr,
+    rt: 1.62 + 0.3 * E.cour,
     lo,
     hi,
     bc,

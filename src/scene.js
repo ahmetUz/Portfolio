@@ -504,6 +504,7 @@ function devenir(R) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
+  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
   vol(g, (av ? 0.72 : 0.95) * v, () => arriver(R, av, v));
   return true;
 }
@@ -1479,13 +1480,10 @@ function dessine() {
     const J = RM.ciel || cielA(heureLa()),
       lpo = [-3.2, 3.2, 5.5],
       U0 = { cam: [C.x, C.y, C.z], F: 2.4, asp, sh: [C.shx, C.sh], mir: 0, time: T % 600, A: [asp, 1] };
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cw, ch);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     RM.pl = (asp < 0.7 && PLQ.pf) || !PLQ.af ? 'p' : 'a';
-    uni('chb', U0, {
+    const UC = {
       AF: PLQ[RM.pl + 'f'],
       AL: PLQ[RM.pl + 'l'],
       AE: PLQ[RM.pl + 'e'],
@@ -1507,7 +1505,23 @@ function dessine() {
       flou_: RM.fl,
       voile_: RM.voile,
       al: 1,
-    });
+    };
+    // la pièce : on ne la recalcule que si elle change. Quand on fonce, elle est floue : la moitié des points suffit
+    const q = RM.fl > 0.002 ? 0.5 : 1,
+      w = Math.ceil(cw * q),
+      h = Math.ceil(ch * q),
+      cle = [w, h, RM.pl, RM.m, RM.fl, ...UC.ce, ...[...J, UC.lamp].map((v) => v.toFixed(3))].join();
+    if (cle !== RM.cle) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T_.h1.f);
+      jeter(gl.COLOR_ATTACHMENT0);
+      gl.viewport(0, 0, w, h);
+      uni('chb', U0, UC, { etape: 1, TP: V.rien });
+      plein('chb');
+      RM.cle = cle;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, cw, ch);
+    uni('chb', U0, UC, { etape: 0, TP: T_.h1.t, ech: [w / cw, h / ch] });
     plein('chb');
     return;
   }
@@ -1516,8 +1530,10 @@ function dessine() {
   const jx = halton(nim, 2) - 0.5,
     jy = halton(nim, 3) - 0.5,
     C0 = [C.shx, C.sh],
+    [rw, rh] = REMPLI.r,
+    [dw, dh] = REMPLI.c,
     JM = [((2 * jx) / iw) * asp, (2 * jy) / ih],
-    JR = [((2 * jx) / T_.r.w) * asp, (2 * jy) / T_.r.h];
+    JR = [((2 * jx) / rw) * asp, (2 * jy) / rh];
   C.shx += JM[0];
   C.sh += JM[1];
   const cam = [C.x, C.y, C.z],
@@ -1616,13 +1632,13 @@ function dessine() {
   gl.depthFunc(gl.LEQUAL);
   // 1. ce que l'eau reflète
   gl.bindFramebuffer(gl.FRAMEBUFFER, T_.r.f);
-  gl.viewport(0, 0, T_.r.w, T_.r.h);
+  gl.viewport(0, 0, rw, rh);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   U0.sh = [C0[0] + JR[0], C0[1] + JR[1]];
-  uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (T_.r.h * C.F), cad: R(1), TC: T_.c.t });
+  uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
-  encres(1, T_.r.h);
+  encres(1, rh);
   gl.depthMask(false);
   lettres(1);
   gl.depthMask(true);
@@ -1632,7 +1648,7 @@ function dessine() {
   gl.disable(gl.BLEND);
   if (flott) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
-    gl.viewport(0, 0, T_.c.w, T_.c.h);
+    gl.viewport(0, 0, dw, dh);
     gl.clearColor(1e4, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
@@ -1640,7 +1656,7 @@ function dessine() {
       passe: 1,
       precone: 0,
       px: 2 / (ih * C.F),
-      cone: (2 / (T_.c.h * C.F)) * 1.1,
+      cone: (2 / (dh * C.F)) * 1.1,
       cad: [-asp, -1, asp, 1],
       TC: T_.r.t,
     });
@@ -1663,6 +1679,7 @@ function dessine() {
     dom: DOM,
     TW: eau[0].t,
     TR: T_.r.t,
+    trs: [rw / T_.r.w, rh / T_.r.h],
     dr_: [(JM[0] - JR[0]) / (2 * asp), (JM[1] - JR[1]) / 2],
     lec: le,
     ldc: [ldi[0], ldi[1]],
@@ -1672,7 +1689,7 @@ function dessine() {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t });
+  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
   gl.depthMask(false);
   encres(0, ih);

@@ -13,7 +13,9 @@ uniform float fus, encre, time, foc, rid[6], dx;
 float gel(vec2 p, vec4 v, float a) {
   float r = min(v.z, v.w);
   vec2 q = abs(p-v.xy)-v.zw+r;
-  return length(max(q, 0.))+min(max(q.x, q.y), 0.)-r+a*(sin(p.x*.050+time*7.)+.6*sin(p.x*.105-time*9.+2.));
+  float d = length(max(q, 0.))+min(max(q.x, q.y), 0.)-r;
+  if(a>.02)d += a*(sin(p.x*.050+time*7.)+.6*sin(p.x*.105-time*9.+2.));
+  return d;
 }
 float sm(float a, float b, float k) {
   float h = max(k-abs(a-b), 0.)/k;
@@ -30,13 +32,15 @@ vec3 fond(vec2 p) {
   u.y = 1.-u.y;
   return textureLod(TF, clamp(u, .001, .999), 0.).rgb;
 }
-vec3 flou(vec2 p, float r) {
-  vec3 s = fond(p);
-  for(int i = 0;i<8;i++) {
-    float a = float(i)*2.4, q = sqrt((float(i)+.7)/8.)*r;
-    s += fond(p+q*vec2(cos(a), sin(a)));
+// n : le décalage entre deux couleurs. Trois lectures par couleur, à 120 degrés, tournées d'une couleur à l'autre
+vec3 flou(vec2 p, vec2 n, float r) {
+  vec3 s = vec3(0.);
+  for(int i = 0;i<3;i++) {
+    float a = float(i)*2.0944;
+    vec2 u = vec2(cos(a), sin(a))*r, w = mat2(.766, .643, -.643, .766)*u;
+    s += vec3(fond(p+n+u).r, fond(p-u).g, fond(p-n+w).b);
   }
-  return s/9.;
+  return s/3.;
 }
 void main() {
   vec2 p = zone.xy+vec2(uv.x, 1.-uv.y)*zone.zw;
@@ -45,7 +49,7 @@ void main() {
     o = vec4(0., 0., 0., om*smoothstep(38., 20., d));
     return;
   }
-  vec2 e = vec2(1.5, 0.), n = normalize(vec2(champ(p+e.xy)-champ(p-e.xy), champ(p+e.yx)-champ(p-e.yx))+1e-6);
+  vec2 e = vec2(1., 0.), n = normalize(vec2(champ(p+e.xy), champ(p+e.yx))-d+1e-6);
   // la gélule la plus proche donne le centre de la lentille
   vec4 g = V[0];
   float dm = gel(p, V[0], 0.), barre = 1.;
@@ -60,8 +64,7 @@ void main() {
   // un bord bombé : la pente s'envole vers le contour, l'image derrière s'y retourne ; au centre, elle est grossie
   float ep = min(g.w*.72, 24.), x = clamp(-d/ep, 0., 1.), b = 1.-x, pe = min(b/sqrt(max(1.-b*b, .02)), 5.), of = pe*ep*.50+b*b*10.;
   vec2 zo = g.xy+(p-g.xy)*mix(vec2(1.), vec2(.965, .66), smoothstep(0., 1., x));
-  float r = mix(.5, 2.6, x);
-  vec3 c = x<.98?vec3(flou(zo-n*of*.86, r).r, flou(zo-n*of, r).g, flou(zo-n*of*1.15, r).b):flou(zo, r);
+  vec3 c = flou(zo-n*of, n*of*.145, mix(.35, 1.9, x));
   // fumé juste ce qu'il faut pour que le texte se lise partout
   float co = smoothstep(.0, .55, x), lu = dot(c, vec3(.3, .6, .1));
   c = mix(c*(1.02-.18*lu), c*mix(.62, .40, smoothstep(.1, .9, lu))+.018, co);

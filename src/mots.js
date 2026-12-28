@@ -68,7 +68,11 @@ const lignes = (t) => {
   }
   return [M.slice(0, b).join(' '), M.slice(b).join(' ')];
 };
-function graver(t) {
+/* le calcul est long : on le fait pendant que la goutte vole (voir devenir), et on garde les derniers */
+const CARTES = new Map();
+function carte(t) {
+  const cle = t + portrait();
+  if (CARTES.has(cle)) return CARTES.get(cle);
   const T = 112,
     B = 30,
     ds = DESSINS[t],
@@ -86,8 +90,12 @@ function graver(t) {
     b = ds ? 0 : Math.ceil(Math.max(0, M[n].actualBoundingBoxDescent)),
     w = (ds ? ds.w : Math.max(...LA_)) + 2 * B,
     h = A + b + 2 * B;
-  k.width = w;
-  k.height = h;
+  // la carte est moitié moins fine que le dessin : une distance varie doucement, l'oeil n'y perd rien, et c'est quatre fois moins long
+  const w2 = Math.ceil(w / 2),
+    h2 = Math.ceil(h / 2);
+  k.width = w2;
+  k.height = h2;
+  x.scale(w2 / w, h2 / h);
   x.font = police;
   x.fillStyle = '#fff';
   if (ds) {
@@ -96,8 +104,8 @@ function graver(t) {
     ds.f(x);
     x.fill();
   } else Q.forEach((q, i) => x.fillText(q, G[i] + (w - LA_[i]) / 2, B + A - (n - i) * pas_));
-  const I = x.getImageData(0, 0, w, h).data,
-    N = w * h,
+  const I = x.getImageData(0, 0, w2, h2).data,
+    N = w2 * h2,
     ex = new Float64Array(N),
     en = new Float64Array(N);
   for (let i = 0; i < N; i++) {
@@ -105,26 +113,35 @@ function graver(t) {
     ex[i] = a === 1 ? 0 : a === 0 ? 1e20 : Math.max(0, 0.5 - a) ** 2;
     en[i] = a === 1 ? 1e20 : a === 0 ? 0 : Math.max(0, a - 0.5) ** 2;
   }
-  distances(ex, w, h);
-  distances(en, w, h);
+  distances(ex, w2, h2);
+  distances(en, w2, h2);
   const D = new Float32Array(N);
-  for (let y = 0; y < h; y++)
-    for (let c = 0; c < w; c++) {
-      const i = y * w + c;
-      D[(h - 1 - y) * w + c] = Math.sqrt(ex[i]) - Math.sqrt(en[i]);
+  for (let y = 0; y < h2; y++)
+    for (let c = 0; c < w2; c++) {
+      const i = y * w2 + c;
+      D[(h2 - 1 - y) * w2 + c] = 2 * (Math.sqrt(ex[i]) - Math.sqrt(en[i]));
     }
   // le haut de chaque colonne, pour savoir où poser la tête
   const top = [];
-  for (let c = 0; c < w; c++) {
+  for (let c = 0; c < w2; c++) {
     let y = 0;
-    while (y < h && I[(y * w + c) * 4 + 3] < 128) y++;
-    top.push(y < h ? h - B - b - y : 0);
+    while (y < h2 && I[(y * w2 + c) * 4 + 3] < 128) y++;
+    const v = y < h2 ? h - B - b - 2 * y : 0;
+    top.push(v, v);
   }
+  top.length = w;
+  const c = { t, w, h, w2, h2, D, top, A, b, B, n: n + 1 };
+  if (CARTES.size > 7) CARTES.delete(CARTES.keys().next().value);
+  CARTES.set(cle, c);
+  return c;
+}
+function graver(t) {
+  const { D, w2, h2, ...m } = carte(t);
   if (MOT.tex) gl.deleteTexture(MOT.tex);
   const X = (MOT.tex = gl.createTexture());
   gl.bindTexture(gl.TEXTURE_2D, X);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w2, h2, 0, gl.RED, gl.FLOAT, D);
   for (const [a, c] of [
     [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
     [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
@@ -132,8 +149,7 @@ function graver(t) {
     [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
   ])
     gl.texParameteri(gl.TEXTURE_2D, a, c);
-  Object.assign(MOT, { t, w, h, top, A, b, B, n: n + 1 });
-  return MOT;
+  return Object.assign(MOT, m);
 }
 const largeurMot = (t) => {
   const x = largeurMot.x || (largeurMot.x = document.createElement('canvas').getContext('2d'));

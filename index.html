@@ -62,6 +62,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 @media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:15px}#nav button{font-size:15px}}
 @media(max-width:760px) and (min-aspect-ratio:95/100){.jours>div{grid-template-columns:repeat(3,minmax(0,1fr))}.jours h3{grid-column:1/-1}}
 @media(max-height:480px) and (min-aspect-ratio:95/100){:root{--nom:36px}#titre{top:12px}#nav{top:6px;gap:16px}#nav button{font-size:14px}#dire{font-size:15px;line-height:1.2}#dire .actes{margin-top:8px;font-size:14px;gap:4px 14px}#role{font-size:15px}.sug{font-size:14px;padding:0 13px}#lien{display:none}.fiche,.fiche label{font-size:15px;line-height:1.35}.fiche h2{font-size:24px;margin-bottom:.35em}.fiche .dit{font-size:17px;margin-bottom:8px}.fiche p,.fiche li{margin-bottom:8px}.actes{margin-top:10px}.actes button,.actes a{min-height:44px}.fiche textarea{font-size:16px;padding:8px 12px;height:84px}.fiche ol li::before{font-size:22px}.fiche ol li{padding-left:30px}}
+/* sur un téléphone, les mots apparaissent sans flou : le flou se paie à chaque image, au moment où il parle */
+@media(pointer:coarse){@keyframes seche{from{opacity:0}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -772,10 +774,12 @@ const finir = (p) => {
   }
   return { p, u, a };
 };
+const COMMUN = { TN: null };
 function uni(k, ...L) {
   const { p, u } = P[k];
   gl.useProgram(p);
   let n = 0;
+  if (u.TN) L.push(COMMUN);
   for (const U of L)
     for (const i in U) {
       const f = u[i];
@@ -855,16 +859,20 @@ let flott = false;
 /* deux tailles : cw x ch, ce qu'on affiche (toujours fin) ; iw x ih, ce qu'on calcule (selon la machine).
    Entre les deux, chaque image est décalée d'une fraction de point et s'ajoute aux précédentes : la finesse se reconstruit. */
 const TACTILE = matchMedia('(pointer:coarse)').matches;
-/* mp : millions de points calculés par image. cad : images par seconde visées. beau : en dessous, on préfère la netteté à la cadence.
-   dens : points d'écran par point de page, au plus. Une image coûte a ms, plus b ms par million de points (voir finesse.js). */
+/* mp : millions de points calculés par image. pas : ms entre deux images. beau : en dessous, on préfère la netteté à la cadence.
+   part : ce que la carte peut prendre de ce temps ; un téléphone garde de la marge, sinon il chauffe et ralentit.
+   dens : points d'écran par point de page, au plus. tot : la plus grande finesse prévue, qui fixe la taille des images de travail.
+   Une image coûte a ms, plus b ms par million de points calculés (voir finesse.js). */
 const FIN = {
   mp: 0.5,
-  min: TACTILE ? 0.32 : 0.45,
+  min: TACTILE ? 0.24 : 0.45,
   max: TACTILE ? 1.5 : 2.9,
-  beau: TACTILE ? 0.8 : 0.55,
+  beau: TACTILE ? 0.36 : 0.55,
+  part: TACTILE ? 0.62 : 0.8,
   plafond: 9,
-  cad: 60,
-  dens: 2.5,
+  pas: 16.7,
+  dens: TACTILE ? 2.2 : 2.5,
+  tot: 0.75,
   a: 1,
   b: 10,
 };
@@ -872,6 +880,7 @@ let iw = 1,
   ih = 1,
   nim = 0,
   nba = 0; // nba : images déjà rassemblées
+const REMPLI = { r: [1, 1], c: [1, 1] }; // la part remplie du reflet et du premier lancer
 const CP = [0, 0, 0, 0, 0];
 function taille(mp = FIN.mp) {
   W_ = innerWidth;
@@ -884,12 +893,19 @@ function taille(mp = FIN.mp) {
     cv.width = cw;
     cv.height = ch;
   }
-  const q = Math.min(1, Math.sqrt((mp * 1e6) / (cw * ch)));
-  iw = Math.max(2, Math.round(cw * q));
-  ih = Math.max(2, Math.round(ch * q));
+  // les images de travail sont faites pour la plus grande finesse prévue. Ensuite, on en remplit une part :
+  // changer de finesse ne recrée rien, donc rien ne saute au milieu d'une action
+  const part = (m) => {
+      const q = Math.min(1, Math.sqrt((m * 1e6) / (cw * ch)));
+      return [Math.max(2, Math.round(cw * q)), Math.max(2, Math.round(ch * q))];
+    },
+    [tw, th] = part(Math.max(mp, FIN.tot)),
+    en = (w, h, k) => [Math.ceil(w / k), Math.ceil(h / k)];
+  [iw, ih] = part(mp);
+  REMPLI.r = en(iw, ih, 2.6);
+  REMPLI.c = en(iw, ih, 4);
   T_.c = cible(
-    Math.ceil(iw / 4),
-    Math.ceil(ih / 4),
+    ...en(tw, th, 4),
     flott ? gl.RGBA16F : gl.RGBA8,
     gl.RGBA,
     flott ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
@@ -905,12 +921,15 @@ function taille(mp = FIN.mp) {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, b);
     T_[k].d = b;
   };
-  prof('r', Math.ceil(iw / 2.6), Math.ceil(ih / 2.6), gl.DEPTH_COMPONENT16);
-  prof('s', iw, ih, gl.DEPTH_COMPONENT24);
+  prof('r', ...en(tw, th, 2.6), gl.DEPTH_COMPONENT16);
+  prof('s', tw, th, gl.DEPTH_COMPONENT24);
   for (const k of ['h0', 'h1']) {
     const a = T_[k];
     T_[k] = cible(cw, ch, gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, gl.LINEAR, a);
-    if (a !== T_[k]) nba = 0;
+    if (a !== T_[k]) {
+      nba = 0;
+      RM.cle = '';
+    }
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
@@ -944,6 +963,7 @@ function rassembler(j) {
   gl.disable(gl.DEPTH_TEST);
   gl.viewport(0, 0, cw, ch);
   gl.bindFramebuffer(gl.FRAMEBUFFER, T_.h1.f);
+  RM.cle = ''; // la chambre rangée là est effacée
   jeter(gl.COLOR_ATTACHMENT0);
   uni('ras', {
     N: T_.s.t,
@@ -951,7 +971,7 @@ function rassembler(j) {
     jt: j,
     si: [iw, ih],
     nb: nba,
-    amin: clamp((FIN.cad === 30 ? 0.11 : 0.075) + 0.06 * b, 0, 0.5),
+    amin: clamp(0.075 * Math.pow(FIN.pas / 16.7, 0.55) + 0.06 * b, 0, 0.5),
     time: T % 60,
   });
   gl.bindVertexArray(V.ras);
@@ -990,7 +1010,8 @@ function pasEau(dt, t) {
   const n = clamp(Math.round(dt * 120), 1, 5);
   for (let i = 0; i < n; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, eau[1].f);
-    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, time: t });
+    jeter(gl.COLOR_ATTACHMENT0);
+    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, dte: i === n - 1 ? n / 120 : 0, time: t });
     gl.bindVertexArray(V.fond);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     eau.reverse();
@@ -1047,13 +1068,37 @@ const LOURD = () => ({
   voi: [VS, FVOI],
   ver: [VQUA, FVER],
 });
+/* 128 x 128 nombres au hasard, qui se répètent : la matière de la pierre, de l'eau et de l'encre */
+function grains() {
+  const N = 128,
+    V_ = new Uint8Array(N * N),
+    d = new Uint8Array(N * N * 2);
+  let g = 7919;
+  for (let i = 0; i < V_.length; i++) {
+    g = (Math.imul(g, 1664525) + 1013904223) >>> 0;
+    V_[i] = g >>> 24;
+  }
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      d[(y * N + x) * 2] = V_[y * N + x];
+      d[(y * N + x) * 2 + 1] = V_[((y + 17) % N) * N + ((x + 37) % N)];
+    }
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, N, N, 0, gl.RG, gl.UNSIGNED_BYTE, d);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
 let tri, car;
 function installerPiece() {
+  COMMUN.TN = grains();
   flott = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   tri = buf(new Float32Array([-1, -1, 3, -1, -1, 3]));
   car = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
   P.chb = finir(prog(VS, FCHB));
   V.chb = vao('chb', [['q', tri, 2]]);
+  V.rien = gl.createTexture();
   taille();
   return plaques(droit() ? 'pb' : 'ab');
 }
@@ -1131,10 +1176,12 @@ float h1(vec2 p) {
   p += dot(p, p+45.32);
   return fract(p.x*p.y);
 }
+// le hasard est tiré d'avance dans une petite image (voir grains() dans gl.js) : une lecture remplace quatre à huit calculs
+uniform sampler2D TN;
 float ns(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f*f*f*(f*(f*6.-15.)+10.);
-  return mix(mix(h1(i), h1(i+vec2(1, 0)), f.x), mix(h1(i+vec2(0, 1)), h1(i+vec2(1, 1)), f.x), f.y);
+  return textureLod(TN, (i+f+.5)/128., 0.).r;
 }
 float fb(vec2 p) {
   float s = 0., a = .5;
@@ -1145,15 +1192,12 @@ float fb(vec2 p) {
   }
   return s;
 }
-float h3(vec3 p) {
-  p = fract(p*vec3(.1031, .1030, .0973));
-  p += dot(p, p.yxz+33.33);
-  return fract((p.x+p.y)*p.z);
-}
+// en volume : chaque étage est la même image décalée de (37, 17), et le vert contient déjà l'étage du dessus
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f*f*(3.-2.*f);
-  return mix(mix(mix(h3(i), h3(i+vec3(1, 0, 0)), f.x), mix(h3(i+vec3(0, 1, 0)), h3(i+vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i+vec3(0, 0, 1)), h3(i+vec3(1, 0, 1)), f.x), mix(h3(i+vec3(0, 1, 1)), h3(i+vec3(1, 1, 1)), f.x), f.y), f.z);
+  vec2 e = textureLod(TN, (i.xy+vec2(37., 17.)*i.z+f.xy+.5)/128., 0.).rg;
+  return mix(e.x, e.y, f.z);
 }
 vec3 ton(vec3 x) {
   x = x*(1.+x*.18)/(1.+x*.42);
@@ -1228,6 +1272,14 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), D = B*B-A*(dot(ro.xy, ro.xy)-76.);
     tc = (-B+sqrt(max(D, 0.)))/A;
   }
+  // rm, rx : aucun anneau n'a de matière avant rm, ni (en code) après rx. Un rayon encore au milieu n'en touche aucun :
+  // on calcule où il sort de ce tube, et on commence au premier anneau qui peut compter
+  float se = smoothstep(.0, .75, code), rm = code>.001?mix(7.05, 2.90, se):7.05, rx = 1e3, tu = 2.35*smoothstep(.10, .80, code);
+  if(code>.001)rx = mix(7.75, 4.80, se)+.41+pow(1.-smoothstep(.08, .85, code), 2.2)*26.;
+  vec2 o2 = ro.xy-vec2(0., cy);
+  float a2 = dot(rd.xy, rd.xy)+1e-6, b2 = dot(o2, rd.xy), c2 = dot(o2, o2)-rm*rm, saut = 0.;
+  if(c2<0.)saut = clamp(floor((z0-.62-ro.z-rd.z*(-b2+sqrt(b2*b2-a2*c2))/a2)*.25)+1., 0., 40.);
+  z0 -= 4.*saut;
   for(int i = 0;i<13;i++) {
     float zk = z0-4.*float(i);
     if(zk<-29.)break;
@@ -1236,10 +1288,10 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     if(t>tc)break;
     float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
-    // un rayon encore au milieu ne touche aucun anneau : on passe au suivant sans rien calculer d'autre
-    float t2 = (zk-.62-ro.z)*iz, r0 = 7.05+lz, tu = 2.35*smoothstep(.10, .80, code);
+    float t2 = (zk-.62-ro.z)*iz, r0 = rm+lz, r1 = rx+lz;
     vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
-    if(code<.001?dot(q, q)<r0*r0&&dot(q2, q2)<r0*r0:max(abs(q.x), abs(q2.x))<tu) {
+    vec2 dq = vec2(dot(q, q), dot(q2, q2));
+    if(max(dq.x, dq.y)<r0*r0||min(dq.x, dq.y)>r1*r1||max(abs(q.x), abs(q2.x))<tu) {
       if(t2>tm)return vec4(0., 0., 0., -1.);
       continue;
     }
@@ -1276,6 +1328,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     float f = 1.-exp(-t*.031);
     return vec4(mix(c, brume(rd), f), t);
   }
+  if(tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
   if(tc<1e4) {
     if(tc>tm)return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
@@ -1300,12 +1353,12 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
 const SDF = `
 uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
-uniform vec4 ab[12], gb[3], dr[6], tou, eA[4], eB[4];
+uniform vec4 ba[6], bb[6], bd[6], be[6], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
 uniform sampler2D TV;
 uniform vec4 tc, tv;
-uniform float kk, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_;
-uniform int fo;
+uniform float kk, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_, bR[6], rt;
+uniform int fo, nbr, ndr;
 float sm(float a, float b, float k) {
   float h = max(k-abs(a-b), 0.)/k;
   return min(a, b)-h*h*k*.25;
@@ -1333,15 +1386,16 @@ float cap(vec3 p, vec3 a, vec3 b, float ra, float rb) {
   float h = clamp(dot(u, v)/max(dot(v, v), 1e-6), 0., 1.);
   return length(u-v*h)-mix(ra, rb, h);
 }
-// une moitié de bras : un arc souple, sans coude
-float arc(vec3 p, vec4 a, vec4 b, vec4 c) {
-  vec3 A = b.xyz-a.xyz, B = a.xyz-2.*b.xyz+c.xyz, e = c.xyz-a.xyz, D = a.xyz-p;
-  float t = clamp(-dot(D, e)/max(dot(e, e), 1e-5), 0., 1.);
-  for(int i = 0;i<2;i++) {
+// une moitié de bras : un arc souple, sans coude. D : du point au départ de l'arc ; t : où chercher d'abord.
+// Ce qui ne dépend pas du point est calculé une fois par image (voir bras_() dans corps.js)
+float arc(vec3 D, float t, int i) {
+  vec3 A = bb[i].xyz, B = bd[i].xyz;
+  for(int n = 0;n<2;n++) {
     vec3 V = A+B*t;
     t = clamp(t-dot(D+(2.*A+B*t)*t, V)/max(2.*dot(V, V), 1e-5), 0., 1.);
   }
-  return length(D+(2.*A+B*t)*t)-mix(mix(a.w, b.w, t), mix(b.w, c.w, t), t);
+  float r = bb[i].w;
+  return length(D+(2.*A+B*t)*t)-mix(mix(ba[i].w, r, t), mix(r, bd[i].w, t), t);
 }
 float bte(vec3 p, vec3 h, float r) {
   vec3 q = abs(p)-h+r;
@@ -1460,13 +1514,17 @@ float liquide(vec3 p) {
   d = sm(d, elli(p-ec[1], ei[1]), kk);
   d = sm(d, elli(p-ec[2], ei[2]), kk);
   d = sm(d, elli(p-ec[3], ei[3]), kk*.8);
-  for(int j = 0;j<3;j++) {
-    float b = length(p-gb[j].xyz)-gb[j].w;
-    if(b<d+kk*1.1) {
-      int i = j*4;
-      vec4 m = .5*(ab[i+1]+ab[i+2]);
-      d = sm(d, min(arc(p, ab[i], ab[i+1], m), arc(p, m, ab[i+2], ab[i+3])), kk*1.08);
+  // les bras : la corde de chaque arc dit tout de suite s'il est trop loin pour compter.
+  // Les bornes sont fixes pour que le compilateur déplie les boucles : c'est un tiers du temps de gagné
+  for(int j = 0;j<3;j++)if(j<nbr) {
+    float k = kk*1.08, li = d+k, m = li;
+    for(int n = 0;n<2;n++) {
+      int i = j*2+n;
+      vec3 D = ba[i].xyz-p, e = be[i].xyz;
+      float h = clamp(-dot(D, e)*be[i].w, 0., 1.);
+      if(length(D+e*h)-bR[i]<li)m = min(m, arc(D, h, i));
     }
+    if(m<li)d = sm(d, m, k);
   }
   if(gp>.01)d = sm(d, bte(p-bc, bh, br), kk*.5+.06);
   if(fg>.02) {
@@ -1475,7 +1533,7 @@ float liquide(vec3 p) {
     if(b*fs<d+.4)d = sm(d, b>.5?b*fs:forme(q)*fs, .10+.05*fs);
   }
   if(tc.w>.02)d = sm(d, mot(p), .16);
-  for(int i = 0;i<6;i++)if(dr[i].w>.004)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10+dr[i].w*.6);
+  for(int i = 0;i<6;i++)if(i<ndr)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10+dr[i].w*.6);
   if(amp>.0004)d += amp*sin(p.x*2.6+ft*1.5)*sin(p.y*2.2-ft*1.2)*sin(p.z*2.8+ft*.9);
   if(tou.w>.01) {
     float l = length(p-tou.xyz);
@@ -1495,8 +1553,8 @@ float corpsT(vec3 p) {
 float tri(float x) {
   return abs(fract(x)-.5)*2.;
 }
-float cass(vec3 p) {
-  vec3 q = p*BB;
+// q : le point dans le repère de la cassure
+float cass(vec3 q) {
   float f = atan(q.z, q.x)/6.28318;
   return q.y-(.45+.16*tri(f*3.+.20)+.10*tri(f*7.+.37)-.035*tri(f*19.));
 }
@@ -1514,25 +1572,37 @@ float eclat(vec3 q, int i, float d) {
   float w = abs(q.z+.045*sin(q.y*11.+float(i)*2.))*B.z-q.x*B.w+.014;
   if(w>d)return d;
   vec3 b = BB*vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x);
-  return min(d, max(max(coque(b, .11), w), -cass(b)+.014));
+  return min(d, max(max(coque(b, .11), w), -cass(vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x))+.014));
 }
-float porc(vec3 p) {
-  float d = max(coque(p, .11), cass(p));
-  if(dot(p, BB[1])>.20-.18*cour) {
-    vec3 q = p*BB;
-    for(int i = 0;i<4;i++)d = eclat(q, i, d);
-  }
+// b : distance à la boule ; q : le point dans le repère de la cassure. Sous la cassure, elle ne joue aucun rôle
+float porcQ(float b, vec3 q) {
+  float d = sM(b, -(b+.11), .03);
+  if(q.y>.33)d = max(d, cass(q));
+  if(q.y>.20-.18*cour)for(int i = 0;i<4;i++)d = eclat(q, i, d);
   return d;
 }
-float dedans(vec3 p) {
-  vec3 q = p*BB;
-  return sM(corpsT(p)+.13, q.y-.34-.025*sin(q.x*7.+ft*2.)-.02*sin(q.z*9.-ft*1.7), .08);
+float dedansQ(float b, vec3 q) {
+  return sM(b+.13, q.y-.34-.025*sin(q.x*7.+ft*2.)-.02*sin(q.z*9.-ft*1.7), .08);
 }
+float porc(vec3 p) {
+  return porcQ(corpsT(p), p*BB);
+}
+float dedans(vec3 p) {
+  return dedansQ(corpsT(p), p*BB);
+}
+// po, de_ : la dernière mesure de la coque et du liquide, gardée pour la couleur. rt : jusqu'où vont les éclats
+float po = 9., de_ = 9.;
 float tete(vec3 p) {
-  vec3 q = M*(p-hc)/hk;
-  float b = length(q)-1.62-.30*cour;
+  vec3 q = M*(p-hc)/hk, u;
+  float b = length(q)-rt;
+  po = de_ = 9.;
   if(b>.30)return b*hk;
-  return min(porc(q), dedans(q))*hk*.92;
+  b = corpsT(q);
+  u = q*BB;
+  po = porcQ(b, u);
+  // le liquide se cache derrière la coque, sauf par l'ouverture
+  if(u.y>.33||b<-.05)de_ = dedansQ(b, u);
+  return min(po, de_)*hk*.92;
 }
 // ---- la lampe d'atelier
 vec3 repL(vec3 p) {
@@ -1577,13 +1647,43 @@ uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
 uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, nuit, nacre;
-uniform vec2 look;
+uniform vec2 look, tcs;
 uniform sampler2D TC;
 uniform float precone, remp;
 uniform int zero;
 bool boul = false;
-float tout(vec3 p) {
-  return min(liquide(p), boul?length(p-hc)-1.03*hk:tete(p));
+// lc, lt : le corps et la tête ne peuvent pas être plus près que ça. On ne mesure que celui des deux qui compte.
+// lim : au-delà, la distance exacte n'intéresse personne
+float lc = 0., lt = 0.;
+float tete_(vec3 p) {
+  return boul?length(p-hc)-1.03*hk:tete(p);
+}
+float tout(vec3 p, float lim) {
+  float d = lim;
+  if(lt<lc) {
+    if(lt<d) {
+      lt = tete_(p);
+      d = min(d, lt);
+    }
+    if(lc<d) {
+      lc = liquide(p);
+      d = min(d, lc);
+    }
+  } else {
+    if(lc<d) {
+      lc = liquide(p);
+      d = min(d, lc);
+    }
+    if(lt<d) {
+      lt = tete_(p);
+      d = min(d, lt);
+    }
+  }
+  return d;
+}
+void avance(float s) {
+  lc -= s*1.1;
+  lt -= s*1.1;
 }
 vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
   vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
@@ -1592,29 +1692,35 @@ vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
 float mapI(vec3 p, int i) {
   return i==0?liquide(p):i==1?porc(M*(p-hc)/hk)*hk:i==2?dedans(M*(p-hc)/hk)*hk:lampe(p);
 }
-// boucles à départ variable : le compilateur ne recopie pas la forme quatre fois
-vec3 nor(vec3 p, int m, float e) {
+// boucles à départ variable : le compilateur ne recopie pas la forme quatre fois.
+// d : la distance en p, déjà connue. Trois mesures suffisent alors, sauf sur la coque, dont les arêtes en demandent quatre
+vec3 nor(vec3 p, int m, float e, float d) {
   vec3 n = vec3(0.);
   for(int i = zero;i<4;i++) {
-    vec3 k = .5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.);
-    n += k*mapI(p+k*e, m);
+    if(i==3&&m!=1)break;
+    vec3 k = m==1?.5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.):vec3(i==0, i==1, i==2);
+    n += k*(mapI(p+k*e, m)-(m==1?0.:d));
   }
   return normalize(n);
 }
 float creux(vec3 p, vec3 n, float a, float b) {
-  float s = 0.;
+  float s = 0., v = 0.;
   for(int i = zero;i<2;i++) {
     float q = i==0?a:b;
-    s += clamp(tout(p+n*q)/q, 0., 1.)*(i==0?.42:.58);
+    avance(q-v);
+    v = q;
+    s += clamp(tout(p+n*q, q)/q, 0., 1.)*(i==0?.42:.58);
   }
   return s;
 }
 float ombre(vec3 p, vec3 l, float m) {
   float r = 1., t = .06;
+  avance(.1);
   for(int i = 0;i<${TACTILE ? 6 : 10};i++) {
-    float d = tout(p+l*t);
+    float d = tout(p+l*t, max(.9, t*.143)), s = clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
     r = min(r, 7.*d/t);
-    t += clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
+    t += s;
+    avance(s);
     if(r<.02||t>m)break;
   }
   return clamp(r, 0., 1.);
@@ -1642,8 +1748,9 @@ vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
   vec3 lv = lpo-p;
   float ld = length(lv);
   lv /= ld;
-  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), so = li>.01?ombre(p+n*.04, lv, ld):1.;
-  float kd = clamp((dot(n, lv)+.30)/1.30, 0., 1.)*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
+  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
+  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
+  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
   vec3 sv = normalize(vec3(0., 3., -40.)-p);
   float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
   float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
@@ -1725,7 +1832,7 @@ void main() {
   if(!h1_&&!h2_)discard;
   float t = max(t0, min(h1_?b1.x:1e4, h2_?b2.x:1e4)), tf = min(tw, max(h1_?b1.y:0., h2_?b2.y:0.));
   if(passe<.5&&precone>.5) {
-    ivec2 ts = textureSize(TC, 0), i = ivec2(floor(uv*vec2(ts)-.5));
+    ivec2 ts = ivec2(tcs), i = ivec2(floor(uv*tcs-.5));
     float m = 1e4;
     for(int y = 0;y<2;y++)for(int x = 0;x<2;x++)m = min(m, texelFetch(TC, clamp(i+ivec2(x, y), ivec2(0), ts-1), 0).r);
     if(m>9e3)discard;
@@ -1739,7 +1846,8 @@ void main() {
     if(t>tf)break;
     vec3 P = ro+rd*t;
     float d = 1e3;
-    if(h1_&&t<b1.y+ex)d = tout(P);
+    if(h1_&&t<b1.y+ex)d = tout(P, 1e3);
+    else lc = lt = 1e3;
     if(h2_&&t<b2.y+ex)d = min(d, lampe(P));
     if(passe>.5) {
       if(d<cone*t) {
@@ -1757,7 +1865,9 @@ void main() {
         tm = t;
       }
     }
-    t += max(d*.90, px*t*.4);
+    d = max(d*.90, px*t*.4);
+    t += d;
+    avance(d);
   }
   if(passe>.5) {
     gl_FragDepth = 1.;
@@ -1765,22 +1875,47 @@ void main() {
     return;
   }
   float al = 1.;
+  vec3 P = ro+rd*t, v = -rd, c;
   if(!hit) {
     if(mn>1.1)discard;
+    // un bord : on revient au point le plus proche, et on le mesure
     t = tm;
     al = 1.-smoothstep(0., 1.1, mn);
+    P = ro+rd*t;
+    lc = lt = -9.;
+    tout(P, 1e3);
   }
-  vec3 P = ro+rd*t, v = -rd, c;
   gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
   vec3 hl = M*(P-hc)/hk;
-  bool pres = length(hl)<1.75+.35*cour;
-  float dl = liquide(P), dp = pres?porc(hl)*hk:9., dd = pres?dedans(hl)*hk:9., dm = h2_?lampe(P):9.;
+  // les distances viennent d'être mesurées ici même : on ne recommence pas
+  float dl = lc, dp = lt>lc?9.:po*hk, dd = lt>lc?9.:de_*hk, dm = h2_?lampe(P):9.;
   float ep = max(.004, px*t*1.2);
   int m = dm<min(dl, min(dp, dd))?3:dp<min(dl, dd)?1:dd<dl?2:0;
-  vec3 n = nor(P, m, m==1?.004*hk+ep*.3:m==0?ep*1.3:.006), a = vec3(.93), q = hl, bl_ = vec3(0.), ic = mix(enc, enb, sepa);
-  float ao = 1., vern = 1., tr = .5, fa = 0., br_ = 0., co = 0.;
+  // la feuille : bo, la distance à son bord ondulé ; fa, sa place sur lui
+  float bo = 9., fa = 0.;
+  if(m==0&&gp>.4) {
+    vec3 q = P-bc;
+    vec2 e = abs(q.xy)-bh.xy+.52;
+    bo = length(max(e, 0.))+min(max(e.x, e.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
+    fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.55, .95, gp);
+  }
+  vec3 blanc = vec3(1.50, 1.50, 1.48)*mix(1., .90, nuit);
+  // au milieu, loin de la tête, elle est d'un blanc uni : inutile de l'éclairer point par point
+  if(fa>.999&&bo<-.04&&lt>.9) {
+    c = (blanc*.94+.06*mix(1., .50, nuit))*mix(1., .72, exp(-max(P.y, 0.)*5.));
+    c = mix(c, brume(rd), clamp(1.-exp(-t*.0125)+.16*exp(-max(P.y, 0.)*1.1)*smoothstep(4., 14., t), 0., 1.));
+    o = vec4(ton(c)*al, al);
+    return;
+  }
+  vec3 n = nor(P, m, m==1?.004*hk+ep*.3:m==0?ep*1.3:.006, m==1?dp:m==0?dl:m==2?dd:dm), a = vec3(.93), q = hl, bl_ = vec3(0.), ic = mix(enc, enb, sepa);
+  float ao = 1., vern = 1., tr = .5, br_ = 0., co = 0.;
+  // vue du corps, la tête n'est plus qu'une boule
   boul = m==0;
+  if(boul)lt -= .15;
+  float ic_ = lc, it_ = lt;
   if(m<2)ao = mix(m==1?.30:.22, 1., creux(P, n, m==1?.12*hk:.22, m==1?.42*hk:.85));
+  lc = ic_;
+  lt = it_;
   if(m==3) {
     q = repL(P);
     float r = length(q.xz), y = q.y+lgr;
@@ -1798,7 +1933,7 @@ void main() {
     }
   }  else if(m==1) {
     co = corpsT(q);
-    br_ = cass(q);
+    br_ = cass(q*BB);
     float w = vn(q*3.2), f = vn(q*26.), ch = smoothstep(-.012, -.03, co)*smoothstep(-.112, -.095, co), inn = smoothstep(-.095, -.108, co);
     a = mix(vec3(.90, .90, .89), vec3(.965, .962, .95), w)*(.965+.05*f);
     a = mix(a, vec3(.80, .79, .77)*(.8+.3*f), ch);
@@ -1815,12 +1950,7 @@ void main() {
     ao = .8;
     bl_ = ic*quan*.35;
   }  else {
-    q = P-bc;
-    if(gp>.4) {
-      vec2 e = abs(q.xy)-bh.xy+.52;
-      float bo = length(max(e, 0.))+min(max(e.x, e.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
-      fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.35, .80, n.z)*smoothstep(.55, .95, gp);
-    }
+    fa *= smoothstep(.35, .80, n.z);
     float re = 1.-fa, aig = 0.;
     if(fo==7&&fg>.4) {
       vec3 g = (P-fc)/fs;
@@ -1847,7 +1977,7 @@ void main() {
     c = mix(c, oeil(q, n, v), smoothstep(px*t/hk*1.2, -px*t/hk*.4, ho-.003));
   }
   if(m==0) {
-    c = mix(c, vec3(1.50, 1.50, 1.48)*mix(.94, 1., ao)*mix(1., .90, nuit), fa*.94);
+    c = mix(c, blanc*mix(.94, 1., ao), fa*.94);
     if(nacre>.01) {
       float nv = clamp(dot(n, v), 0., 1.);
       vec3 ir = .5+.5*cos(6.28318*(nv*1.25+n.y*.45+n.x*.25+ft*.03+vec3(0., .12, .30)));
@@ -1872,7 +2002,7 @@ out vec4 o;
 uniform sampler2D T;
 uniform vec2 tx;
 uniform vec4 dom, sp[12], sd[6];
-uniform float dt, time;
+uniform float dt, time, dte;
 void main() {
   vec2 w = dom.xy+uv*dom.zw;
   vec4 c = texture(T, uv);
@@ -1883,18 +2013,22 @@ void main() {
     vec2 d = (w-sp[i].xy)/sp[i].z;
     h += sp[i].w*exp(-dot(d, d))*dt;
   }
-  float e = .12;
-  vec2 q = w*.55+time*.03;
-  float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
-  vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
-  ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
-  vec2 dy = texture(T, uv-ve*dt/dom.zw).ba*exp(-dt*vec2(.55, .32));
-  for(int i = 0;i<6;i++) {
-    if(sd[i].z<=0.)continue;
-    vec2 d = (w-sd[i].xy)/sd[i].z;
-    float g = exp(-dot(d, d))*(.6+.8*ns(w*3.+time));
-    if(sd[i].w>0.)dy.x += g*sd[i].w*dt;
-    else dy.y -= g*sd[i].w*dt;
+  vec2 dy = c.ba;
+  // le lait et l'encre dérivent lentement : une fois par image suffit, au dernier pas. dte : tout le temps à rattraper
+  if(dte>0.) {
+    float e = .12;
+    vec2 q = w*.55+time*.03;
+    float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
+    vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
+    ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
+    dy = texture(T, uv-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
+    for(int i = 0;i<6;i++) {
+      if(sd[i].z<=0.)continue;
+      vec2 d = (w-sd[i].xy)/sd[i].z;
+      float g = exp(-dot(d, d))*(.6+.8*ns(w*3.+time));
+      if(sd[i].w>0.)dy.x += g*sd[i].w*dte;
+      else dy.y -= g*sd[i].w*dte;
+    }
   }
   vec2 b = smoothstep(vec2(0.), vec2(.02), uv)*smoothstep(vec2(0.), vec2(.02), 1.-uv);
   h *= mix(.9, 1., min(b.x, b.y));
@@ -1914,7 +2048,7 @@ uniform vec2 sh;
 uniform float F, amb, sepa, voile;
 uniform vec4 dom;
 uniform sampler2D TW, TR, TS;
-uniform vec2 lec, ldc, dr_;
+uniform vec2 lec, ldc, dr_, trs;
 uniform float lk;
 void main() {
   vec2 p = (uv*2.-1.)*A;
@@ -1941,7 +2075,7 @@ void main() {
     float cf = clamp(dot(-rd, n), 0., 1.), fr = .34+.66*pow(1.-cf, 3.);
     c = ton(mix(vec3(.0045, .005, .0065), dr.rgb*vec3(.90, .92, .96), fr*.94));
     vec2 ur = uv+vec2(n.x*.55, n.z*.38)*F/(A*max(tw, 2.))*1.5;
-    vec4 ch = texture(TR, clamp(ur+dr_, 0., 1.));
+    vec4 ch = texture(TR, min(clamp(ur+dr_, 0., 1.)*trs, trs-.5/vec2(textureSize(TR, 0))));
     c = ch.rgb*(.30+.62*fr)+c*(1.-ch.a*.96);
     if(s.a+s.b>.002) {
       vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
@@ -1985,20 +2119,27 @@ void main() {
 }
 `;
 
-/* ---- la chambre d'Ahmet : une photo de près, une de loin, et l'écran bien vivant entre les deux ---- */
+/* ---- la chambre d'Ahmet : une photo de près, une de loin, et l'écran bien vivant entre les deux ----
+   Deux étapes : 1, la pièce, qu'on garde tant que rien n'y bouge ; 0, l'écran, la vapeur et la lumière par-dessus */
 const FCHB =
   COM +
   `
 in vec2 uv;
 out vec4 o;
-uniform sampler2D AF, AL, AE, BF, BL, BE, TS;
+uniform sampler2D AF, AL, AE, BF, BL, BE, TS, TP;
 uniform vec4 za, zb, ec;
-uniform vec2 A, ce;
+uniform vec2 A, ce, ech;
+uniform int etape;
 uniform vec3 jour, rip;
 uniform float F, m, mz, lamp, ecr, flou_, time, voile_, vb, al;
 vec3 dec(vec3 s) {
   s = pow(min(s, vec3(.986)), vec3(2.2));
   return s/(1.-s);
+}
+// l'inverse de ton()
+vec3 noton(vec3 c) {
+  vec3 y = pow(c, vec3(1.55)), b = 1.-.42*y;
+  return (sqrt(b*b+.72*y)-b)/.36;
 }
 vec3 loin(vec2 t) {
   vec2 u = clamp((t-za.xy)*za.zw, .002, .998);
@@ -2020,15 +2161,20 @@ void main() {
   vec2 p = (uv*2.-1.)*A, t = ce+p/(F*m);
   float k = smoothstep(1.35, 2.3, m/mz);
   vec3 c;
-  if(flou_>.002) {
-    c = vec3(0.);
-    float j = h1(gl_FragCoord.xy);
-    for(int i = 0;i<7;i++) {
-      float f = 1.-flou_*(float(i)+j)/7.;
-      c += vue(ec.xy+(t-ec.xy)*f, k);
-    }
-    c /= 7.;
-  } else c = vue(t, k);
+  if(etape==1) {
+    if(flou_>.002) {
+      c = vec3(0.);
+      float j = h1(gl_FragCoord.xy);
+      for(int i = 0;i<6;i++) {
+        float f = 1.-flou_*(float(i)+j)/6.;
+        c += vue(ec.xy+(t-ec.xy)*f, k);
+      }
+      c /= 6.;
+    } else c = vue(t, k);
+    o = vec4(ton(c), 1.);
+    return;
+  }
+  c = texture(TP, min(uv*ech, ech-.5/vec2(textureSize(TP, 0)))).rgb;
   // l'écran : du code en train de s'écrire ; il ondule comme de l'eau quand on y entre
   vec2 q = (t-ec.xy)/ec.zw;
   float bx = max(abs(q.x)-1., abs(q.y)-1.)*ec.w, px = 1./(F*m)*2./600.;
@@ -2042,17 +2188,16 @@ void main() {
     e += vec3(.010, .010, .017);
     e += vec3(.5, .48, .7)*max(on, 0.)*rip.x*.35;
     e *= .86+.14*smoothstep(1.02, .80, max(abs(q.x), abs(q.y)));
-    c = mix(c, e*ecr, smoothstep(px*2., -px, bx));
+    c = mix(c, ton(e*ecr), smoothstep(px*2., -px, bx));
   }
   // la vapeur du café
   {
     vec2 v = t-vec2(-.0025, -.128);
     if(v.y>-.004&&v.y<.16&&abs(v.x)<.06&&m<1.8*mz) {
       float h = v.y/.14, x = v.x+.010*sin(h*7.-time*.9)*h+.012*(ns(vec2(h*3.-time*.35, time*.1))-.5);
-      c += vec3(1., .90, .78)*exp(-x*x/(.00002+.00018*h))*smoothstep(0., .10, h)*smoothstep(1., .35, h)*(.45+.55*ns(vec2(x*160., h*6.-time*.8)))*(.05+.11*lamp);
+      c = ton(noton(c)+vec3(1., .90, .78)*exp(-x*x/(.00002+.00018*h))*smoothstep(0., .10, h)*smoothstep(1., .35, h)*(.45+.55*ns(vec2(x*160., h*6.-time*.8)))*(.05+.11*lamp));
     }
   }
-  c = ton(c);
   c *= 1.-.34*smoothstep(.60, 1.75, length(p*vec2(.62, 1.)));
   if(voile_>.001) {
     if(vb>-5.)c *= 1.-voile_*1.32*smoothstep(vb-.20, vb+.12, p.y);
@@ -2211,23 +2356,14 @@ uniform sampler2D N, H;
 uniform vec2 jt, si;
 uniform float nb, amin, time;
 void main() {
-  vec2 pi = (uv-jt)*si;
+  // le point calculé le plus proche et ses quatre voisins, chacun selon sa distance
+  vec2 pi = (uv-jt)*si, f = fract(pi)-.5;
   ivec2 c = ivec2(floor(pi)), mx = ivec2(si)-1;
-  vec3 m = vec3(0.), m2 = vec3(0.), s = vec3(0.);
-  float w = 0., pr = 0.;
-  for(int y = -1;y<=1;y++)for(int x = -1;x<=1;x++) {
-    vec3 v = texelFetch(N, clamp(c+ivec2(x, y), ivec2(0), mx), 0).rgb;
-    vec2 d = vec2(c+ivec2(x, y))+.5-pi;
-    float g = exp(-2.3*dot(d, d));
-    s += v*g;
-    w += g;
-    pr = max(pr, g);
-    m += v;
-    m2 += v*v;
-  }
-  s /= w;
-  m /= 9.;
-  vec3 e = sqrt(max(m2/9.-m*m, 0.))*1.25+.004, h = texture(H, uv).rgb, k = clamp(h, m-e, m+e);
+  vec3 v0 = texelFetch(N, clamp(c, ivec2(0), mx), 0).rgb, v1 = texelFetch(N, clamp(c+ivec2(1, 0), ivec2(0), mx), 0).rgb, v2 = texelFetch(N, clamp(c-ivec2(1, 0), ivec2(0), mx), 0).rgb, v3 = texelFetch(N, clamp(c+ivec2(0, 1), ivec2(0), mx), 0).rgb, v4 = texelFetch(N, clamp(c-ivec2(0, 1), ivec2(0), mx), 0).rgb;
+  float pr = exp(-2.3*dot(f, f));
+  vec4 g = pr*exp(-2.3+4.6*vec4(f.x, -f.x, f.y, -f.y));
+  vec3 s = (v0*pr+v1*g.x+v2*g.y+v3*g.z+v4*g.w)/(pr+g.x+g.y+g.z+g.w), m = (v0+v1+v2+v3+v4)*.2, m2 = (v0*v0+v1*v1+v2*v2+v3*v3+v4*v4)*.2;
+  vec3 e = sqrt(max(m2-m*m, 0.))*1.4+.004, h = texture(H, uv).rgb, k = clamp(h, m-e, m+e);
   float a = clamp(mix(amin*.6, amin*2.2, pr*pr)+length(h-k)*2.2, 0., .85);
   a = min(1., max(a, mix(.75, 1.2, pr)/(nb+.75)));
   o = vec4(mix(k, s, a)+(h1(gl_FragCoord.xy+fract(time)*53.)-.5)*.001, 1.);
@@ -2344,17 +2480,18 @@ function etats(t) {
         [0.8 + g, 1.6, 1.35, 0.3],
         [0.6 + g * 0.6, 0.02, 1.5, 0.4],
       ],
+      // les deux autres sont rentrés dans le corps : sans épaisseur, ils ne coûtent rien (voir forme_)
       [
-        [3.6, 3.4 + b, 0.1, 0.6],
-        [3.7, 2.8, 0.2, 0.6],
-        [3.8, 2.2, 0.2, 0.6],
-        [3.9, 1.6, 0.2, 0.6],
+        [3.6, 3.4 + b, 0.1, 0],
+        [3.7, 2.8, 0.2, 0],
+        [3.8, 2.2, 0.2, 0],
+        [3.9, 1.6, 0.2, 0],
       ],
       [
-        [3.2, 1.2, -0.4, 0.3],
-        [3.3, 1.2, -0.4, 0.3],
-        [3.4, 1.2, -0.4, 0.3],
-        [3.5, 1.2, -0.4, 0.3],
+        [3.2, 1.2, -0.4, 0],
+        [3.3, 1.2, -0.4, 0],
+        [3.4, 1.2, -0.4, 0],
+        [3.5, 1.2, -0.4, 0],
       ],
     ];
     r.k = 62;
@@ -2448,7 +2585,7 @@ function etats(t) {
       z = Z + E.tt.R,
       bras = (s) => {
         const B = E.tt.br?.[s > 0 ? 1 : 0],
-          n = [a + s * 0.3, 0.02, Z - 0.2, 0.14];
+          n = [a + s * 0.3, 0.02, Z - 0.2, 0];
         return B?.ok
           ? [
               [a + s * 0.4 * k, y + 0.02, Z - 0.1, 0.26 * q],
@@ -2462,10 +2599,10 @@ function etats(t) {
       bras(-1),
       bras(1),
       [
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
-        [a, 0.02, Z - 0.2, 0.2],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
+        [a, 0.02, Z - 0.2, 0],
       ],
     ];
     r.k = 70;
@@ -2508,10 +2645,10 @@ function etats(t) {
         [X + hx + 0.05, y(0.63) - b * 3, Z + 0.1, 0.15],
       ],
       [
-        [cx, y(0.95), Z - 0.3, 0.4],
-        [cx, y(0.8), Z - 0.34, 0.38],
-        [X, y(0.3), Z - 0.34, 0.38],
-        [X, 0.3, Z - 0.3, 0.5],
+        [cx, y(0.95), Z - 0.3, 0],
+        [cx, y(0.8), Z - 0.34, 0],
+        [X, y(0.3), Z - 0.34, 0],
+        [X, 0.3, Z - 0.3, 0],
       ],
     ];
     r.k = 66;
@@ -2674,6 +2811,19 @@ function eclats() {
   }
   return { eA, eB };
 }
+/* un bras : deux arcs qui se suivent. Départ, départ -> milieu, courbure, corde (et l'inverse de sa longueur au carré),
+   puis R : à quelle distance de la corde le bras peut encore se trouver */
+function bras_(B, p, q, r) {
+  const [a, b, c] = [p, q, r],
+    A = [0, 1, 2].map((i) => b[i] - a[i]),
+    K = [0, 1, 2].map((i) => a[i] - 2 * b[i] + c[i]),
+    e = [0, 1, 2].map((i) => c[i] - a[i]);
+  B.ba.push(a[0], a[1], a[2], a[3]);
+  B.bb.push(...A, b[3]);
+  B.bd.push(...K, c[3]);
+  B.be.push(...e, 1 / Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], 1e-5));
+  B.bR.push(Math.hypot(...K) / 4 + Math.max(a[3], b[3], c[3]));
+}
 function forme_() {
   const lo = [1e3, 0, 1e3],
     hi = [-1e3, -1e3, -1e3],
@@ -2686,29 +2836,32 @@ function forme_() {
     };
   const ec = [],
     ei = [],
-    ab = [],
-    gb = [],
+    B = { ba: [], bb: [], bd: [], be: [], bR: [] },
     dr = [];
+  let nbr = 0;
   for (const e of EL) {
     ec.push(e[0].v, e[1].v, e[2].v);
     ei.push(1 / e[3].v, 1 / e[4].v, 1 / e[5].v);
     g(e[0].v, e[1].v, e[2].v, e[3].v + 0.55, e[4].v + 0.35, e[5].v + 0.55);
   }
   for (const a of AB) {
-    let c = [0, 0, 0],
-      R = 0;
-    for (const p of a) {
-      ab.push(p[0].v, p[1].v, p[2].v, p[3].v);
-      g(p[0].v, p[1].v, p[2].v, p[3].v + 0.25);
-      for (let j = 0; j < 3; j++) c[j] += p[j].v / 4;
+    // un bras rentré dans le corps, ou resté sous l'eau, ne se voit pas : on ne le calcule pas
+    if (a.every((p) => p[3].v < 0.07) || a.every((p) => p[1].v + p[3].v < -0.7)) continue;
+    const p = a.map((q) => q.map((v) => v.v)),
+      m = p[1].map((v, i) => (v + p[2][i]) / 2);
+    bras_(B, p[0], p[1], m);
+    bras_(B, m, p[2], p[3]);
+    for (const q of p) g(q[0], q[1], q[2], q[3] + 0.25);
+    nbr++;
+  }
+  for (const d of GO)
+    if (d.r > 0.004) {
+      dr.push(...d.p, d.r);
+      g(...d.p, d.r + 0.1);
     }
-    for (const p of a) R = Math.max(R, Math.hypot(p[0].v - c[0], p[1].v - c[1], p[2].v - c[2]) + p[3].v);
-    gb.push(...c, R + 0.1);
-  }
-  for (const d of GO) {
-    dr.push(...d.p, d.r);
-    if (d.r > 0.003) g(...d.p, d.r + 0.1);
-  }
+  if (!nbr) bras_(B, [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]);
+  const ndr = dr.length / 4;
+  if (!ndr) dr.push(0, 0, 0, 0);
   const k = E.hk * (1.45 + 0.55 * E.cour);
   g(HD[0].v, HD[1].v, HD[2].v, k);
   const gp = clamp(E.gp.v, 0, 1.3),
@@ -2727,9 +2880,11 @@ function forme_() {
     tv: [...tt.h, tt.u, tt.R],
     ec,
     ei,
-    ab,
-    gb,
+    ...B,
+    nbr,
     dr,
+    ndr,
+    rt: 1.62 + 0.3 * E.cour,
     lo,
     hi,
     bc,
@@ -2836,7 +2991,11 @@ const lignes = (t) => {
   }
   return [M.slice(0, b).join(' '), M.slice(b).join(' ')];
 };
-function graver(t) {
+/* le calcul est long : on le fait pendant que la goutte vole (voir devenir), et on garde les derniers */
+const CARTES = new Map();
+function carte(t) {
+  const cle = t + portrait();
+  if (CARTES.has(cle)) return CARTES.get(cle);
   const T = 112,
     B = 30,
     ds = DESSINS[t],
@@ -2854,8 +3013,12 @@ function graver(t) {
     b = ds ? 0 : Math.ceil(Math.max(0, M[n].actualBoundingBoxDescent)),
     w = (ds ? ds.w : Math.max(...LA_)) + 2 * B,
     h = A + b + 2 * B;
-  k.width = w;
-  k.height = h;
+  // la carte est moitié moins fine que le dessin : une distance varie doucement, l'oeil n'y perd rien, et c'est quatre fois moins long
+  const w2 = Math.ceil(w / 2),
+    h2 = Math.ceil(h / 2);
+  k.width = w2;
+  k.height = h2;
+  x.scale(w2 / w, h2 / h);
   x.font = police;
   x.fillStyle = '#fff';
   if (ds) {
@@ -2864,8 +3027,8 @@ function graver(t) {
     ds.f(x);
     x.fill();
   } else Q.forEach((q, i) => x.fillText(q, G[i] + (w - LA_[i]) / 2, B + A - (n - i) * pas_));
-  const I = x.getImageData(0, 0, w, h).data,
-    N = w * h,
+  const I = x.getImageData(0, 0, w2, h2).data,
+    N = w2 * h2,
     ex = new Float64Array(N),
     en = new Float64Array(N);
   for (let i = 0; i < N; i++) {
@@ -2873,26 +3036,35 @@ function graver(t) {
     ex[i] = a === 1 ? 0 : a === 0 ? 1e20 : Math.max(0, 0.5 - a) ** 2;
     en[i] = a === 1 ? 1e20 : a === 0 ? 0 : Math.max(0, a - 0.5) ** 2;
   }
-  distances(ex, w, h);
-  distances(en, w, h);
+  distances(ex, w2, h2);
+  distances(en, w2, h2);
   const D = new Float32Array(N);
-  for (let y = 0; y < h; y++)
-    for (let c = 0; c < w; c++) {
-      const i = y * w + c;
-      D[(h - 1 - y) * w + c] = Math.sqrt(ex[i]) - Math.sqrt(en[i]);
+  for (let y = 0; y < h2; y++)
+    for (let c = 0; c < w2; c++) {
+      const i = y * w2 + c;
+      D[(h2 - 1 - y) * w2 + c] = 2 * (Math.sqrt(ex[i]) - Math.sqrt(en[i]));
     }
   // le haut de chaque colonne, pour savoir où poser la tête
   const top = [];
-  for (let c = 0; c < w; c++) {
+  for (let c = 0; c < w2; c++) {
     let y = 0;
-    while (y < h && I[(y * w + c) * 4 + 3] < 128) y++;
-    top.push(y < h ? h - B - b - y : 0);
+    while (y < h2 && I[(y * w2 + c) * 4 + 3] < 128) y++;
+    const v = y < h2 ? h - B - b - 2 * y : 0;
+    top.push(v, v);
   }
+  top.length = w;
+  const c = { t, w, h, w2, h2, D, top, A, b, B, n: n + 1 };
+  if (CARTES.size > 7) CARTES.delete(CARTES.keys().next().value);
+  CARTES.set(cle, c);
+  return c;
+}
+function graver(t) {
+  const { D, w2, h2, ...m } = carte(t);
   if (MOT.tex) gl.deleteTexture(MOT.tex);
   const X = (MOT.tex = gl.createTexture());
   gl.bindTexture(gl.TEXTURE_2D, X);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w2, h2, 0, gl.RED, gl.FLOAT, D);
   for (const [a, c] of [
     [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
     [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
@@ -2900,8 +3072,7 @@ function graver(t) {
     [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
   ])
     gl.texParameteri(gl.TEXTURE_2D, a, c);
-  Object.assign(MOT, { t, w, h, top, A, b, B, n: n + 1 });
-  return MOT;
+  return Object.assign(MOT, m);
 }
 const largeurMot = (t) => {
   const x = largeurMot.x || (largeurMot.x = document.createElement('canvas').getContext('2d'));
@@ -2924,7 +3095,9 @@ uniform float fus, encre, time, foc, rid[6], dx;
 float gel(vec2 p, vec4 v, float a) {
   float r = min(v.z, v.w);
   vec2 q = abs(p-v.xy)-v.zw+r;
-  return length(max(q, 0.))+min(max(q.x, q.y), 0.)-r+a*(sin(p.x*.050+time*7.)+.6*sin(p.x*.105-time*9.+2.));
+  float d = length(max(q, 0.))+min(max(q.x, q.y), 0.)-r;
+  if(a>.02)d += a*(sin(p.x*.050+time*7.)+.6*sin(p.x*.105-time*9.+2.));
+  return d;
 }
 float sm(float a, float b, float k) {
   float h = max(k-abs(a-b), 0.)/k;
@@ -2941,13 +3114,15 @@ vec3 fond(vec2 p) {
   u.y = 1.-u.y;
   return textureLod(TF, clamp(u, .001, .999), 0.).rgb;
 }
-vec3 flou(vec2 p, float r) {
-  vec3 s = fond(p);
-  for(int i = 0;i<8;i++) {
-    float a = float(i)*2.4, q = sqrt((float(i)+.7)/8.)*r;
-    s += fond(p+q*vec2(cos(a), sin(a)));
+// n : le décalage entre deux couleurs. Trois lectures par couleur, à 120 degrés, tournées d'une couleur à l'autre
+vec3 flou(vec2 p, vec2 n, float r) {
+  vec3 s = vec3(0.);
+  for(int i = 0;i<3;i++) {
+    float a = float(i)*2.0944;
+    vec2 u = vec2(cos(a), sin(a))*r, w = mat2(.766, .643, -.643, .766)*u;
+    s += vec3(fond(p+n+u).r, fond(p-u).g, fond(p-n+w).b);
   }
-  return s/9.;
+  return s/3.;
 }
 void main() {
   vec2 p = zone.xy+vec2(uv.x, 1.-uv.y)*zone.zw;
@@ -2956,7 +3131,7 @@ void main() {
     o = vec4(0., 0., 0., om*smoothstep(38., 20., d));
     return;
   }
-  vec2 e = vec2(1.5, 0.), n = normalize(vec2(champ(p+e.xy)-champ(p-e.xy), champ(p+e.yx)-champ(p-e.yx))+1e-6);
+  vec2 e = vec2(1., 0.), n = normalize(vec2(champ(p+e.xy), champ(p+e.yx))-d+1e-6);
   // la gélule la plus proche donne le centre de la lentille
   vec4 g = V[0];
   float dm = gel(p, V[0], 0.), barre = 1.;
@@ -2971,8 +3146,7 @@ void main() {
   // un bord bombé : la pente s'envole vers le contour, l'image derrière s'y retourne ; au centre, elle est grossie
   float ep = min(g.w*.72, 24.), x = clamp(-d/ep, 0., 1.), b = 1.-x, pe = min(b/sqrt(max(1.-b*b, .02)), 5.), of = pe*ep*.50+b*b*10.;
   vec2 zo = g.xy+(p-g.xy)*mix(vec2(1.), vec2(.965, .66), smoothstep(0., 1., x));
-  float r = mix(.5, 2.6, x);
-  vec3 c = x<.98?vec3(flou(zo-n*of*.86, r).r, flou(zo-n*of, r).g, flou(zo-n*of*1.15, r).b):flou(zo, r);
+  vec3 c = flou(zo-n*of, n*of*.145, mix(.35, 1.9, x));
   // fumé juste ce qu'il faut pour que le texte se lise partout
   float co = smoothstep(.0, .55, x), lu = dot(c, vec3(.3, .6, .1));
   c = mix(c*(1.02-.18*lu), c*mix(.62, .40, smoothstep(.1, .9, lu))+.018, co);
@@ -3287,12 +3461,28 @@ function sLieu(vite = 0.9) {
   SON.a.f.frequency.setTargetAtTime(dehors ? 420 : 9000, t, vite);
   SON.a.g.gain.setTargetAtTime(BOUCLE.force * (dehors ? 0.45 : 1), t, vite);
 }
-function ambiance(c, m) {
+/* l'écho et la boucle se préparent pendant le chargement : au premier toucher, il n'y a plus qu'à les copier */
+const SOUFFLE = { r: [], b: null };
+function preparerSon() {
+  if (SOUFFLE.b) return;
+  const n = 72000; // une seconde et demie à 48 kHz
+  for (let h = 0; h < 2; h++) {
+    const d = (SOUFFLE.r[h] = new Float32Array(n));
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      // un écho sombre : les aigus s'éteignent d'abord, sans souffle
+      p += (Math.random() * 2 - 1 - p) * (0.2 - 0.15 * u);
+      d[i] = p * Math.pow(1 - u, 3.2) * Math.min(1, i / 400);
+    }
+  }
   const b = atob(AMBIANCE),
-    o = new Uint8Array(b.length);
+    o = (SOUFFLE.b = new Uint8Array(b.length));
   for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
+}
+function ambiance(c, m) {
   c.decodeAudioData(
-    o.buffer,
+    SOUFFLE.b.buffer.slice(0),
     (buffer) => {
       const s = c.createBufferSource(),
         f = c.createBiquadFilter(),
@@ -3316,6 +3506,7 @@ function reveiller() {
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return;
   try {
+    preparerSon();
     const c = (SON.c = new A({ latencyHint: 'balanced' })),
       m = (SON.m = c.createGain()),
       k = c.createDynamicsCompressor();
@@ -3325,16 +3516,7 @@ function reveiller() {
     m.gain.linearRampToValueAtTime(0.75, c.currentTime + 1.2);
     const n = (c.sampleRate * 1.5) | 0,
       b = c.createBuffer(2, n, c.sampleRate);
-    for (let h = 0; h < 2; h++) {
-      const d = b.getChannelData(h);
-      let p = 0;
-      for (let i = 0; i < n; i++) {
-        const u = i / n;
-        // un écho sombre : les aigus s'éteignent d'abord, sans souffle
-        p += (Math.random() * 2 - 1 - p) * (0.2 - 0.15 * u);
-        d[i] = p * Math.pow(1 - u, 3.2) * Math.min(1, i / 400);
-      }
-    }
+    for (let h = 0; h < 2; h++) b.copyToChannel(SOUFFLE.r[h].subarray(0, n), h);
     SON.r = c.createConvolver();
     SON.r.buffer = b;
     const rg = c.createGain();
@@ -4440,6 +4622,7 @@ function devenir(R) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
+  if (R.genre === 'mot') setTimeout(() => carte(R.v), 90); // prêt avant qu'il en ait besoin
   vol(g, (av ? 0.72 : 0.95) * v, () => arriver(R, av, v));
   return true;
 }
@@ -5415,13 +5598,10 @@ function dessine() {
     const J = RM.ciel || cielA(heureLa()),
       lpo = [-3.2, 3.2, 5.5],
       U0 = { cam: [C.x, C.y, C.z], F: 2.4, asp, sh: [C.shx, C.sh], mir: 0, time: T % 600, A: [asp, 1] };
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cw, ch);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     RM.pl = (asp < 0.7 && PLQ.pf) || !PLQ.af ? 'p' : 'a';
-    uni('chb', U0, {
+    const UC = {
       AF: PLQ[RM.pl + 'f'],
       AL: PLQ[RM.pl + 'l'],
       AE: PLQ[RM.pl + 'e'],
@@ -5443,7 +5623,23 @@ function dessine() {
       flou_: RM.fl,
       voile_: RM.voile,
       al: 1,
-    });
+    };
+    // la pièce : on ne la recalcule que si elle change. Quand on fonce, elle est floue : la moitié des points suffit
+    const q = RM.fl > 0.002 ? 0.5 : 1,
+      w = Math.ceil(cw * q),
+      h = Math.ceil(ch * q),
+      cle = [w, h, RM.pl, RM.m, RM.fl, ...UC.ce, ...[...J, UC.lamp].map((v) => v.toFixed(3))].join();
+    if (cle !== RM.cle) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T_.h1.f);
+      jeter(gl.COLOR_ATTACHMENT0);
+      gl.viewport(0, 0, w, h);
+      uni('chb', U0, UC, { etape: 1, TP: V.rien });
+      plein('chb');
+      RM.cle = cle;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, cw, ch);
+    uni('chb', U0, UC, { etape: 0, TP: T_.h1.t, ech: [w / cw, h / ch] });
     plein('chb');
     return;
   }
@@ -5452,8 +5648,10 @@ function dessine() {
   const jx = halton(nim, 2) - 0.5,
     jy = halton(nim, 3) - 0.5,
     C0 = [C.shx, C.sh],
+    [rw, rh] = REMPLI.r,
+    [dw, dh] = REMPLI.c,
     JM = [((2 * jx) / iw) * asp, (2 * jy) / ih],
-    JR = [((2 * jx) / T_.r.w) * asp, (2 * jy) / T_.r.h];
+    JR = [((2 * jx) / rw) * asp, (2 * jy) / rh];
   C.shx += JM[0];
   C.sh += JM[1];
   const cam = [C.x, C.y, C.z],
@@ -5552,13 +5750,13 @@ function dessine() {
   gl.depthFunc(gl.LEQUAL);
   // 1. ce que l'eau reflète
   gl.bindFramebuffer(gl.FRAMEBUFFER, T_.r.f);
-  gl.viewport(0, 0, T_.r.w, T_.r.h);
+  gl.viewport(0, 0, rw, rh);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   U0.sh = [C0[0] + JR[0], C0[1] + JR[1]];
-  uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (T_.r.h * C.F), cad: R(1), TC: T_.c.t });
+  uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
-  encres(1, T_.r.h);
+  encres(1, rh);
   gl.depthMask(false);
   lettres(1);
   gl.depthMask(true);
@@ -5568,7 +5766,7 @@ function dessine() {
   gl.disable(gl.BLEND);
   if (flott) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
-    gl.viewport(0, 0, T_.c.w, T_.c.h);
+    gl.viewport(0, 0, dw, dh);
     gl.clearColor(1e4, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
@@ -5576,7 +5774,7 @@ function dessine() {
       passe: 1,
       precone: 0,
       px: 2 / (ih * C.F),
-      cone: (2 / (T_.c.h * C.F)) * 1.1,
+      cone: (2 / (dh * C.F)) * 1.1,
       cad: [-asp, -1, asp, 1],
       TC: T_.r.t,
     });
@@ -5599,6 +5797,7 @@ function dessine() {
     dom: DOM,
     TW: eau[0].t,
     TR: T_.r.t,
+    trs: [rw / T_.r.w, rh / T_.r.h],
     dr_: [(JM[0] - JR[0]) / (2 * asp), (JM[1] - JR[1]) / 2],
     lec: le,
     ldc: [ldi[0], ldi[1]],
@@ -5608,7 +5807,7 @@ function dessine() {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t });
+  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
   gl.depthMask(false);
   encres(0, ih);
@@ -5634,23 +5833,62 @@ function dessine() {
 }
 
 /* ================= FINESSE : la page se règle sur la machine ================= */
-/* a ms fixes, plus b ms par million de points ; brut : intervalle entre deux appels du navigateur */
-function choisir(a, b, brut = 16) {
-  const m60 = (13 - a) / b,
-    m30 = (27 - a) / b,
-    vif = brut < 22 && m60 >= FIN.beau;
-  return { cad: vif ? 60 : 30, mp: clamp(vif ? m60 : m30, FIN.min, Math.min(FIN.max, FIN.plafond)) };
+/* le temps entre deux rafraîchissements de l'écran (16,7 ms à 60 Hz, 8,3 à 120), lu sur les appels du navigateur.
+   Une page trop chargée les espace : on retient le quart le plus rapide, et on ne croit à un écran plus lent que si la carte suit */
+const ECRAN = { e: 16.7, R: [] };
+function rythme(r) {
+  if (r < 4 || r > 60) return;
+  const { R } = ECRAN;
+  if (R.push(r) < 60) return;
+  const v = R.sort((x, y) => x - y)[15];
+  R.length = 0;
+  if (v < ECRAN.e * 1.15 || SUIVI.g < ECRAN.e * 0.75) ECRAN.e = v;
+}
+
+/* une image coûte a ms quoi qu'il arrive, plus b ms par million de points calculés.
+   La cadence est toujours un diviseur de celle de l'écran : 60 images par seconde à 60 ou 120 Hz, 45 à 90 Hz, puis plus lent.
+   On prend la première qui laisse assez de points ; la dernière, vers 30, prend ce qu'elle peut.
+   Au-dessus de 96 images par seconde, c'est pour les ordinateurs qui en ont vraiment les moyens */
+function choisir(a, b, e = ECRAN.e) {
+  for (let k = TACTILE ? Math.max(1, Math.ceil(10.4 / e)) : 1; ; k++) {
+    const pas = k * e,
+      mp = (pas * FIN.part - a) / b;
+    if (mp >= FIN.beau * (pas < 10.4 ? 2 : 1) || (k + 1) * e > 36)
+      return { pas, mp: clamp(mp, FIN.min, Math.min(FIN.max, FIN.plafond)) };
+  }
 }
 
 /* pendant qu'on regarde la chambre : quelques images d'essai du tunnel, qu'on ne montre pas */
 async function etalonner(avance) {
   if (location.hash === '#net') {
-    FIN.mp = FIN.max;
+    FIN.mp = FIN.tot = FIN.max;
     return taille();
   }
   const px = new Uint8Array(4),
     lire = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px),
-    essai = (mp, n) => {
+    duree = (n, f) => {
+      lire();
+      const d = performance.now();
+      for (let i = 0; i < n; i++) f();
+      lire();
+      return (performance.now() - d) / n;
+    },
+    /* la première fois qu'une carte dessine quelque chose, elle s'arrête pour le préparer : lettres, gouttes et verre
+       passent donc une fois ici, plutôt qu'au milieu d'une action */
+    repeter = () => {
+      const g = GT[0],
+        B = VB.g[0],
+        sv = [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v];
+      Object.assign(g, { m: 'libre', r: 0.3, P: [0, 2, -1] });
+      V.dG.set([0, 3, -3, 0.4, 0, 0, 1, 0]);
+      V.nL = 1;
+      VB.mode = 'centre';
+      [B.x.v, B.y.v, B.w.v, B.h.v] = [W_ / 2, H_ / 2, 200, 60];
+      dessine();
+      V.nL = 0;
+      [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
+    },
+    essai = (mp, n, tout) => {
       const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp };
       let t = 0;
       try {
@@ -5662,12 +5900,9 @@ async function etalonner(avance) {
         LUM.lamp = 1;
         vivre(1 / 60, 0);
         taille(mp);
+        if (tout) repeter();
         dessine();
-        lire();
-        const d = performance.now();
-        for (let i = 0; i < n; i++) dessine();
-        lire();
-        t = (performance.now() - d) / n;
+        t = duree(n, dessine);
       } finally {
         scene = sv.scene;
         Object.assign(C, sv.C);
@@ -5679,36 +5914,56 @@ async function etalonner(avance) {
       }
       return t;
     };
-  essai(0.25, 2); // la carte se réveille
+  essai(0.25, 2, true); // la carte se réveille
   avance(0.3);
   await souffler();
   const t1 = essai(0.25, 3);
   avance(0.6);
   await souffler();
   const t2 = t1 > 70 ? t1 * 2.6 : essai(0.75, 3),
-    b = Math.max(0.5, (t2 - t1) / 0.5),
-    a = clamp(t1 - 0.25 * b, 0.5, 9);
+    b = Math.max(0.5, (t2 - t1) / 0.5);
+  let a = clamp(t1 - 0.25 * b, 0.5, 24);
+  if (TACTILE) {
+    // assembler et afficher coûtent selon les points de l'écran : on prend le plus fin qui ne ralentit pas la cadence,
+    // et pas plus de quatre points affichés pour un calculé, l'oeil n'y gagne rien. La barre en verre s'ajoute : un tiers de plus
+    const c =
+        duree(4, () => {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, T_.s.f);
+          rassembler([0, 0]);
+        }) /
+        ((cw * ch) / 1e6),
+      points = (d) => Math.min(3, (W_ * H_ * Math.min(d, devicePixelRatio || 1) ** 2) / 1e6),
+      fixe = (d) => Math.max(0.5, a + c * (1.33 * points(d) - points(FIN.dens))),
+      mieux = choisir(fixe(1.6), b).pas * 1.1;
+    const d = [2.6, 2.4, 2.2, 2, 1.8, 1.6].find((d) => {
+      const v = choisir(fixe(d), b);
+      return d === 1.6 || (v.pas < mieux && points(d) < 4.2 * v.mp);
+    });
+    a = fixe(d);
+    FIN.dens = d;
+    nba = 0;
+  }
   Object.assign(FIN, { a, b }, choisir(a, b));
-  FIN.plafond = FIN.mp * 1.7;
-  if (TACTILE) FIN.dens = b < 14 ? 3 : b < 45 ? 2.5 : 2;
+  FIN.plafond = FIN.tot = Math.min(FIN.max, FIN.mp * 1.4);
   taille();
+  if (enHaut()) dessine();
   avance(1);
 }
 
-/* une image sur huit, on chronomètre la carte elle-même. L'intervalle entre deux images ne dit rien :
+/* une image sur cinq, on chronomètre la carte elle-même. L'intervalle entre deux images ne dit rien :
    un navigateur peut limiter une page intégrée à 30 images par seconde sans que la machine peine */
 const TEMPS = [],
+  SUIVI = { g: 0, trop: 0, change: 0, attente: 8000 },
   canal = new MessageChannel();
 let garde = null,
   nch = 0,
   relire = null,
-  brut = 16,
-  lent = 16,
-  dernierReglage = 0;
+  lent = 16.7;
 canal.port1.onmessage = () => relire?.();
 function chronometrer() {
-  if (garde || ++nch % 8) return;
-  const t = performance.now();
+  if (garde || ++nch % 5) return;
+  const t = performance.now(),
+    pas = FIN.pas;
   garde = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
   relire = () => {
@@ -5717,28 +5972,59 @@ function chronometrer() {
     if (r === gl.TIMEOUT_EXPIRED && dt < 240) return canal.port2.postMessage(0);
     gl.deleteSync(garde);
     garde = relire = null;
+    if (pas !== FIN.pas) return;
     TEMPS.push(dt);
-    if (TEMPS.length > 7) TEMPS.shift();
+    if (TEMPS.length > 3) TEMPS.shift();
+    ajuster(performance.now());
   };
-  canal.port2.postMessage(0);
+  // inutile de l'interroger avant qu'elle ait pu finir
+  setTimeout(() => canal.port2.postMessage(0), SUIVI.g * 0.5);
 }
-/* une fois par seconde, on ajuste. Les images déjà rassemblées sont gardées : le changement ne se voit pas */
-function regler(n) {
-  if (n - dernierReglage < 1000 || TEMPS.length < 4) return;
-  dernierReglage = n;
-  const g = [...TEMPS].sort((x, y) => x - y)[TEMPS.length >> 1],
-    v = choisir(FIN.a, Math.max(0.5, (g - FIN.a) / FIN.mp), brut);
-  // la mesure est bonne mais les images traînent quand même : on abaisse le plafond
-  if (lent > (FIN.cad === 60 ? 30 : 60) && FIN.mp > FIN.min) {
-    FIN.plafond = Math.max(FIN.min, FIN.mp * 0.8);
-    v.mp = Math.min(v.mp, FIN.plafond);
+
+/* Changer de finesse ne recrée rien (voir taille) : on peut donc suivre une action en quelques images.
+   Une carte de téléphone ralentit d'elle-même quand elle a peu à faire : son temps monte sans qu'elle peine.
+   On ne baisse donc la finesse que si l'image suivante est menacée, et on ne la remonte que s'il y a vraiment de la place */
+function ajuster(n) {
+  if (TEMPS.length < 2) return;
+  const g = (SUIVI.g = [...TEMPS].sort((x, y) => x - y)[TEMPS.length >> 1]),
+    { pas, a, mp } = FIN,
+    charge = Math.max(g / pas, lent > pas * 1.35 ? 1 : 0),
+    cadence = (p, m) => {
+      Object.assign(FIN, { pas: p, mp: clamp(m, FIN.min, FIN.tot) });
+      Object.assign(SUIVI, { trop: 0, change: n });
+      TEMPS.length = 0;
+      lent = p;
+      taille();
+    };
+  if (charge > 0.88) {
+    const bas = clamp(mp * Math.min(0.94, (0.76 * pas - a) / Math.max(g - a, 1)), Math.max(FIN.min, mp * 0.7), mp);
+    if (bas < mp * 0.99) {
+      FIN.mp = bas;
+      TEMPS.length = 0;
+      return taille();
+    }
+    // au plus bas, et toujours trop : une cadence plus lente, tenue, vaut mieux qu'une rapide qui trébuche
+    if (++SUIVI.trop < 6) return;
+    if (pas + ECRAN.e < 36) {
+      SUIVI.attente = n - SUIVI.change < 4000 ? Math.min(SUIVI.attente * 2, 120000) : 8000;
+      return cadence(pas + ECRAN.e, FIN.beau);
+    }
+    if (TACTILE && FIN.dens > 1.5) {
+      FIN.dens = Math.max(1.5, FIN.dens * 0.85);
+      return cadence(pas, mp);
+    }
+    SUIVI.trop = 0;
+    return;
   }
-  if (v.cad > FIN.cad && v.mp < FIN.beau * 1.25) return; // on ne repasse à 60 qu'avec de la marge
-  if (v.cad === FIN.cad && v.mp > FIN.mp * 0.88 && v.mp < FIN.mp * 1.18) return;
-  FIN.cad = v.cad;
-  FIN.mp = Math.min(v.mp, FIN.mp * 1.2);
-  TEMPS.length = 0;
-  taille();
+  SUIVI.trop = 0;
+  if (charge < 0.5 && mp < FIN.tot) {
+    FIN.mp = Math.min(FIN.tot, mp * 1.05);
+    return taille();
+  }
+  // après un coup dur, ou si la carte s'ennuie, on tente la cadence au-dessus ;
+  // si elle ne tient pas, on attendra deux fois plus la fois d'après
+  if (n - SUIVI.change < SUIVI.attente || pas - ECRAN.e < 10) return;
+  if (pas > choisir(a, FIN.b).pas * 1.2 || charge < 0.4) cadence(pas - ECRAN.e, FIN.beau);
 }
 
 /* ================= INTERFACE ================= */
@@ -5750,6 +6036,7 @@ const R_ = { mots: '', rdv: null, css: null };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
+/* la première date demandée au navigateur est lente : on la demande pendant le chargement */
 const jours = () => {
   const d = new Date(),
     J = [];
@@ -6426,16 +6713,15 @@ function maisonsSur() {
 }
 function boucle(n) {
   requestAnimationFrame(boucle);
-  const r = n - appel;
+  rythme(n - appel);
   appel = n;
-  if (r > 0 && r < 250) brut = mix(brut, r, 0.05);
-  const ms = n - avant;
-  if (tenir || document.hidden || ms <= 0 || (FIN.cad === 30 && !enHaut() && ms < 29)) return;
+  // dans la chambre, quand seuls le code et la vapeur bougent, 30 images par seconde suffisent
+  const ms = n - avant,
+    repose = scene === 'haut' && lui_ && !RM.part && !TL.length && vuP > 1,
+    pas_ = repose ? 33 : enHaut() ? 16.7 : FIN.pas;
+  if (tenir || document.hidden || ms <= 0 || ms < pas_ - ECRAN.e * 0.5) return;
   avant = n;
-  if (ms < 250 && !enHaut()) {
-    lent = mix(lent, ms, 0.1);
-    regler(n);
-  }
+  if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
   const d = clamp(ms / 1000, 0.004, 0.034);
   for (let i = 0; i < vite; i++) pas(d, i === vite - 1);
   if (enAttente && !L.occ && !VB.envoi) {
@@ -6469,6 +6755,9 @@ function demarrer(d) {
       await souffler();
       V.tg = alphabet();
       avancer(0.78);
+      await souffler();
+      jours();
+      preparerSon();
       await souffler();
       await etalonner((v) => avancer(0.78 + 0.2 * v));
       avancer(1);
@@ -7828,7 +8117,7 @@ window.lui = {
   FIN,
   choisir,
   get img() {
-    return { cw, ch, iw, ih, nba, pl: RM.pl, brut, lent, temps: TEMPS.map(Math.round), ...FIN };
+    return { cw, ch, iw, ih, nba, pl: RM.pl, ecran: ECRAN.e, lent, temps: TEMPS.map(Math.round), ...FIN };
   },
   get etat() {
     return [scene, E.f, L.id, L.occ, TL.length, +(iw / cw).toFixed(2)];

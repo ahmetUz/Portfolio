@@ -84,7 +84,7 @@ window.lui = {
   FIN,
   choisir,
   get img() {
-    return { cw, ch, iw, ih, nba, pl: RM.pl, brut, lent, temps: TEMPS.map(Math.round), ...FIN };
+    return { cw, ch, iw, ih, nba, pl: RM.pl, ecran: ECRAN.e, lent, temps: TEMPS.map(Math.round), ...FIN };
   },
   get etat() {
     return [scene, E.f, L.id, L.occ, TL.length, +(iw / cw).toFixed(2)];

@@ -8,10 +8,12 @@ float h1(vec2 p) {
   p += dot(p, p+45.32);
   return fract(p.x*p.y);
 }
+// le hasard est tiré d'avance dans une petite image (voir grains() dans gl.js) : une lecture remplace quatre à huit calculs
+uniform sampler2D TN;
 float ns(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f*f*f*(f*(f*6.-15.)+10.);
-  return mix(mix(h1(i), h1(i+vec2(1, 0)), f.x), mix(h1(i+vec2(0, 1)), h1(i+vec2(1, 1)), f.x), f.y);
+  return textureLod(TN, (i+f+.5)/128., 0.).r;
 }
 float fb(vec2 p) {
   float s = 0., a = .5;
@@ -22,15 +24,12 @@ float fb(vec2 p) {
   }
   return s;
 }
-float h3(vec3 p) {
-  p = fract(p*vec3(.1031, .1030, .0973));
-  p += dot(p, p.yxz+33.33);
-  return fract((p.x+p.y)*p.z);
-}
+// en volume : chaque étage est la même image décalée de (37, 17), et le vert contient déjà l'étage du dessus
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f*f*(3.-2.*f);
-  return mix(mix(mix(h3(i), h3(i+vec3(1, 0, 0)), f.x), mix(h3(i+vec3(0, 1, 0)), h3(i+vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i+vec3(0, 0, 1)), h3(i+vec3(1, 0, 1)), f.x), mix(h3(i+vec3(0, 1, 1)), h3(i+vec3(1, 1, 1)), f.x), f.y), f.z);
+  vec2 e = textureLod(TN, (i.xy+vec2(37., 17.)*i.z+f.xy+.5)/128., 0.).rg;
+  return mix(e.x, e.y, f.z);
 }
 vec3 ton(vec3 x) {
   x = x*(1.+x*.18)/(1.+x*.42);
@@ -105,6 +104,14 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     float A = dot(rd.xy, rd.xy)+1e-6, B = dot(ro.xy, rd.xy), D = B*B-A*(dot(ro.xy, ro.xy)-76.);
     tc = (-B+sqrt(max(D, 0.)))/A;
   }
+  // rm, rx : aucun anneau n'a de matière avant rm, ni (en code) après rx. Un rayon encore au milieu n'en touche aucun :
+  // on calcule où il sort de ce tube, et on commence au premier anneau qui peut compter
+  float se = smoothstep(.0, .75, code), rm = code>.001?mix(7.05, 2.90, se):7.05, rx = 1e3, tu = 2.35*smoothstep(.10, .80, code);
+  if(code>.001)rx = mix(7.75, 4.80, se)+.41+pow(1.-smoothstep(.08, .85, code), 2.2)*26.;
+  vec2 o2 = ro.xy-vec2(0., cy);
+  float a2 = dot(rd.xy, rd.xy)+1e-6, b2 = dot(o2, rd.xy), c2 = dot(o2, o2)-rm*rm, saut = 0.;
+  if(c2<0.)saut = clamp(floor((z0-.62-ro.z-rd.z*(-b2+sqrt(b2*b2-a2*c2))/a2)*.25)+1., 0., 40.);
+  z0 -= 4.*saut;
   for(int i = 0;i<13;i++) {
     float zk = z0-4.*float(i);
     if(zk<-29.)break;
@@ -113,10 +120,10 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     if(t>tc)break;
     float k = -zk*.25+9., lz = large*smoothstep(-3.6, .5, zk);
     vec2 q = ro.xy+rd.xy*t-vec2(0., cy);
-    // un rayon encore au milieu ne touche aucun anneau : on passe au suivant sans rien calculer d'autre
-    float t2 = (zk-.62-ro.z)*iz, r0 = 7.05+lz, tu = 2.35*smoothstep(.10, .80, code);
+    float t2 = (zk-.62-ro.z)*iz, r0 = rm+lz, r1 = rx+lz;
     vec2 q2 = ro.xy+rd.xy*t2-vec2(0., cy);
-    if(code<.001?dot(q, q)<r0*r0&&dot(q2, q2)<r0*r0:max(abs(q.x), abs(q2.x))<tu) {
+    vec2 dq = vec2(dot(q, q), dot(q2, q2));
+    if(max(dq.x, dq.y)<r0*r0||min(dq.x, dq.y)>r1*r1||max(abs(q.x), abs(q2.x))<tu) {
       if(t2>tm)return vec4(0., 0., 0., -1.);
       continue;
     }
@@ -153,6 +160,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     float f = 1.-exp(-t*.031);
     return vec4(mix(c, brume(rd), f), t);
   }
+  if(tm<min(tc, (-28.62-ro.z)*iz))return vec4(0., 0., 0., -1.);
   if(tc<1e4) {
     if(tc>tm)return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
@@ -177,12 +185,12 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
 /* ---- lui : porcelaine fendue et lait vivant, en lancer de rayons ---- */
 const SDF = `
 uniform vec3 ec[4], ei[4], bc, bh, fc, hc, lat;
-uniform vec4 ab[12], gb[3], dr[6], tou, eA[4], eB[4];
+uniform vec4 ba[6], bb[6], bd[6], be[6], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
 uniform sampler2D TV;
 uniform vec4 tc, tv;
-uniform float kk, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_;
-uniform int fo;
+uniform float kk, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_, bR[6], rt;
+uniform int fo, nbr, ndr;
 float sm(float a, float b, float k) {
   float h = max(k-abs(a-b), 0.)/k;
   return min(a, b)-h*h*k*.25;
@@ -210,15 +218,16 @@ float cap(vec3 p, vec3 a, vec3 b, float ra, float rb) {
   float h = clamp(dot(u, v)/max(dot(v, v), 1e-6), 0., 1.);
   return length(u-v*h)-mix(ra, rb, h);
 }
-// une moitié de bras : un arc souple, sans coude
-float arc(vec3 p, vec4 a, vec4 b, vec4 c) {
-  vec3 A = b.xyz-a.xyz, B = a.xyz-2.*b.xyz+c.xyz, e = c.xyz-a.xyz, D = a.xyz-p;
-  float t = clamp(-dot(D, e)/max(dot(e, e), 1e-5), 0., 1.);
-  for(int i = 0;i<2;i++) {
+// une moitié de bras : un arc souple, sans coude. D : du point au départ de l'arc ; t : où chercher d'abord.
+// Ce qui ne dépend pas du point est calculé une fois par image (voir bras_() dans corps.js)
+float arc(vec3 D, float t, int i) {
+  vec3 A = bb[i].xyz, B = bd[i].xyz;
+  for(int n = 0;n<2;n++) {
     vec3 V = A+B*t;
     t = clamp(t-dot(D+(2.*A+B*t)*t, V)/max(2.*dot(V, V), 1e-5), 0., 1.);
   }
-  return length(D+(2.*A+B*t)*t)-mix(mix(a.w, b.w, t), mix(b.w, c.w, t), t);
+  float r = bb[i].w;
+  return length(D+(2.*A+B*t)*t)-mix(mix(ba[i].w, r, t), mix(r, bd[i].w, t), t);
 }
 float bte(vec3 p, vec3 h, float r) {
   vec3 q = abs(p)-h+r;
@@ -337,13 +346,17 @@ float liquide(vec3 p) {
   d = sm(d, elli(p-ec[1], ei[1]), kk);
   d = sm(d, elli(p-ec[2], ei[2]), kk);
   d = sm(d, elli(p-ec[3], ei[3]), kk*.8);
-  for(int j = 0;j<3;j++) {
-    float b = length(p-gb[j].xyz)-gb[j].w;
-    if(b<d+kk*1.1) {
-      int i = j*4;
-      vec4 m = .5*(ab[i+1]+ab[i+2]);
-      d = sm(d, min(arc(p, ab[i], ab[i+1], m), arc(p, m, ab[i+2], ab[i+3])), kk*1.08);
+  // les bras : la corde de chaque arc dit tout de suite s'il est trop loin pour compter.
+  // Les bornes sont fixes pour que le compilateur déplie les boucles : c'est un tiers du temps de gagné
+  for(int j = 0;j<3;j++)if(j<nbr) {
+    float k = kk*1.08, li = d+k, m = li;
+    for(int n = 0;n<2;n++) {
+      int i = j*2+n;
+      vec3 D = ba[i].xyz-p, e = be[i].xyz;
+      float h = clamp(-dot(D, e)*be[i].w, 0., 1.);
+      if(length(D+e*h)-bR[i]<li)m = min(m, arc(D, h, i));
     }
+    if(m<li)d = sm(d, m, k);
   }
   if(gp>.01)d = sm(d, bte(p-bc, bh, br), kk*.5+.06);
   if(fg>.02) {
@@ -352,7 +365,7 @@ float liquide(vec3 p) {
     if(b*fs<d+.4)d = sm(d, b>.5?b*fs:forme(q)*fs, .10+.05*fs);
   }
   if(tc.w>.02)d = sm(d, mot(p), .16);
-  for(int i = 0;i<6;i++)if(dr[i].w>.004)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10+dr[i].w*.6);
+  for(int i = 0;i<6;i++)if(i<ndr)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10+dr[i].w*.6);
   if(amp>.0004)d += amp*sin(p.x*2.6+ft*1.5)*sin(p.y*2.2-ft*1.2)*sin(p.z*2.8+ft*.9);
   if(tou.w>.01) {
     float l = length(p-tou.xyz);
@@ -372,8 +385,8 @@ float corpsT(vec3 p) {
 float tri(float x) {
   return abs(fract(x)-.5)*2.;
 }
-float cass(vec3 p) {
-  vec3 q = p*BB;
+// q : le point dans le repère de la cassure
+float cass(vec3 q) {
   float f = atan(q.z, q.x)/6.28318;
   return q.y-(.45+.16*tri(f*3.+.20)+.10*tri(f*7.+.37)-.035*tri(f*19.));
 }
@@ -391,25 +404,37 @@ float eclat(vec3 q, int i, float d) {
   float w = abs(q.z+.045*sin(q.y*11.+float(i)*2.))*B.z-q.x*B.w+.014;
   if(w>d)return d;
   vec3 b = BB*vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x);
-  return min(d, max(max(coque(b, .11), w), -cass(b)+.014));
+  return min(d, max(max(coque(b, .11), w), -cass(vec3(q.x*A.x-q.z*A.y, q.y, q.x*A.y+q.z*A.x))+.014));
 }
-float porc(vec3 p) {
-  float d = max(coque(p, .11), cass(p));
-  if(dot(p, BB[1])>.20-.18*cour) {
-    vec3 q = p*BB;
-    for(int i = 0;i<4;i++)d = eclat(q, i, d);
-  }
+// b : distance à la boule ; q : le point dans le repère de la cassure. Sous la cassure, elle ne joue aucun rôle
+float porcQ(float b, vec3 q) {
+  float d = sM(b, -(b+.11), .03);
+  if(q.y>.33)d = max(d, cass(q));
+  if(q.y>.20-.18*cour)for(int i = 0;i<4;i++)d = eclat(q, i, d);
   return d;
 }
-float dedans(vec3 p) {
-  vec3 q = p*BB;
-  return sM(corpsT(p)+.13, q.y-.34-.025*sin(q.x*7.+ft*2.)-.02*sin(q.z*9.-ft*1.7), .08);
+float dedansQ(float b, vec3 q) {
+  return sM(b+.13, q.y-.34-.025*sin(q.x*7.+ft*2.)-.02*sin(q.z*9.-ft*1.7), .08);
 }
+float porc(vec3 p) {
+  return porcQ(corpsT(p), p*BB);
+}
+float dedans(vec3 p) {
+  return dedansQ(corpsT(p), p*BB);
+}
+// po, de_ : la dernière mesure de la coque et du liquide, gardée pour la couleur. rt : jusqu'où vont les éclats
+float po = 9., de_ = 9.;
 float tete(vec3 p) {
-  vec3 q = M*(p-hc)/hk;
-  float b = length(q)-1.62-.30*cour;
+  vec3 q = M*(p-hc)/hk, u;
+  float b = length(q)-rt;
+  po = de_ = 9.;
   if(b>.30)return b*hk;
-  return min(porc(q), dedans(q))*hk*.92;
+  b = corpsT(q);
+  u = q*BB;
+  po = porcQ(b, u);
+  // le liquide se cache derrière la coque, sauf par l'ouverture
+  if(u.y>.33||b<-.05)de_ = dedansQ(b, u);
+  return min(po, de_)*hk*.92;
 }
 // ---- la lampe d'atelier
 vec3 repL(vec3 p) {
@@ -454,13 +479,43 @@ uniform vec2 A;
 uniform vec3 cam, lo, hi, pos, enc, enb, iris, llo, lhi;
 uniform vec2 sh;
 uniform float F, mir, px, passe, cone, quan, sepa, haut, amb, blink, wide, plis, pen, nuit, nacre;
-uniform vec2 look;
+uniform vec2 look, tcs;
 uniform sampler2D TC;
 uniform float precone, remp;
 uniform int zero;
 bool boul = false;
-float tout(vec3 p) {
-  return min(liquide(p), boul?length(p-hc)-1.03*hk:tete(p));
+// lc, lt : le corps et la tête ne peuvent pas être plus près que ça. On ne mesure que celui des deux qui compte.
+// lim : au-delà, la distance exacte n'intéresse personne
+float lc = 0., lt = 0.;
+float tete_(vec3 p) {
+  return boul?length(p-hc)-1.03*hk:tete(p);
+}
+float tout(vec3 p, float lim) {
+  float d = lim;
+  if(lt<lc) {
+    if(lt<d) {
+      lt = tete_(p);
+      d = min(d, lt);
+    }
+    if(lc<d) {
+      lc = liquide(p);
+      d = min(d, lc);
+    }
+  } else {
+    if(lc<d) {
+      lc = liquide(p);
+      d = min(d, lc);
+    }
+    if(lt<d) {
+      lt = tete_(p);
+      d = min(d, lt);
+    }
+  }
+  return d;
+}
+void avance(float s) {
+  lc -= s*1.1;
+  lt -= s*1.1;
 }
 vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
   vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
@@ -469,29 +524,35 @@ vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
 float mapI(vec3 p, int i) {
   return i==0?liquide(p):i==1?porc(M*(p-hc)/hk)*hk:i==2?dedans(M*(p-hc)/hk)*hk:lampe(p);
 }
-// boucles à départ variable : le compilateur ne recopie pas la forme quatre fois
-vec3 nor(vec3 p, int m, float e) {
+// boucles à départ variable : le compilateur ne recopie pas la forme quatre fois.
+// d : la distance en p, déjà connue. Trois mesures suffisent alors, sauf sur la coque, dont les arêtes en demandent quatre
+vec3 nor(vec3 p, int m, float e, float d) {
   vec3 n = vec3(0.);
   for(int i = zero;i<4;i++) {
-    vec3 k = .5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.);
-    n += k*mapI(p+k*e, m);
+    if(i==3&&m!=1)break;
+    vec3 k = m==1?.5773*(2.*vec3(float(((i+3)>>1)&1), float((i>>1)&1), float(i&1))-1.):vec3(i==0, i==1, i==2);
+    n += k*(mapI(p+k*e, m)-(m==1?0.:d));
   }
   return normalize(n);
 }
 float creux(vec3 p, vec3 n, float a, float b) {
-  float s = 0.;
+  float s = 0., v = 0.;
   for(int i = zero;i<2;i++) {
     float q = i==0?a:b;
-    s += clamp(tout(p+n*q)/q, 0., 1.)*(i==0?.42:.58);
+    avance(q-v);
+    v = q;
+    s += clamp(tout(p+n*q, q)/q, 0., 1.)*(i==0?.42:.58);
   }
   return s;
 }
 float ombre(vec3 p, vec3 l, float m) {
   float r = 1., t = .06;
+  avance(.1);
   for(int i = 0;i<${TACTILE ? 6 : 10};i++) {
-    float d = tout(p+l*t);
+    float d = tout(p+l*t, max(.9, t*.143)), s = clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
     r = min(r, 7.*d/t);
-    t += clamp(d${TACTILE ? '*1.25, .14, 1.1' : ', .09, .7'});
+    t += s;
+    avance(s);
     if(r<.02||t>m)break;
   }
   return clamp(r, 0., 1.);
@@ -519,8 +580,9 @@ vec3 eclaire(vec3 p, vec3 n, vec3 v, vec3 al, float gl, float ao, float tr) {
   vec3 lv = lpo-p;
   float ld = length(lv);
   lv /= ld;
-  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), so = li>.01?ombre(p+n*.04, lv, ld):1.;
-  float kd = clamp((dot(n, lv)+.30)/1.30, 0., 1.)*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
+  // tourné à l'opposé de la lampe, il est dans l'ombre de toute façon
+  float li = lamp*34./(10.+ld*ld*1.05)*smoothstep(-.05, .50, dot(-lv, ldi)), kl = clamp((dot(n, lv)+.30)/1.30, 0., 1.), so = kl<.002?0.:li>.01?ombre(p+n*.04, lv, ld):1.;
+  float kd = kl*mix(.22, 1., so), nv = clamp(dot(n, v), 0., 1.);
   vec3 sv = normalize(vec3(0., 3., -40.)-p);
   float kb = clamp((dot(n, sv)+.28)/1.28, 0., 1.);
   float kf = clamp((dot(n, normalize(vec3(-.55, .62, .66)))+.55)/1.55, 0., 1.);
@@ -602,7 +664,7 @@ void main() {
   if(!h1_&&!h2_)discard;
   float t = max(t0, min(h1_?b1.x:1e4, h2_?b2.x:1e4)), tf = min(tw, max(h1_?b1.y:0., h2_?b2.y:0.));
   if(passe<.5&&precone>.5) {
-    ivec2 ts = textureSize(TC, 0), i = ivec2(floor(uv*vec2(ts)-.5));
+    ivec2 ts = ivec2(tcs), i = ivec2(floor(uv*tcs-.5));
     float m = 1e4;
     for(int y = 0;y<2;y++)for(int x = 0;x<2;x++)m = min(m, texelFetch(TC, clamp(i+ivec2(x, y), ivec2(0), ts-1), 0).r);
     if(m>9e3)discard;
@@ -616,7 +678,8 @@ void main() {
     if(t>tf)break;
     vec3 P = ro+rd*t;
     float d = 1e3;
-    if(h1_&&t<b1.y+ex)d = tout(P);
+    if(h1_&&t<b1.y+ex)d = tout(P, 1e3);
+    else lc = lt = 1e3;
     if(h2_&&t<b2.y+ex)d = min(d, lampe(P));
     if(passe>.5) {
       if(d<cone*t) {
@@ -634,7 +697,9 @@ void main() {
         tm = t;
       }
     }
-    t += max(d*.90, px*t*.4);
+    d = max(d*.90, px*t*.4);
+    t += d;
+    avance(d);
   }
   if(passe>.5) {
     gl_FragDepth = 1.;
@@ -642,22 +707,47 @@ void main() {
     return;
   }
   float al = 1.;
+  vec3 P = ro+rd*t, v = -rd, c;
   if(!hit) {
     if(mn>1.1)discard;
+    // un bord : on revient au point le plus proche, et on le mesure
     t = tm;
     al = 1.-smoothstep(0., 1.1, mn);
+    P = ro+rd*t;
+    lc = lt = -9.;
+    tout(P, 1e3);
   }
-  vec3 P = ro+rd*t, v = -rd, c;
   gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
   vec3 hl = M*(P-hc)/hk;
-  bool pres = length(hl)<1.75+.35*cour;
-  float dl = liquide(P), dp = pres?porc(hl)*hk:9., dd = pres?dedans(hl)*hk:9., dm = h2_?lampe(P):9.;
+  // les distances viennent d'être mesurées ici même : on ne recommence pas
+  float dl = lc, dp = lt>lc?9.:po*hk, dd = lt>lc?9.:de_*hk, dm = h2_?lampe(P):9.;
   float ep = max(.004, px*t*1.2);
   int m = dm<min(dl, min(dp, dd))?3:dp<min(dl, dd)?1:dd<dl?2:0;
-  vec3 n = nor(P, m, m==1?.004*hk+ep*.3:m==0?ep*1.3:.006), a = vec3(.93), q = hl, bl_ = vec3(0.), ic = mix(enc, enb, sepa);
-  float ao = 1., vern = 1., tr = .5, fa = 0., br_ = 0., co = 0.;
+  // la feuille : bo, la distance à son bord ondulé ; fa, sa place sur lui
+  float bo = 9., fa = 0.;
+  if(m==0&&gp>.4) {
+    vec3 q = P-bc;
+    vec2 e = abs(q.xy)-bh.xy+.52;
+    bo = length(max(e, 0.))+min(max(e.x, e.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
+    fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.55, .95, gp);
+  }
+  vec3 blanc = vec3(1.50, 1.50, 1.48)*mix(1., .90, nuit);
+  // au milieu, loin de la tête, elle est d'un blanc uni : inutile de l'éclairer point par point
+  if(fa>.999&&bo<-.04&&lt>.9) {
+    c = (blanc*.94+.06*mix(1., .50, nuit))*mix(1., .72, exp(-max(P.y, 0.)*5.));
+    c = mix(c, brume(rd), clamp(1.-exp(-t*.0125)+.16*exp(-max(P.y, 0.)*1.1)*smoothstep(4., 14., t), 0., 1.));
+    o = vec4(ton(c)*al, al);
+    return;
+  }
+  vec3 n = nor(P, m, m==1?.004*hk+ep*.3:m==0?ep*1.3:.006, m==1?dp:m==0?dl:m==2?dd:dm), a = vec3(.93), q = hl, bl_ = vec3(0.), ic = mix(enc, enb, sepa);
+  float ao = 1., vern = 1., tr = .5, br_ = 0., co = 0.;
+  // vue du corps, la tête n'est plus qu'une boule
   boul = m==0;
+  if(boul)lt -= .15;
+  float ic_ = lc, it_ = lt;
   if(m<2)ao = mix(m==1?.30:.22, 1., creux(P, n, m==1?.12*hk:.22, m==1?.42*hk:.85));
+  lc = ic_;
+  lt = it_;
   if(m==3) {
     q = repL(P);
     float r = length(q.xz), y = q.y+lgr;
@@ -675,7 +765,7 @@ void main() {
     }
   }  else if(m==1) {
     co = corpsT(q);
-    br_ = cass(q);
+    br_ = cass(q*BB);
     float w = vn(q*3.2), f = vn(q*26.), ch = smoothstep(-.012, -.03, co)*smoothstep(-.112, -.095, co), inn = smoothstep(-.095, -.108, co);
     a = mix(vec3(.90, .90, .89), vec3(.965, .962, .95), w)*(.965+.05*f);
     a = mix(a, vec3(.80, .79, .77)*(.8+.3*f), ch);
@@ -692,12 +782,7 @@ void main() {
     ao = .8;
     bl_ = ic*quan*.35;
   }  else {
-    q = P-bc;
-    if(gp>.4) {
-      vec2 e = abs(q.xy)-bh.xy+.52;
-      float bo = length(max(e, 0.))+min(max(e.x, e.y), 0.)-.30+(vn(vec3(q.xy*1.05, ft*.12))-.5)*.20+(vn(vec3(q.xy*3.1, ft*.16+4.))-.5)*.05;
-      fa = smoothstep(.030, -.015, bo)*smoothstep(.19, .09, abs(q.z-bh.z))*smoothstep(.35, .80, n.z)*smoothstep(.55, .95, gp);
-    }
+    fa *= smoothstep(.35, .80, n.z);
     float re = 1.-fa, aig = 0.;
     if(fo==7&&fg>.4) {
       vec3 g = (P-fc)/fs;
@@ -724,7 +809,7 @@ void main() {
     c = mix(c, oeil(q, n, v), smoothstep(px*t/hk*1.2, -px*t/hk*.4, ho-.003));
   }
   if(m==0) {
-    c = mix(c, vec3(1.50, 1.50, 1.48)*mix(.94, 1., ao)*mix(1., .90, nuit), fa*.94);
+    c = mix(c, blanc*mix(.94, 1., ao), fa*.94);
     if(nacre>.01) {
       float nv = clamp(dot(n, v), 0., 1.);
       vec3 ir = .5+.5*cos(6.28318*(nv*1.25+n.y*.45+n.x*.25+ft*.03+vec3(0., .12, .30)));
@@ -749,7 +834,7 @@ out vec4 o;
 uniform sampler2D T;
 uniform vec2 tx;
 uniform vec4 dom, sp[12], sd[6];
-uniform float dt, time;
+uniform float dt, time, dte;
 void main() {
   vec2 w = dom.xy+uv*dom.zw;
   vec4 c = texture(T, uv);
@@ -760,18 +845,22 @@ void main() {
     vec2 d = (w-sp[i].xy)/sp[i].z;
     h += sp[i].w*exp(-dot(d, d))*dt;
   }
-  float e = .12;
-  vec2 q = w*.55+time*.03;
-  float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
-  vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
-  ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
-  vec2 dy = texture(T, uv-ve*dt/dom.zw).ba*exp(-dt*vec2(.55, .32));
-  for(int i = 0;i<6;i++) {
-    if(sd[i].z<=0.)continue;
-    vec2 d = (w-sd[i].xy)/sd[i].z;
-    float g = exp(-dot(d, d))*(.6+.8*ns(w*3.+time));
-    if(sd[i].w>0.)dy.x += g*sd[i].w*dt;
-    else dy.y -= g*sd[i].w*dt;
+  vec2 dy = c.ba;
+  // le lait et l'encre dérivent lentement : une fois par image suffit, au dernier pas. dte : tout le temps à rattraper
+  if(dte>0.) {
+    float e = .12;
+    vec2 q = w*.55+time*.03;
+    float n0 = fb(q), nx = fb(q+vec2(e, 0.)), nz = fb(q+vec2(0., e));
+    vec2 ve = vec2(nz-n0, -(nx-n0))/e*.34;
+    ve -= vec2(texture(T, uv+vec2(tx.x, 0.)).r-texture(T, uv-vec2(tx.x, 0.)).r, texture(T, uv+vec2(0., tx.y)).r-texture(T, uv-vec2(0., tx.y)).r)*1.6;
+    dy = texture(T, uv-ve*dte/dom.zw).ba*exp(-dte*vec2(.55, .32));
+    for(int i = 0;i<6;i++) {
+      if(sd[i].z<=0.)continue;
+      vec2 d = (w-sd[i].xy)/sd[i].z;
+      float g = exp(-dot(d, d))*(.6+.8*ns(w*3.+time));
+      if(sd[i].w>0.)dy.x += g*sd[i].w*dte;
+      else dy.y -= g*sd[i].w*dte;
+    }
   }
   vec2 b = smoothstep(vec2(0.), vec2(.02), uv)*smoothstep(vec2(0.), vec2(.02), 1.-uv);
   h *= mix(.9, 1., min(b.x, b.y));
@@ -791,7 +880,7 @@ uniform vec2 sh;
 uniform float F, amb, sepa, voile;
 uniform vec4 dom;
 uniform sampler2D TW, TR, TS;
-uniform vec2 lec, ldc, dr_;
+uniform vec2 lec, ldc, dr_, trs;
 uniform float lk;
 void main() {
   vec2 p = (uv*2.-1.)*A;
@@ -818,7 +907,7 @@ void main() {
     float cf = clamp(dot(-rd, n), 0., 1.), fr = .34+.66*pow(1.-cf, 3.);
     c = ton(mix(vec3(.0045, .005, .0065), dr.rgb*vec3(.90, .92, .96), fr*.94));
     vec2 ur = uv+vec2(n.x*.55, n.z*.38)*F/(A*max(tw, 2.))*1.5;
-    vec4 ch = texture(TR, clamp(ur+dr_, 0., 1.));
+    vec4 ch = texture(TR, min(clamp(ur+dr_, 0., 1.)*trs, trs-.5/vec2(textureSize(TR, 0))));
     c = ch.rgb*(.30+.62*fr)+c*(1.-ch.a*.96);
     if(s.a+s.b>.002) {
       vec3 li = vec3(1., .955, .88)*lamp*16./(9.+dot(lpo-w, lpo-w))+(bru*.9+sol*soi*.30)*amb+.02;
@@ -862,20 +951,27 @@ void main() {
 }
 `;
 
-/* ---- la chambre d'Ahmet : une photo de près, une de loin, et l'écran bien vivant entre les deux ---- */
+/* ---- la chambre d'Ahmet : une photo de près, une de loin, et l'écran bien vivant entre les deux ----
+   Deux étapes : 1, la pièce, qu'on garde tant que rien n'y bouge ; 0, l'écran, la vapeur et la lumière par-dessus */
 const FCHB =
   COM +
   `
 in vec2 uv;
 out vec4 o;
-uniform sampler2D AF, AL, AE, BF, BL, BE, TS;
+uniform sampler2D AF, AL, AE, BF, BL, BE, TS, TP;
 uniform vec4 za, zb, ec;
-uniform vec2 A, ce;
+uniform vec2 A, ce, ech;
+uniform int etape;
 uniform vec3 jour, rip;
 uniform float F, m, mz, lamp, ecr, flou_, time, voile_, vb, al;
 vec3 dec(vec3 s) {
   s = pow(min(s, vec3(.986)), vec3(2.2));
   return s/(1.-s);
+}
+// l'inverse de ton()
+vec3 noton(vec3 c) {
+  vec3 y = pow(c, vec3(1.55)), b = 1.-.42*y;
+  return (sqrt(b*b+.72*y)-b)/.36;
 }
 vec3 loin(vec2 t) {
   vec2 u = clamp((t-za.xy)*za.zw, .002, .998);
@@ -897,15 +993,20 @@ void main() {
   vec2 p = (uv*2.-1.)*A, t = ce+p/(F*m);
   float k = smoothstep(1.35, 2.3, m/mz);
   vec3 c;
-  if(flou_>.002) {
-    c = vec3(0.);
-    float j = h1(gl_FragCoord.xy);
-    for(int i = 0;i<7;i++) {
-      float f = 1.-flou_*(float(i)+j)/7.;
-      c += vue(ec.xy+(t-ec.xy)*f, k);
-    }
-    c /= 7.;
-  } else c = vue(t, k);
+  if(etape==1) {
+    if(flou_>.002) {
+      c = vec3(0.);
+      float j = h1(gl_FragCoord.xy);
+      for(int i = 0;i<6;i++) {
+        float f = 1.-flou_*(float(i)+j)/6.;
+        c += vue(ec.xy+(t-ec.xy)*f, k);
+      }
+      c /= 6.;
+    } else c = vue(t, k);
+    o = vec4(ton(c), 1.);
+    return;
+  }
+  c = texture(TP, min(uv*ech, ech-.5/vec2(textureSize(TP, 0)))).rgb;
   // l'écran : du code en train de s'écrire ; il ondule comme de l'eau quand on y entre
   vec2 q = (t-ec.xy)/ec.zw;
   float bx = max(abs(q.x)-1., abs(q.y)-1.)*ec.w, px = 1./(F*m)*2./600.;
@@ -919,17 +1020,16 @@ void main() {
     e += vec3(.010, .010, .017);
     e += vec3(.5, .48, .7)*max(on, 0.)*rip.x*.35;
     e *= .86+.14*smoothstep(1.02, .80, max(abs(q.x), abs(q.y)));
-    c = mix(c, e*ecr, smoothstep(px*2., -px, bx));
+    c = mix(c, ton(e*ecr), smoothstep(px*2., -px, bx));
   }
   // la vapeur du café
   {
     vec2 v = t-vec2(-.0025, -.128);
     if(v.y>-.004&&v.y<.16&&abs(v.x)<.06&&m<1.8*mz) {
       float h = v.y/.14, x = v.x+.010*sin(h*7.-time*.9)*h+.012*(ns(vec2(h*3.-time*.35, time*.1))-.5);
-      c += vec3(1., .90, .78)*exp(-x*x/(.00002+.00018*h))*smoothstep(0., .10, h)*smoothstep(1., .35, h)*(.45+.55*ns(vec2(x*160., h*6.-time*.8)))*(.05+.11*lamp);
+      c = ton(noton(c)+vec3(1., .90, .78)*exp(-x*x/(.00002+.00018*h))*smoothstep(0., .10, h)*smoothstep(1., .35, h)*(.45+.55*ns(vec2(x*160., h*6.-time*.8)))*(.05+.11*lamp));
     }
   }
-  c = ton(c);
   c *= 1.-.34*smoothstep(.60, 1.75, length(p*vec2(.62, 1.)));
   if(voile_>.001) {
     if(vb>-5.)c *= 1.-voile_*1.32*smoothstep(vb-.20, vb+.12, p.y);
@@ -1088,23 +1188,14 @@ uniform sampler2D N, H;
 uniform vec2 jt, si;
 uniform float nb, amin, time;
 void main() {
-  vec2 pi = (uv-jt)*si;
+  // le point calculé le plus proche et ses quatre voisins, chacun selon sa distance
+  vec2 pi = (uv-jt)*si, f = fract(pi)-.5;
   ivec2 c = ivec2(floor(pi)), mx = ivec2(si)-1;
-  vec3 m = vec3(0.), m2 = vec3(0.), s = vec3(0.);
-  float w = 0., pr = 0.;
-  for(int y = -1;y<=1;y++)for(int x = -1;x<=1;x++) {
-    vec3 v = texelFetch(N, clamp(c+ivec2(x, y), ivec2(0), mx), 0).rgb;
-    vec2 d = vec2(c+ivec2(x, y))+.5-pi;
-    float g = exp(-2.3*dot(d, d));
-    s += v*g;
-    w += g;
-    pr = max(pr, g);
-    m += v;
-    m2 += v*v;
-  }
-  s /= w;
-  m /= 9.;
-  vec3 e = sqrt(max(m2/9.-m*m, 0.))*1.25+.004, h = texture(H, uv).rgb, k = clamp(h, m-e, m+e);
+  vec3 v0 = texelFetch(N, clamp(c, ivec2(0), mx), 0).rgb, v1 = texelFetch(N, clamp(c+ivec2(1, 0), ivec2(0), mx), 0).rgb, v2 = texelFetch(N, clamp(c-ivec2(1, 0), ivec2(0), mx), 0).rgb, v3 = texelFetch(N, clamp(c+ivec2(0, 1), ivec2(0), mx), 0).rgb, v4 = texelFetch(N, clamp(c-ivec2(0, 1), ivec2(0), mx), 0).rgb;
+  float pr = exp(-2.3*dot(f, f));
+  vec4 g = pr*exp(-2.3+4.6*vec4(f.x, -f.x, f.y, -f.y));
+  vec3 s = (v0*pr+v1*g.x+v2*g.y+v3*g.z+v4*g.w)/(pr+g.x+g.y+g.z+g.w), m = (v0+v1+v2+v3+v4)*.2, m2 = (v0*v0+v1*v1+v2*v2+v3*v3+v4*v4)*.2;
+  vec3 e = sqrt(max(m2-m*m, 0.))*1.4+.004, h = texture(H, uv).rgb, k = clamp(h, m-e, m+e);
   float a = clamp(mix(amin*.6, amin*2.2, pr*pr)+length(h-k)*2.2, 0., .85);
   a = min(1., max(a, mix(.75, 1.2, pr)/(nb+.75)));
   o = vec4(mix(k, s, a)+(h1(gl_FragCoord.xy+fract(time)*53.)-.5)*.001, 1.);

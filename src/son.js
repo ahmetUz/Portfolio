@@ -10,12 +10,28 @@ function sLieu(vite = 0.9) {
   SON.a.f.frequency.setTargetAtTime(dehors ? 420 : 9000, t, vite);
   SON.a.g.gain.setTargetAtTime(BOUCLE.force * (dehors ? 0.45 : 1), t, vite);
 }
-function ambiance(c, m) {
+/* l'écho et la boucle se préparent pendant le chargement : au premier toucher, il n'y a plus qu'à les copier */
+const SOUFFLE = { r: [], b: null };
+function preparerSon() {
+  if (SOUFFLE.b) return;
+  const n = 72000; // une seconde et demie à 48 kHz
+  for (let h = 0; h < 2; h++) {
+    const d = (SOUFFLE.r[h] = new Float32Array(n));
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      // un écho sombre : les aigus s'éteignent d'abord, sans souffle
+      p += (Math.random() * 2 - 1 - p) * (0.2 - 0.15 * u);
+      d[i] = p * Math.pow(1 - u, 3.2) * Math.min(1, i / 400);
+    }
+  }
   const b = atob(AMBIANCE),
-    o = new Uint8Array(b.length);
+    o = (SOUFFLE.b = new Uint8Array(b.length));
   for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
+}
+function ambiance(c, m) {
   c.decodeAudioData(
-    o.buffer,
+    SOUFFLE.b.buffer.slice(0),
     (buffer) => {
       const s = c.createBufferSource(),
         f = c.createBiquadFilter(),
@@ -39,6 +55,7 @@ function reveiller() {
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return;
   try {
+    preparerSon();
     const c = (SON.c = new A({ latencyHint: 'balanced' })),
       m = (SON.m = c.createGain()),
       k = c.createDynamicsCompressor();
@@ -48,16 +65,7 @@ function reveiller() {
     m.gain.linearRampToValueAtTime(0.75, c.currentTime + 1.2);
     const n = (c.sampleRate * 1.5) | 0,
       b = c.createBuffer(2, n, c.sampleRate);
-    for (let h = 0; h < 2; h++) {
-      const d = b.getChannelData(h);
-      let p = 0;
-      for (let i = 0; i < n; i++) {
-        const u = i / n;
-        // un écho sombre : les aigus s'éteignent d'abord, sans souffle
-        p += (Math.random() * 2 - 1 - p) * (0.2 - 0.15 * u);
-        d[i] = p * Math.pow(1 - u, 3.2) * Math.min(1, i / 400);
-      }
-    }
+    for (let h = 0; h < 2; h++) b.copyToChannel(SOUFFLE.r[h].subarray(0, n), h);
     SON.r = c.createConvolver();
     SON.r.buffer = b;
     const rg = c.createGain();

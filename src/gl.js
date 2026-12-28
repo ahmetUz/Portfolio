@@ -61,10 +61,12 @@ const finir = (p) => {
   }
   return { p, u, a };
 };
+const COMMUN = { TN: null };
 function uni(k, ...L) {
   const { p, u } = P[k];
   gl.useProgram(p);
   let n = 0;
+  if (u.TN) L.push(COMMUN);
   for (const U of L)
     for (const i in U) {
       const f = u[i];
@@ -144,16 +146,20 @@ let flott = false;
 /* deux tailles : cw x ch, ce qu'on affiche (toujours fin) ; iw x ih, ce qu'on calcule (selon la machine).
    Entre les deux, chaque image est décalée d'une fraction de point et s'ajoute aux précédentes : la finesse se reconstruit. */
 const TACTILE = matchMedia('(pointer:coarse)').matches;
-/* mp : millions de points calculés par image. cad : images par seconde visées. beau : en dessous, on préfère la netteté à la cadence.
-   dens : points d'écran par point de page, au plus. Une image coûte a ms, plus b ms par million de points (voir finesse.js). */
+/* mp : millions de points calculés par image. pas : ms entre deux images. beau : en dessous, on préfère la netteté à la cadence.
+   part : ce que la carte peut prendre de ce temps ; un téléphone garde de la marge, sinon il chauffe et ralentit.
+   dens : points d'écran par point de page, au plus. tot : la plus grande finesse prévue, qui fixe la taille des images de travail.
+   Une image coûte a ms, plus b ms par million de points calculés (voir finesse.js). */
 const FIN = {
   mp: 0.5,
-  min: TACTILE ? 0.32 : 0.45,
+  min: TACTILE ? 0.24 : 0.45,
   max: TACTILE ? 1.5 : 2.9,
-  beau: TACTILE ? 0.8 : 0.55,
+  beau: TACTILE ? 0.36 : 0.55,
+  part: TACTILE ? 0.62 : 0.8,
   plafond: 9,
-  cad: 60,
-  dens: 2.5,
+  pas: 16.7,
+  dens: TACTILE ? 2.2 : 2.5,
+  tot: 0.75,
   a: 1,
   b: 10,
 };
@@ -161,6 +167,7 @@ let iw = 1,
   ih = 1,
   nim = 0,
   nba = 0; // nba : images déjà rassemblées
+const REMPLI = { r: [1, 1], c: [1, 1] }; // la part remplie du reflet et du premier lancer
 const CP = [0, 0, 0, 0, 0];
 function taille(mp = FIN.mp) {
   W_ = innerWidth;
@@ -173,12 +180,19 @@ function taille(mp = FIN.mp) {
     cv.width = cw;
     cv.height = ch;
   }
-  const q = Math.min(1, Math.sqrt((mp * 1e6) / (cw * ch)));
-  iw = Math.max(2, Math.round(cw * q));
-  ih = Math.max(2, Math.round(ch * q));
+  // les images de travail sont faites pour la plus grande finesse prévue. Ensuite, on en remplit une part :
+  // changer de finesse ne recrée rien, donc rien ne saute au milieu d'une action
+  const part = (m) => {
+      const q = Math.min(1, Math.sqrt((m * 1e6) / (cw * ch)));
+      return [Math.max(2, Math.round(cw * q)), Math.max(2, Math.round(ch * q))];
+    },
+    [tw, th] = part(Math.max(mp, FIN.tot)),
+    en = (w, h, k) => [Math.ceil(w / k), Math.ceil(h / k)];
+  [iw, ih] = part(mp);
+  REMPLI.r = en(iw, ih, 2.6);
+  REMPLI.c = en(iw, ih, 4);
   T_.c = cible(
-    Math.ceil(iw / 4),
-    Math.ceil(ih / 4),
+    ...en(tw, th, 4),
     flott ? gl.RGBA16F : gl.RGBA8,
     gl.RGBA,
     flott ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
@@ -194,12 +208,15 @@ function taille(mp = FIN.mp) {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, b);
     T_[k].d = b;
   };
-  prof('r', Math.ceil(iw / 2.6), Math.ceil(ih / 2.6), gl.DEPTH_COMPONENT16);
-  prof('s', iw, ih, gl.DEPTH_COMPONENT24);
+  prof('r', ...en(tw, th, 2.6), gl.DEPTH_COMPONENT16);
+  prof('s', tw, th, gl.DEPTH_COMPONENT24);
   for (const k of ['h0', 'h1']) {
     const a = T_[k];
     T_[k] = cible(cw, ch, gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, gl.LINEAR, a);
-    if (a !== T_[k]) nba = 0;
+    if (a !== T_[k]) {
+      nba = 0;
+      RM.cle = '';
+    }
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
@@ -233,6 +250,7 @@ function rassembler(j) {
   gl.disable(gl.DEPTH_TEST);
   gl.viewport(0, 0, cw, ch);
   gl.bindFramebuffer(gl.FRAMEBUFFER, T_.h1.f);
+  RM.cle = ''; // la chambre rangée là est effacée
   jeter(gl.COLOR_ATTACHMENT0);
   uni('ras', {
     N: T_.s.t,
@@ -240,7 +258,7 @@ function rassembler(j) {
     jt: j,
     si: [iw, ih],
     nb: nba,
-    amin: clamp((FIN.cad === 30 ? 0.11 : 0.075) + 0.06 * b, 0, 0.5),
+    amin: clamp(0.075 * Math.pow(FIN.pas / 16.7, 0.55) + 0.06 * b, 0, 0.5),
     time: T % 60,
   });
   gl.bindVertexArray(V.ras);
@@ -279,7 +297,8 @@ function pasEau(dt, t) {
   const n = clamp(Math.round(dt * 120), 1, 5);
   for (let i = 0; i < n; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, eau[1].f);
-    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, time: t });
+    jeter(gl.COLOR_ATTACHMENT0);
+    uni('fond', { T: eau[0].t, tx: TX, dom: DOM, sp: SP, sd: SD, dt: 1 / 120, dte: i === n - 1 ? n / 120 : 0, time: t });
     gl.bindVertexArray(V.fond);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     eau.reverse();
@@ -336,13 +355,37 @@ const LOURD = () => ({
   voi: [VS, FVOI],
   ver: [VQUA, FVER],
 });
+/* 128 x 128 nombres au hasard, qui se répètent : la matière de la pierre, de l'eau et de l'encre */
+function grains() {
+  const N = 128,
+    V_ = new Uint8Array(N * N),
+    d = new Uint8Array(N * N * 2);
+  let g = 7919;
+  for (let i = 0; i < V_.length; i++) {
+    g = (Math.imul(g, 1664525) + 1013904223) >>> 0;
+    V_[i] = g >>> 24;
+  }
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      d[(y * N + x) * 2] = V_[y * N + x];
+      d[(y * N + x) * 2 + 1] = V_[((y + 17) % N) * N + ((x + 37) % N)];
+    }
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, N, N, 0, gl.RG, gl.UNSIGNED_BYTE, d);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
 let tri, car;
 function installerPiece() {
+  COMMUN.TN = grains();
   flott = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   tri = buf(new Float32Array([-1, -1, 3, -1, -1, 3]));
   car = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
   P.chb = finir(prog(VS, FCHB));
   V.chb = vao('chb', [['q', tri, 2]]);
+  V.rien = gl.createTexture();
   taille();
   return plaques(droit() ? 'pb' : 'ab');
 }
