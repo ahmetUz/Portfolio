@@ -565,6 +565,34 @@ cv.addEventListener('pointerdown', () => {
     sGoutte(480 + rnd() * 200, 0.1);
   }
 });
+/* un clic à côté de ce qu'il montre le referme, comme « Fermer », et il se remet à regarder le chat.
+   Pas sur le chat, ni sur un bouton, ni juste au bord ; et sur un téléphone, le premier toucher range le clavier */
+const pres = (e, x, y, m) => {
+    const r = e.getBoundingClientRect();
+    return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+  },
+  aCote = (e) =>
+    !e.target.closest?.('button,a,input,textarea,#comp,#chat,#texte') &&
+    !pres($('chat'), e.clientX, e.clientY, 14) &&
+    !pres(L.genre === 'mot' ? $('dire') : comp, e.clientX, e.clientY, 14);
+let appui = null;
+addEventListener(
+  'pointerdown',
+  (e) => {
+    const ecrit =
+      matchMedia('(pointer:coarse)').matches && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+    appui = L.id && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null;
+  },
+  true,
+);
+addEventListener('click', (e) => {
+  const a = appui;
+  appui = null;
+  if (!a || !L.id || L.occ || scene !== 'atelier') return;
+  if (Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 12 || !aCote(e)) return;
+  vuP = 99;
+  fermer();
+});
 cv.addEventListener('pointermove', () => {
   if (scene === 'haut') {
     cv.style.cursor = surEcran() || surLampe() ? 'pointer' : '';
