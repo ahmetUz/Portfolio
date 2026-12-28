@@ -525,7 +525,7 @@ const REP = {
   auteur: () => REP.ahmet(),
   motif: () => ({
     v: 'Pour vous',
-    d: 'Il aime résoudre les problèmes des gens, et leur faciliter la vie. C’est tout, et c’est beaucoup.',
+    d: 'Vous arrivez avec un poids, vous repartez plus léger. C’est tout, et c’est beaucoup.',
     act: [
       ['J’ai un problème', 'noir'],
       ['Voir ses projets', 'projets'],

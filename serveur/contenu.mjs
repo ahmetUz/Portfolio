@@ -8,7 +8,7 @@ const AGENDA = 'https://calendar.app.google/nDZJ39EcBwswfwx79'; // la page de re
 const AGENDA_CADRE =
   'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1cU8mdv0CSbf88_uj55efwCqEJxjrsGE5W4Y17mKzdB7xlUJ-3FQpBJvIewQ1WTdYdNPWK_sw4?gv=true';
 const BIO =
-  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
+  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Son métier, c’est de simplifier le vôtre.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
 /* ce qu'il maîtrise, par famille : le chat répond oui à tout ce qui est ici, et aux outils des projets */
