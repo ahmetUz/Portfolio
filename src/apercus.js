@@ -1,6 +1,7 @@
 /* ================= LES PROJETS EN FENÊTRES =================
    Un projet se montre d'abord comme une fenêtre : son site, en petit. On la touche, ou on la fait glisser vers lui :
-   elle s'envole, rétrécit jusqu'à n'être plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte. */
+   elle s'envole, rétrécit jusqu'à n'être plus qu'une goutte, il l'avale, et elle ressort en haut de sa carte.
+   Une seule fenêtre à la fois : les autres projets attendent en boules (voir ui.js) */
 
 /* ---- ce qu'on voit dans la fenêtre : la capture du site, ou son nom s'il n'y en a pas ---- */
 const VUES = {};

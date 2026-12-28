@@ -77,6 +77,62 @@ const PROJETS = [
     css: '#6a08d4',
     n: 0,
   },
+  {
+    t: 'Nesil France',
+    adr: 'nesil-france-signaletique.com',
+    lien: 'https://www.nesil-france-signaletique.com', // l'accueil, public ; jamais la page de connexion
+    img: 'nesil',
+    q: 'Préparer un bon à tirer prenait environ deux heures.',
+    d: 'Il en faut maintenant 10 à 20 minutes. C’est l’épreuve que le client valide avant l’impression : une erreur, et il faut réimprimer.',
+    chiffres: [
+      ['2 h', 'avant'],
+      ['10 à 20 min', 'aujourd’hui'],
+    ],
+    suite: [
+      [
+        'Son rôle',
+        'Développeur full-stack en freelance pour Nesil France, spécialiste du montage de stands, depuis 2025.',
+      ],
+      [
+        'Ce qu’il a fait',
+        [
+          'L’application entière, en autonomie : l’espace client et le back-office, de l’architecture à la mise en production.',
+          'Une interface assez simple pour que tous les commerciaux puissent s’en charger.',
+          'Un cahier des charges guidé, avec le budget et le catalogue Nesil. Le PDF de brief en sort tout prêt.',
+          'Les mails aux clients, le bon à tirer prêt à imprimer et l’archive de production se font tout seuls.',
+          'Le client dépose lui-même ses fichiers en taille réelle, même s’ils pèsent plusieurs Go.',
+          'Deux files de traitement convertissent les fichiers en arrière-plan, et reprennent seules en cas d’échec.',
+        ],
+      ],
+      [
+        'Et maintenant',
+        'Ahmet travaille toujours avec Nesil. Il ajoute des fonctionnalités, et ils pensent ensemble aux prochains projets.',
+      ],
+      [
+        'Accès',
+        'La page d’accueil est ouverte à tous. L’application, elle, est réservée à Nesil et à ses clients.',
+      ],
+    ],
+    avec: [
+      'NestJS',
+      'Node.js',
+      'TypeScript',
+      'Prisma',
+      'PostgreSQL',
+      'AWS S3',
+      'BullMQ',
+      'Redis',
+      'Sharp',
+      'Next.js',
+      'React',
+    ],
+    mots: ['nesil', 'bon a tirer', 'bons a tirer', 'signaletique'],
+    fo: 7,
+    enc: [0.13, 0.034, 0.01], // le brun et le cuivre de leur logo
+    enb: [0.6, 0.3, 0.17],
+    css: '#5d321c',
+    n: 2,
+  },
 ];
 const PARCOURS = [
   'Votre premier déclic : ce qui vous a mis devant un écran.',

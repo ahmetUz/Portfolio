@@ -143,6 +143,7 @@ function cadreAtelier() {
     const Y = vue === 'parle' ? 74 + W_ * 0.24 : bas;
     CT.sh = clamp((4.92 * 2.4) / 12.8 - (1 - (2 * Y) / H_), 0.12, vue === 'parle' ? 0.62 : 0.68);
   }
+  maisons();
 }
 function cadreEau() {
   Object.assign(CT, { x: 0, y: 1.05, z: 9.4, F: 2.4, shx: 0, sh: portrait() ? 0.02 : 0.1 });
@@ -322,20 +323,23 @@ GT.forEach((g, i) =>
     m: 'absent',
     ph: i * 1.7,
     sur: 0,
+    o: 0,
     e: [0, 0],
   }),
 );
 const gde = (i) => GT.find((g) => g.id === i),
-  // la seule goutte qui flotte à côté de lui : votre problème. Les projets, eux, sont des fenêtres (voir ui.js)
-  noire = gde('noir');
+  noire = gde('noir'),
+  FEN = GT.filter((g) => g.q), // les projets : des boules, sauf un, ouvert en fenêtre (voir ui.js)
+  visibles = [...FEN, noire];
+let vitrine = FEN[0]; // celui qui est en fenêtre
 function maisons() {
   const p = portrait();
   for (const g of GT) {
-    g.h = [LA.at[0] + 1.2, 9, -1];
+    g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
     g.rh = 0.35 * (p && g.q ? 0.8 : 1);
   }
   // sur un petit téléphone, elle remonte un peu : son nom ne touche jamais la phrase du bas
-  noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 460 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);
+  noire.h = mond(...(p ? [-0.27, Math.max(-0.3, 480 / H_ - 0.915)] : [-0.115, -0.17]), -1, CT);
   noire.rh = p ? 0.4 : 0.5;
 }
 function vol(g, d, e) {
@@ -354,7 +358,6 @@ function vol(g, d, e) {
         g.V[i] = (n - g.P[i]) * 30;
         g.P[i] = n;
       }
-      g.vol = u;
     },
     () => {
       const s = [...g.P];
@@ -384,7 +387,7 @@ function rendre(g) {
   g.V = [-1.5, 5.5, 1];
   g.r = 0.02;
   g.rc = g.rh;
-  g.m = g === noire ? 'libre' : 'part';
+  g.m = visibles.includes(g) ? 'libre' : 'part';
 }
 
 /* ---- lui, quand on lui confie quelque chose ---- */
@@ -481,7 +484,7 @@ function devenir(R) {
   L.genre = R.genre;
   L.R = R;
   marque();
-  montrerSites(false);
+  if (gde(R.id)?.q) vitrine = gde(R.id); // en refermant, on retrouve la fenêtre du projet qu'on vient de lire
   if (R.genre !== 'geste') barre(R.genre === 'fiche' && H_ < 480 && !portrait() ? 'partie' : 'bas');
   if (g.m !== 'libre' && g.m !== 'tenue') {
     if (g.m !== 'lancee') {
@@ -691,22 +694,22 @@ function envoyer() {
   if (L.id) fermer(go);
   else go();
 }
-/* les fenêtres et la goutte noire ne descendent que si l'on demande les projets */
+/* les boules ne descendent que si l'on demande les projets */
 function rangerGouttes() {
-  const v = vue === 'projets' && !L.id,
-    g = noire;
-  montrerSites(v);
-  if (v) {
-    if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7))
-      Object.assign(g, {
-        m: 'libre',
-        P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
-        V: [0, -2, 0],
-        r: 0.05,
-        rc: g.rh,
-      });
-    g.cache = false;
-  } else if (g.m === 'libre') g.cache = true;
+  const v = vue === 'projets' && !L.id;
+  for (const g of visibles) {
+    if (v) {
+      if (g.m === 'absent' || g.m === 'part' || (g.cache && g.P[1] > 7))
+        Object.assign(g, {
+          m: 'libre',
+          P: [g.h[0] + rr(-0.2, 0.2), ((1.3 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1],
+          V: [0, -2, 0],
+          r: 0.05,
+          rc: g.rh,
+        });
+      g.cache = false;
+    } else if (g.m === 'libre') g.cache = true;
+  }
 }
 function compo(v) {
   document.body.classList.toggle('compo', v);
@@ -723,12 +726,15 @@ function voirProjets() {
   barre('bas');
   maisons();
   rangerGouttes();
-  for (let i = 0; i <= PROJETS.length; i++) sNote(i, 0.045, i * 0.12);
+  visibles.forEach((g, i) => sNote(i, 0.045, i * 0.12));
+  apres(0.9, () => {
+    if (!L.id && vue === 'projets' && portrait()) surv = vitrine; // il regarde ce qu'on regarde
+  });
   marque();
   sVoix([0, 2], 0.05);
   dire(
     PROJETS.length > 1
-      ? PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en un.'
+      ? PROJETS.length + ' problèmes qu’on lui a confiés. Donnez-m’en\u00a0un.'
       : 'Un problème qu’on lui a confié. Donnez-le-moi.',
     [],
     true,
@@ -1149,14 +1155,13 @@ function sortir() {
   if (L.id) return fermer(() => apres(0.1, sortir));
   etat('remonte');
   vue = 'parle';
-  montrerSites(false);
   apresPlongee = null;
   taire();
   barre('partie');
   for (const g of GT) {
     g.cache = true;
     g.m = 'absent';
-    g.r = 0;
+    g.r = g.o = 0;
   }
   TL = [];
   AV = [];
@@ -1219,17 +1224,26 @@ function vieDesGouttes(dt) {
   const s = portrait() ? 0.8 : 1;
   for (const g of GT) {
     if (g.m === 'absent' || g.m === 'dedans') {
-      g.r = 0;
+      g.r = g.o = 0;
       continue;
     }
+    // o : de 0, une boule, à 1, une fenêtre
+    const but = g === vitrine && g.m === 'libre' && !g.cache && !L.id && vue === 'projets' ? 1 : 0;
+    g.o += (but - g.o) * (1 - Math.exp(-dt * (but ? 7.5 : g.m === 'vol' ? 5 : 10)));
     g.sur += ((g === surv ? 1 : 0) - g.sur) * (1 - Math.exp(-dt * 9));
     if (g.m === 'libre') {
-      const h = g.cache
+      const f = g.q ? 0.45 : 1, // les projets flottent moins : ils sont rangés
+        h = g.cache
           ? [g.h[0] * 1.1, ((1.32 + CT.sh) * (CT.z + 1)) / CT.F + CT.y, -1]
-          : [g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07, g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1, -1],
-        k = g.cache ? 9 : 15;
+          : [
+              g.h[0] + Math.sin(T * 0.7 + g.ph) * 0.07 * f,
+              g.h[1] + Math.sin(T * 1.05 + g.ph * 1.3) * 0.1 * f,
+              -1,
+            ],
+        // la fenêtre se place vite, pour s'ouvrir juste là où était sa boule ; les boules, elles, ont du ressort
+        [k, c] = g.cache ? [9, 4.6] : but ? [60, 11] : g.q ? [26, 7] : [15, 4.6];
       for (let i = 0; i < 3; i++) {
-        g.V[i] += ((h[i] - g.P[i]) * k - g.V[i] * 4.6) * dt;
+        g.V[i] += ((h[i] - g.P[i]) * k - g.V[i] * c) * dt;
         g.P[i] += g.V[i] * dt;
       }
     } else if (g.m === 'tenue') {
@@ -1246,7 +1260,7 @@ function vieDesGouttes(dt) {
         g.r = 0;
       }
     }
-    g.r += ((g.rc || g.rh) * (1 + 0.22 * g.sur) - g.r) * (1 - Math.exp(-dt * 7));
+    g.r += ((g.rc || g.rh) * (1 + 0.22 * g.sur) * (1 - ss(0.1, 0.6, g.o)) - g.r) * (1 - Math.exp(-dt * 9));
     const d = C.z - g.P[2],
       m = g.m === 'vol' ? 0.05 : g.cache ? 0.03 : 0.1;
     for (let i = 0; i < 2; i++)
@@ -1359,10 +1373,10 @@ function pas(dt, eauAussi = true) {
 }
 /* seul un moment, il se sert lui-même : un projet descend, il l'attrape */
 function seul() {
-  const g = (vue === 'projets' && siteEnVue()) || GT[seuls++ % PROJETS.length];
+  const g = vue === 'projets' ? vitrine : FEN[seuls++ % FEN.length];
   if (L.id || L.occ) return;
   taire();
-  if (vue === 'projets') return donner(g);
+  if (vue === 'projets') return ouvrir(g.id);
   if (g.m !== 'libre' || g.cache)
     (Object.assign(g, {
       m: 'libre',

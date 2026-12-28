@@ -22,7 +22,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 2. Poser une capture du site dans `src/images/projets/`, avec le nom écrit dans `img` : `unicse.webp`, par exemple. Format paysage, 960 pixels de large, moins de 120 Ko. Sans capture, la fenêtre montre le nom du projet.
 3. Lancer `python3 construire.py`.
 
-La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules.
+La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Un seul projet s'affiche en fenêtre, le premier de la liste pour commencer ; les autres attendent en boules, à sa couleur, et s'ouvrent quand on passe dessus ou qu'on les touche.
 
 ### À remplacer avant de partager
 

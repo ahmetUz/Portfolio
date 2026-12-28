@@ -37,13 +37,13 @@ function contenu(R) {
     g = gde(id) || R.g,
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
-    fin = (a = '', z = '') =>
-      `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${z}</div>`,
+    fin = (a = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button></div>`,
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`;
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
       `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
+      `<div class="bord"><button type="button" class="lire" data-a="lire" style="--c:${co}" aria-label="Lire la suite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>` +
       fin(
         (g.lien
           ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
@@ -53,7 +53,6 @@ function contenu(R) {
             : g.lien
               ? '<button type="button" data-a="suite" aria-label="Projet suivant">Suivant</button>'
               : A('Projet suivant', 'type="button" data-a="suite"')),
-        `<button type="button" class="lire" data-a="lire" style="--c:${co}" aria-label="Lire la suite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button>`,
       )
     );
   if (id === 'noir')
@@ -334,24 +333,22 @@ function confier() {
   });
 }
 
-/* ---- la goutte noire et les fenêtres sont de vrais boutons : on les touche, ou on les lui apporte ---- */
-function poignee(b, g) {
-  const fen = g !== noire; // une fenêtre qu'on emporte devient une goutte ; lâchée ailleurs que sur lui, elle se rouvre
+/* ---- les boules et la fenêtre sont de vrais boutons : on les touche, ou on les lui apporte ---- */
+function poignee(b, g, clic) {
   let d = null;
   b.type = 'button';
   b.onpointerenter = () => {
-    if (L.occ) return;
-    viser(g);
-    if (fen || g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
+    surv = g;
+    if (g.m === 'libre') sNote(g.n, 0.028, 0, 1.2);
   };
   b.onpointerleave = b.onblur = () => {
     if (surv === g) surv = null;
   };
   b.onfocus = () => {
-    if (clavier) viser(g);
+    if (clavier) surv = g;
   };
   b.onpointerdown = (e) => {
-    if (L.occ || L.id || (!fen && g.m !== 'libre')) return;
+    if (g.m !== 'libre' || L.occ) return;
     d = [e.clientX, e.clientY, 0];
     b.setPointerCapture(e.pointerId);
     ptr = pxp(e.clientX, e.clientY);
@@ -361,10 +358,6 @@ function poignee(b, g) {
     if (!d) return;
     if (!d[2] && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9) {
       d[2] = 1;
-      if (fen) {
-        Object.assign(g, { P: mond(...ptr, -1), V: [0, 0, 0], r: 0.05, rc: g.rh });
-        b.classList.add('prise');
-      }
       g.m = 'tenue';
       body.classList.add('tient');
       E.oc = 1.3;
@@ -383,139 +376,164 @@ function poignee(b, g) {
     const h = pj(versMonde([0, 0.3, 0])),
       q = pj(g.P);
     if (e.type === 'pointerup' && Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.34) {
-      retourDe = b;
+      retourDe = g.s || b;
       ouvrir(g.id);
-    } else if (fen) g.m = 'absent';
-    b.classList.remove('prise');
+    }
   };
   b.onclick = () => {
-    if (b.nog) return;
-    retourDe = b;
-    if (fen) donner(g);
-    else if (g.m === 'libre') ouvrir(g.id);
+    if (b.nog || g.m !== 'libre' || L.occ) return;
+    clic();
   };
 }
-{
+const boules = $('gouttes'),
+  SITES = $('sites');
+for (const g of visibles) {
   const b = document.createElement('button');
-  b.className = 'goutte noire';
+  b.className = 'goutte' + (g.noir ? ' noire' : '');
   b.innerHTML = '<i></i><span></span>';
-  b.lastChild.textContent = noire.nom;
-  noire.b = b;
-  poignee(b, noire);
-  $('gouttes').append(b);
+  b.lastChild.textContent = g.nom;
+  g.b = b;
+  boules.append(b);
+  poignee(b, g, () => {
+    if (g.q) return montrerFenetre(g);
+    retourDe = b;
+    ouvrir(g.id);
+  });
 }
 
-/* ---- les projets, en fenêtres. Sur un téléphone, on les fait glisser du doigt ; ailleurs, elles flottent à gauche ---- */
-const SITES = $('sites'),
-  FEN = GT.filter((g) => g.q);
+/* ---- les projets : un seul en fenêtre, les autres en boules ----
+   On passe sur une boule, ou on la touche : elle s'ouvre, et la fenêtre d'avant redevient une boule.
+   Un clic sur la fenêtre, et il l'avale : c'est sa carte qui s'ouvre */
+let cote = 1, // sur un téléphone, le côté où attendent les boules : 1 à droite, -1 à gauche
+  ouverteA = 0;
 for (const g of FEN) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
-  b.style.setProperty('--i', SITES.children.length);
   b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><b>${ech(g.t)}</b>`;
   g.s = b;
-  poignee(b, g);
   SITES.append(b);
-}
-/* leur taille, selon la place. Rend la ligne sous laquelle il se tient, sur un téléphone */
-function mesurerSites() {
-  const seule = FEN.length < 2,
-    n = Math.ceil(FEN.length / 2),
-    l = Math.round(
-      portrait()
-        ? seule
-          ? Math.min(W_ * 0.76, H_ * 0.34, 520)
-          : Math.min(W_ * 0.6, H_ * 0.28, 400)
-        : H_ < 480
-          ? H_ * 0.44
-          : clamp(
-              (H_ * 0.66 - 40 - n * 82) / (n * 0.625),
-              120,
-              seule ? Math.min(W_ * 0.33, 620) : Math.min(W_ * 0.175, 400),
-            ),
-    );
-  SITES.l = l;
-  SITES.style.setProperty('--l', l + 'px');
-  SITES.style.setProperty('--n', seule ? 1 : 2);
-  return 66 + l * 0.625 + 66;
-}
-function montrerSites(v) {
-  if (SITES.classList.contains('in') === v) return;
-  SITES.classList.toggle('in', v);
-  SITES.inert = !v;
-  surv = null;
-  if (v) for (const g of FEN) g.s.firstChild.style.visibility = '';
-  if (v)
-    apres(0.9, () => {
-      if (!L.id && !L.occ && siteEnVue()) viser(siteEnVue());
-    });
-}
-/* il regarde la fenêtre qu'on regarde */
-function viser(g) {
-  if (g.s && g.m === 'absent') {
-    const r = g.s.firstChild.getBoundingClientRect();
-    g.P = mond(...pxp(r.left + r.width / 2, r.top + r.height / 2), -1);
-  }
-  surv = g;
-}
-/* sur un téléphone, celle du milieu */
-const siteEnVue = () =>
-  portrait() && SITES.classList.contains('in')
-    ? FEN[clamp(Math.round(SITES.scrollLeft / (SITES.l + 14)), 0, FEN.length - 1)]
-    : null;
-SITES.addEventListener(
-  'scroll',
-  () => {
-    repos = 0;
-    const g = siteEnVue();
-    if (!g || L.id || L.occ) return;
-    if (g !== SITES.g) sNote(g.n, 0.028, 0, 1.2);
-    SITES.g = g;
-    viser(g);
-  },
-  { passive: true },
-);
-/* on lui en donne une : elle s'envole et rétrécit jusqu'à n'être plus qu'une goutte, qu'il avale */
-let ENVOL = null;
-function donner(g) {
-  if (L.occ || L.id) return;
-  const r = g.s.firstChild.getBoundingClientRect();
-  Object.assign(g, {
-    m: 'libre',
-    P: mond(...pxp(r.left + r.width / 2, r.top + r.height / 2), -1),
-    V: [0, 0, 0],
-    r: 0.05,
-    vol: 0,
+  poignee(b, g, () => {
+    if (performance.now() - ouverteA < 350) return; // c'est encore le clic qui vient de l'ouvrir
+    retourDe = b;
+    ouvrir(g.id);
   });
-  if (!ouvrir(g.id)) {
-    g.m = 'absent';
-    return;
-  }
-  const e = g.s.firstChild.cloneNode(true);
-  e.classList.add('envol');
-  Object.assign(e.style, { width: r.width + 'px', height: r.height + 'px' });
-  body.append(e);
-  g.s.firstChild.style.visibility = 'hidden';
-  ENVOL = { g, e, w: r.width, h: r.height };
-  suivreEnvol();
+  // à la souris, il suffit de passer sur la boule
+  let t = 0;
+  const entre = g.b.onpointerenter,
+    sort = g.b.onpointerleave;
+  g.b.onpointerenter = (e) => {
+    entre();
+    clearTimeout(t);
+    if (e.pointerType === 'mouse' && !e.buttons) t = setTimeout(montrerFenetre, 70, g);
+  };
+  g.b.onpointerleave = () => {
+    sort();
+    clearTimeout(t);
+  };
 }
-function suivreEnvol() {
-  const { g, e, w, h } = ENVOL,
-    u = g.vol;
-  if (g.m !== 'vol' || u > 0.97) {
-    e.remove();
-    ENVOL = null;
-    return;
+function montrerFenetre(g) {
+  if (g === vitrine || g.m !== 'libre' || L.id || L.occ || vue !== 'projets') return;
+  const tenait = document.activeElement === g.b;
+  vitrine = g;
+  cote = -cote;
+  ouverteA = performance.now();
+  mesurerSites();
+  maisons();
+  surv = g;
+  repos = 0;
+  sGoutte(520, 0.1);
+  [0, 2].forEach((k, i) => sNote(g.n + k, 0.04, i * 0.09));
+  if (clavier && tenait) apres(0.45, () => g.s.focus({ preventScroll: true }));
+}
+/* où se tient chaque projet. Sur un grand écran, c'est une liste : la fenêtre s'ouvre à la place de sa boule et pousse les autres.
+   Sur un téléphone, les boules attendent d'un côté ; celle qu'on touche s'ouvre de son côté, et les autres passent de l'autre.
+   Dans les deux cas, la fenêtre s'ouvre sous le doigt ou sous la souris : un deuxième clic au même endroit ouvre la carte.
+   Rend la ligne sous laquelle il se tient, sur un téléphone */
+function mesurerSites() {
+  const p = portrait(),
+    liste = !p && H_ >= 480,
+    A = FEN.filter((g) => g !== vitrine),
+    n = A.length,
+    r = 0.0382 * H_,
+    rang = 2 * r + 14, // la place d'une boule dans la liste
+    x0 = clamp(W_ * 0.034, 20, 52),
+    y0 = liste ? clamp(H_ * 0.15, 92, 170) : p ? 66 : 64,
+    col = p ? 66 : 62, // la colonne des boules, sur un téléphone
+    l = Math.round(
+      liste
+        ? clamp((H_ - y0 - 146 - n * rang - 58) / 0.625, 160, Math.min(W_ * 0.33, 620))
+        : Math.min(n ? (p ? W_ : W_ * 0.46) - 40 - col - 12 : W_ * 0.76, H_ * (p ? 0.34 : 0.42), 520),
+    );
+  if (l !== SITES.l) {
+    SITES.l = l;
+    SITES.style.setProperty('--l', l + 'px');
+    SITES.h = FEN[0].s.firstChild.offsetHeight;
+    SITES.style.setProperty('--h', SITES.h + 'px');
   }
-  const q = pj(g.P),
-    k = ss(0.05, 0.86, u),
+  boules.classList.toggle('liste', liste);
+  const h = SITES.h;
+  if (liste) {
+    let y = y0;
+    for (const g of FEN) {
+      const f = g === vitrine;
+      g.pl = f ? [x0 + l / 2, y + h / 2] : [x0 + r, y + rang / 2];
+      y += f ? h + 44 : rang;
+    }
+  } else {
+    const tout = l + (n ? col + 12 : 0),
+      x = p ? (W_ - tout) / 2 : 20,
+      gauche = n && cote < 0;
+    vitrine.pl = [x + (gauche ? col + 12 : 0) + l / 2, y0 + h / 2];
+    A.forEach((g, i) => (g.pl = [gauche ? x + col / 2 : x + l + 12 + col / 2, y0 + (h * (i + 0.5)) / n - 8]));
+  }
+  return y0 + h + 36;
+}
+/* chaque boule porte son nom ; la fenêtre suit la goutte dont elle sort, et rétrécit jusqu'à elle */
+function suivreBoule(g) {
+  const la = scene === 'atelier',
+    q = pj(g.P),
+    x = ((q[0] / asp + 1) / 2) * W_,
+    y = ((1 - q[1]) / 2) * H_,
+    o = g.o,
+    r = (((g.r * C.F) / q[2]) * H_) / 2,
+    v = la && !g.cache && (g.m === 'tenue' || (g.m === 'libre' && o < 0.2)) && g.r > g.rh * 0.5;
+  if (v !== g.v) {
+    g.v = v;
+    g.b.classList.toggle('in', v);
+    g.b.tabIndex = v ? 0 : -1;
+  }
+  if (v) {
+    const R = Math.round(2 * r + 20);
+    g.b.style.transform =
+      g.q && boules.classList.contains('liste')
+        ? `translate(${(x - R / 2).toFixed(1)}px,${(y - R / 2).toFixed(1)}px)`
+        : `translate(${x.toFixed(1)}px,${(y - r - 10).toFixed(1)}px) translate(-50%,0)`;
+    if (R !== g.R) {
+      g.R = R;
+      g.b.style.setProperty('--r', R + 'px');
+    }
+  }
+  if (!g.s) return;
+  const f = la && (o > 0.02 || g.m === 'tenue') && g.m !== 'absent',
+    pr = f && o > 0.6 && g.m === 'libre';
+  if (f !== g.f) g.s.classList.toggle('in', (g.f = f));
+  if (pr !== g.pr) {
+    g.s.classList.toggle('prete', (g.pr = pr));
+    g.s.tabIndex = pr ? 0 : -1;
+  }
+  if (!f) return;
+  const { l, h } = SITES,
     d = ((g.rh * C.F) / q[2]) * H_,
-    x = ((q[0] / asp + 1) / 2) * W_ - w / 2,
-    y = ((1 - q[1]) / 2) * H_ - h / 2;
-  e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${mix(1, d / w, k).toFixed(4)},${mix(1, d / h, k).toFixed(4)})`;
-  e.style.borderRadius = mix(4, 50, k).toFixed(1) + '%';
-  e.style.opacity = (1 - ss(0.62, 0.94, u)).toFixed(3);
+    c = `translate(${(x - l / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`,
+    plein = o > 0.997;
+  g.s.style.transform = plein ? c : c + ` scale(${mix(d / l, 1, o).toFixed(4)},${mix(d / h, 1, o).toFixed(4)})`;
+  if (plein && g.plein) return;
+  g.plein = plein;
+  g.s.style.opacity = plein ? 1 : ss(0.06, 0.4, o).toFixed(3);
+  g.s.firstChild.style.borderRadius = plein
+    ? ''
+    : `${mix(50, 900 / l, o).toFixed(1)}% / ${mix(50, 900 / h, o).toFixed(1)}%`;
 }
 for (const [k, t] of [
   ['projets', 'Projets'],
@@ -570,23 +588,7 @@ function coller() {
 function etiquettes() {
   coller();
   collerVerre();
-  if (ENVOL) suivreEnvol();
-  const g = noire,
-    v = scene === 'atelier' && !g.cache && (g.m === 'libre' || g.m === 'tenue') && g.r > g.rh * 0.5;
-  if (v !== g.v) {
-    g.v = v;
-    g.b.classList.toggle('in', v);
-    g.b.tabIndex = v ? 0 : -1;
-  }
-  if (!v) return;
-  const q = pj(g.P),
-    r = (((g.r * C.F) / q[2]) * H_) / 2;
-  g.b.style.transform = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ - r - 10).toFixed(1)}px) translate(-50%,0)`;
-  const R = Math.round(2 * r + 20);
-  if (R !== g.R) {
-    g.R = R;
-    g.b.style.setProperty('--r', R + 'px');
-  }
+  for (const g of visibles) suivreBoule(g);
 }
 
 /* ---- toucher ---- */

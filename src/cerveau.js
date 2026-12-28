@@ -90,17 +90,24 @@ const TECHNOS =
   'javascript typescript react vue angular svelte next nuxt node python django flask php laravel symfony wordpress shopify java kotlin swift flutter ruby rails go rust docker aws azure sql mysql postgres mongodb graphql figma photoshop three threejs webgl html css sass tailwind bootstrap unity c++ c# gcp firebase electron arduino'.split(
     ' ',
   );
-/* le projet où il s'est servi d'un outil : « nest », « nestjs » et « nest.js » se valent */
+/* les projets où il s'est servi d'un outil : « nest », « nestjs » et « nest.js » se valent */
 function outilDe(m) {
-  for (let i = 0; i < PROJETS.length; i++)
-    for (const o of PROJETS[i].avec || []) {
+  let nom = '';
+  const ou = [];
+  PROJETS.forEach((p, i) => {
+    const o = p.avec?.find((o) => {
       const M = plat(o)
           .split(/[^a-z0-9+#]+/)
           .filter(Boolean),
         k = M.join('');
-      if (k === m || k === m + 'js' || (m.length > 2 && m !== 'api' && M.includes(m))) return { o, i };
+      return k === m || k === m + 'js' || (m.length > 2 && m !== 'api' && M.includes(m));
+    });
+    if (o) {
+      nom ||= o;
+      ou.push(i);
     }
-  return null;
+  });
+  return nom ? { nom, ou } : null;
 }
 /* calcul, sans eval : une petite grammaire suffit */
 function calcul(t) {

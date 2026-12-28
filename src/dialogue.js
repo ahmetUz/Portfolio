@@ -83,7 +83,7 @@ function placerParole() {
     '--dl',
     (p
       ? e.classList.contains('bas')
-        ? W_ * (vue === 'projets' ? 0.55 : 0.39)
+        ? W_ * (vue === 'projets' ? 0.6 : 0.39)
         : W_ - 2 * m
       : e.classList.contains('bas')
         ? Math.min(300, (W_ - 480) / 2 - m - 18)
@@ -664,8 +664,8 @@ const REP = {
     if (s)
       return {
         v: 'Oui',
-        d: `${s.o}, il s’en est servi pour ${PROJETS[s.i].t}.`,
-        act: [['Voir ' + PROJETS[s.i].t, 'p' + s.i]],
+        d: `${s.nom}, il s’en est servi pour ${s.ou.map((i) => PROJETS[i].t).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`,
+        act: s.ou.slice(0, 2).map((i) => ['Voir ' + PROJETS[i].t, 'p' + i]),
       };
     return o
       ? { v: 'Oui', d: `${o}, il s’en sert ici, tous les jours.`, act: [['Voir ses projets', 'projets']] }
