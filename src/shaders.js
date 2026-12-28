@@ -1178,6 +1178,72 @@ void main() {
   o = vec4(max(c, 0.), 0.);
 }
 `;
+/* ---- le mouvement : où se trouvait, à l'image d'avant, ce qu'on voit ici ? ----
+   Sans lui, la finesse rassemblée se perd dès qu'il bouge, et ses contours deviennent dentelés.
+   Chaque morceau de lui (tête, corps, bras, feuille, sculpture) sait d'où il vient ; le plus proche l'emporte */
+const FMOU =
+  COM +
+  `
+in vec2 uv;
+out vec4 o;
+uniform highp sampler2D ZP;
+uniform vec2 si, A, sh, sh0, shv;
+uniform vec3 cam, camv, hc, hcv, bc, bcv, bh, fc, fcv;
+uniform vec3 ec[4], ei[4], ecv[4], eiv[4];
+uniform vec4 ba[6], be[6], bav[6], bev[6];
+uniform mat3 M, Mv;
+uniform float F, Fv, hk, hkv, gp, fg, fs, fsv;
+uniform int nbr;
+void main() {
+  // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
+  ivec2 c = ivec2(uv*si), mx = ivec2(si)-1;
+  float z = 1.;
+  for(int y = -1;y<=1;y++)for(int x = -1;x<=1;x++)z = min(z, texelFetch(ZP, clamp(c+ivec2(x, y), ivec2(0), mx), 0).r);
+  o = vec4(0.);
+  if(z>.9999)return;
+  float d = .2/(2.002-2.*z);
+  vec3 P = cam+vec3(((uv*2.-1.)*A+sh)*d/F, -d), s = vec3(0.);
+  // w : le poids d'un morceau, d'autant plus fort que le point est à sa surface
+  float t = 0., w;
+  vec3 q = M*(P-hc)/hk;
+  w = max(abs(length(q)-(q.y>.25?1.25:1.))-(q.y>.25?.40:.08), 0.)*hk+.02;
+  w = 1./(w*w*w);
+  s += w*(hcv+hkv*(q*Mv)-P);
+  t += w;
+  for(int i = 0;i<4;i++) {
+    vec3 u = (P-ec[i])*ei[i];
+    w = max(length(u)-1., 0.)/max(ei[i].x, ei[i].y)+.05;
+    w = 1./(w*w*w);
+    s += w*(ecv[i]+u/eiv[i]-P);
+    t += w;
+  }
+  for(int i = 0;i<6;i++)if(i<nbr*2) {
+    vec3 u = P-ba[i].xyz;
+    float h = clamp(dot(u, be[i].xyz)*be[i].w, 0., 1.);
+    w = max(length(u-be[i].xyz*h)-ba[i].w, 0.)+.05;
+    w = 1./(w*w*w);
+    s += w*(bav[i].xyz-ba[i].xyz+(bev[i].xyz-be[i].xyz)*h);
+    t += w;
+  }
+  if(gp>.02) {
+    w = length(max(abs(P-bc)-bh, 0.))+.04;
+    w = 1./(w*w*w);
+    s += w*(bcv-bc);
+    t += w;
+  }
+  if(fg>.02) {
+    vec3 u = (P-fc)/fs;
+    w = max(length(u-vec3(0., 1., 0.))-1.3, 0.)*fs+.04;
+    w = 1./(w*w*w);
+    s += w*(fcv+u*fsv-P);
+    t += w;
+  }
+  vec3 V = P+s/t;
+  vec2 m = (((V.xy-camv.xy)*Fv/max(camv.z-V.z, .1)-shv)-((P.xy-cam.xy)*F/d-sh0))/A*.5;
+  // un saut n'est pas un mouvement
+  o = vec4(dot(m, m)<.0036?m:vec2(0.), 0., 1.);
+}
+`;
 /* ---- la finesse : les images successives s'ajoutent, ce qui a bougé est corrigé par son voisinage ---- */
 const FRAS =
   COM +
@@ -1185,8 +1251,15 @@ const FRAS =
 in vec2 uv;
 out vec4 o;
 uniform sampler2D N, H;
-uniform vec2 jt, si;
+uniform highp sampler2D MV;
+uniform vec2 jt, si, sm_;
 uniform float nb, amin, time;
+// relire l'image d'avant entre deux points sans la ramollir : cinq lectures au lieu d'une, seulement là où ça bouge
+vec3 hier(vec2 p) {
+  vec2 t = vec2(textureSize(H, 0)), x = p*t, c = floor(x-.5)+.5, f = x-c, a = f*(-.5+f*(1.-.5*f)), b = 1.+f*f*(-2.5+1.5*f), d = f*(.5+f*(2.-1.5*f)), e = f*f*(-.5+.5*f), g = b+d, m = (c+d/g)/t, l = (c-1.)/t, r = (c+2.)/t;
+  float w0 = g.x*a.y, w1 = a.x*g.y, w2 = g.x*g.y, w3 = e.x*g.y, w4 = g.x*e.y;
+  return max((textureLod(H, vec2(m.x, l.y), 0.).rgb*w0+textureLod(H, vec2(l.x, m.y), 0.).rgb*w1+textureLod(H, m, 0.).rgb*w2+textureLod(H, vec2(r.x, m.y), 0.).rgb*w3+textureLod(H, vec2(m.x, r.y), 0.).rgb*w4)/(w0+w1+w2+w3+w4), 0.);
+}
 void main() {
   // le point calculé le plus proche et ses quatre voisins, chacun selon sa distance
   vec2 pi = (uv-jt)*si, f = fract(pi)-.5;
@@ -1195,7 +1268,12 @@ void main() {
   float pr = exp(-2.3*dot(f, f));
   vec4 g = pr*exp(-2.3+4.6*vec4(f.x, -f.x, f.y, -f.y));
   vec3 s = (v0*pr+v1*g.x+v2*g.y+v3*g.z+v4*g.w)/(pr+g.x+g.y+g.z+g.w), m = (v0+v1+v2+v3+v4)*.2, m2 = (v0*v0+v1*v1+v2*v2+v3*v3+v4*v4)*.2;
-  vec3 e = sqrt(max(m2-m*m, 0.))*1.4+.004, h = texture(H, uv).rgb, k = clamp(h, m-e, m+e);
+  vec3 e = sqrt(max(m2-m*m, 0.))*1.4+.004, h;
+  // ce qu'on voyait ici, là où c'était à l'image d'avant
+  vec2 mv = texelFetch(MV, ivec2(uv*sm_), 0).rg;
+  if(dot(mv, mv)>1e-9)h = hier(uv+mv);
+  else h = textureLod(H, uv, 0.).rgb;
+  vec3 k = clamp(h, m-e, m+e);
   float a = clamp(mix(amin*.6, amin*2.2, pr*pr)+length(h-k)*2.2, 0., .85);
   a = min(1., max(a, mix(.75, 1.2, pr)/(nb+.75)));
   o = vec4(mix(k, s, a)+(h1(gl_FragCoord.xy+fract(time)*53.)-.5)*.001, 1.);

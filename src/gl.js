@@ -167,7 +167,7 @@ let iw = 1,
   ih = 1,
   nim = 0,
   nba = 0; // nba : images déjà rassemblées
-const REMPLI = { r: [1, 1], c: [1, 1] }; // la part remplie du reflet et du premier lancer
+const REMPLI = { r: [1, 1], c: [1, 1], v: [1, 1] }; // la part remplie du reflet, du premier lancer et du mouvement
 const CP = [0, 0, 0, 0, 0];
 function taille(mp = FIN.mp) {
   W_ = innerWidth;
@@ -191,6 +191,7 @@ function taille(mp = FIN.mp) {
   [iw, ih] = part(mp);
   REMPLI.r = en(iw, ih, 2.6);
   REMPLI.c = en(iw, ih, 4);
+  REMPLI.v = en(iw, ih, 2);
   T_.c = cible(
     ...en(tw, th, 4),
     flott ? gl.RGBA16F : gl.RGBA8,
@@ -209,7 +210,23 @@ function taille(mp = FIN.mp) {
     T_[k].d = b;
   };
   prof('r', ...en(tw, th, 2.6), gl.DEPTH_COMPONENT16);
-  prof('s', tw, th, gl.DEPTH_COMPONENT24);
+  // la profondeur de l'image se relit ensuite, pour suivre le mouvement : c'est une texture
+  if (!T_.s || T_.s.w !== tw || T_.s.h !== th) {
+    if (T_.s) gl.deleteTexture(T_.s.z);
+    T_.s = cible(tw, th, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, T_.s);
+    const z = (T_.s.z = gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, z);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, tw, th, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    for (const [a, b] of [
+      [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+      [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ])
+      gl.texParameteri(gl.TEXTURE_2D, a, b);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0);
+  }
+  T_.v = cible(...en(tw, th, 2), flott ? gl.RG16F : gl.RG8, gl.RG, flott ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, gl.NEAREST, T_.v);
   for (const k of ['h0', 'h1']) {
     const a = T_[k];
     T_[k] = cible(cw, ch, gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, gl.LINEAR, a);
@@ -245,7 +262,6 @@ function rassembler(j) {
         ih) /
       2;
   N.forEach((v, i) => (CP[i] = v));
-  jeter(gl.DEPTH_ATTACHMENT);
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
   gl.viewport(0, 0, cw, ch);
@@ -255,6 +271,8 @@ function rassembler(j) {
   uni('ras', {
     N: T_.s.t,
     H: T_.h0.t,
+    MV: T_.v.t,
+    sm_: REMPLI.v,
     jt: j,
     si: [iw, ih],
     nb: nba,
@@ -346,6 +364,7 @@ const plaques = (v) =>
 const LOURD = () => ({
   ras: [VS, FRAS],
   net: [VS, FNET],
+  mou: [VS, FMOU],
   gly: [VGLY, FGLY],
   lieu: [VS, FLIEU],
   etr: [VETR, FETR],
@@ -414,7 +433,7 @@ async function installerMonde(avance) {
   monter();
 }
 function monter() {
-  for (const k of ['lieu', 'fond', 'voi', 'ras', 'net']) V[k] = vao(k, [['q', tri, 2]]);
+  for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);
   for (const k of ['etr', 'bil', 'ver']) V[k] = vao(k, [['q', car, 2]]);
   V.vide = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, V.vide);

@@ -1466,6 +1466,41 @@ function tombe(dt) {
   AV = AV.filter((g) => !g.fin);
 }
 const enHaut = () => scene === 'chambre' || scene === 'haut';
+/* de l'image d'avant à celle-ci, chaque morceau de lui a bougé : le shader « mou » en déduit d'où vient chaque point */
+let HIER = null;
+function suivreMouvement(f, U0, sh0) {
+  const c = { f, cam: U0.cam, F: U0.F, sh: sh0 },
+    a = HIER && HIER.f.nbr === f.nbr ? HIER : c;
+  HIER = c;
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T_.v.f);
+  gl.viewport(0, 0, ...REMPLI.v);
+  if (!flott || !nba) {
+    gl.clearColor(0, 0, 0, 0);
+    return gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  jeter(gl.COLOR_ATTACHMENT0);
+  uni('mou', U0, f, {
+    ZP: T_.s.z,
+    si: [iw, ih],
+    sh0,
+    shv: a.sh,
+    camv: a.cam,
+    Fv: a.F,
+    hcv: a.f.hc,
+    hkv: a.f.hk,
+    Mv: a.f.M,
+    bcv: a.f.bc,
+    fcv: a.f.fc,
+    fsv: a.f.fs,
+    ecv: a.f.ec,
+    eiv: a.f.ei,
+    bav: a.f.ba,
+    bev: a.f.be,
+  });
+  plein('mou');
+}
 const plein = (k) => {
     gl.bindVertexArray(V[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1710,6 +1745,7 @@ function dessine() {
   plein('voi');
   gl.depthMask(true);
   [C.shx, C.sh] = C0;
+  suivreMouvement(f, U0, C0);
   rassembler([jx / iw, jy / ih]);
   dessinerVerre();
 }

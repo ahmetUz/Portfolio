@@ -91,7 +91,7 @@ async function etalonner(avance) {
   let a = clamp(t1 - 0.25 * b, 0.5, 24);
   if (TACTILE) {
     // assembler et afficher coûtent selon les points de l'écran : on prend le plus fin qui ne ralentit pas la cadence,
-    // et pas plus de quatre points affichés pour un calculé, l'oeil n'y gagne rien. La barre en verre s'ajoute : un tiers de plus
+    // et pas plus de cinq points affichés pour un calculé, l'oeil n'y gagne rien. La barre en verre s'ajoute : un tiers de plus
     const c =
         duree(4, () => {
           gl.bindFramebuffer(gl.FRAMEBUFFER, T_.s.f);
@@ -103,14 +103,15 @@ async function etalonner(avance) {
       mieux = choisir(fixe(1.6), b).pas * 1.1;
     const d = [2.6, 2.4, 2.2, 2, 1.8, 1.6].find((d) => {
       const v = choisir(fixe(d), b);
-      return d === 1.6 || (v.pas < mieux && points(d) < 4.2 * v.mp);
+      return d === 1.6 || (v.pas < mieux && points(d) < 5 * v.mp);
     });
     a = fixe(d);
     FIN.dens = d;
     nba = 0;
   }
   Object.assign(FIN, { a, b }, choisir(a, b));
-  FIN.plafond = FIN.tot = Math.min(FIN.max, FIN.mp * 1.4);
+  // l'essai se fait à froid, et sous-estime souvent une bonne carte : on lui laisse la place de monter (voir ajuster)
+  FIN.plafond = FIN.tot = Math.min(FIN.max, FIN.mp * 2);
   taille();
   if (enHaut()) dessine();
   avance(1);
@@ -119,7 +120,7 @@ async function etalonner(avance) {
 /* une image sur cinq, on chronomètre la carte elle-même. L'intervalle entre deux images ne dit rien :
    un navigateur peut limiter une page intégrée à 30 images par seconde sans que la machine peine */
 const TEMPS = [],
-  SUIVI = { g: 0, trop: 0, change: 0, attente: 8000 },
+  SUIVI = { g: 0, trop: 0, change: 0, attente: 8000, monte: 0, haut: 9, oubli: 0 },
   canal = new MessageChannel();
 let garde = null,
   nch = 0,
@@ -149,7 +150,8 @@ function chronometrer() {
 
 /* Changer de finesse ne recrée rien (voir taille) : on peut donc suivre une action en quelques images.
    Une carte de téléphone ralentit d'elle-même quand elle a peu à faire : son temps monte sans qu'elle peine.
-   On ne baisse donc la finesse que si l'image suivante est menacée, et on ne la remonte que s'il y a vraiment de la place */
+   On ne baisse donc la finesse que si l'image suivante est menacée, et on ne la remonte que s'il y a vraiment de la place.
+   haut : la finesse à laquelle elle vient de trébucher ; on reste en dessous un bon moment, pour ne pas y retourner sans cesse */
 function ajuster(n) {
   if (TEMPS.length < 2) return;
   const g = (SUIVI.g = [...TEMPS].sort((x, y) => x - y)[TEMPS.length >> 1]),
@@ -165,6 +167,7 @@ function ajuster(n) {
   if (charge > 0.88) {
     const bas = clamp(mp * Math.min(0.94, (0.76 * pas - a) / Math.max(g - a, 1)), Math.max(FIN.min, mp * 0.7), mp);
     if (bas < mp * 0.99) {
+      if (n - SUIVI.monte < 3000) Object.assign(SUIVI, { haut: mp * 0.92, oubli: n + 45000 });
       FIN.mp = bas;
       TEMPS.length = 0;
       return taille();
@@ -183,8 +186,14 @@ function ajuster(n) {
     return;
   }
   SUIVI.trop = 0;
-  if (charge < 0.5 && mp < FIN.tot) {
-    FIN.mp = Math.min(FIN.tot, mp * 1.05);
+  if (n > SUIVI.oubli) SUIVI.haut = 9;
+  const haut = Math.min(FIN.tot, SUIVI.haut);
+  if (charge < 0.62 && mp * 1.02 < haut) {
+    // par petits pas, et seulement si les trois dernières mesures sont bonnes
+    if (TEMPS.length < 3 || Math.max(...TEMPS) > pas * 0.72) return;
+    FIN.mp = Math.min(haut, mp * 1.05);
+    SUIVI.monte = n;
+    TEMPS.length = 0;
     return taille();
   }
   // après un coup dur, ou si la carte s'ennuie, on tente la cadence au-dessus ;
