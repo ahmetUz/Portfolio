@@ -49,6 +49,8 @@ La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour tou
 | `src/apercus.js` | ce qu'on voit dans la fenêtre d'un projet |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
 | `blender/` | la chambre en 3D |
+| `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | l'icône de l'onglet et de l'écran d'accueil |
+| `partage.jpg` | l'image de l'aperçu quand on partage le lien ; ses balises `og:` sont en haut de `src/page.html`, avec l'adresse du site |
 
 ## L’IA du chat
 

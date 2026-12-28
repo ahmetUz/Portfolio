@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="140" fx="-46" fy="-46"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dddce6"/></radialGradient></defs>
+  <rect width="256" height="256" rx="58" fill="#14141d"/>
+  <g transform="translate(128 128) scale(0.88)"><ellipse rx="122" ry="116" fill="url(#g)"/><g fill="#08080d"><ellipse cx="-44" cy="-10" rx="25" ry="38"/><ellipse cx="44" cy="-10" rx="25" ry="38"/></g><g fill="#fff"><ellipse cx="-52" cy="-25" rx="7.5" ry="10.5"/><ellipse cx="36" cy="-25" rx="7.5" ry="10.5"/></g></g>
+</svg>
