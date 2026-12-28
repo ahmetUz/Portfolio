@@ -54,6 +54,8 @@ export function motGeant(s) {
   // « Seul ou en équipe » : sans ses petits mots, il garde ses deux côtés
   if (!tient() && M.some((m) => /^(ou|et)$/i.test(m))) M = M.filter((m) => !/^(en|de|du|des|l[ea]s?|une?|au|aux)$/i.test(m));
   if (!tient()) M = M.filter((m) => !/^plus$/i.test(m)); // « Son plus gros projet »
+  // en anglais, le nom vient à la fin : « His biggest project » garde « His project »
+  if (!tient() && M.length > 2 && /^(the|his|her|its|their|your|my|our)$/i.test(M[0])) M = [M[0], M.at(-1)];
   while (M.length > 2 && !tient()) M.pop();
   while (M.length > 1 && DETERMINANT.test(M.at(-1))) M.pop();
   if (!tient() && DETERMINANT.test(M[0])) M.shift();
