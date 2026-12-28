@@ -1158,6 +1158,7 @@ function demander(txt, sur = false, de) {
   entendu();
   couper(); // on lui demande autre chose : il change de cap tout de suite
   oublier();
+  Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
@@ -1241,11 +1242,18 @@ function repondre(rep) {
   R.bu = rep.bu;
   R.hum = rep.hum;
   if (R.genre === 'geste' && L.id) debout();
-  if (vise && L.id === 'rdv') return reformer(); // le panneau est déjà là : il montre ce moment
+  if (vise && L.id === 'rdv') {
+    L.R.dem = true;
+    return reformer(); // le panneau est déjà là : il montre ce moment
+  }
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
     E.agit = 0.6;
     E.saut.w -= 3;
     return sVoix([2, 2], 0.06);
+  }
+  if (R.genre === 'fiche') {
+    R.dem = true; // on l'a demandée dans le chat : des suggestions l'accompagnent, si elles tiennent
+    R.dim = mesure(R);
   }
   rangerGouttes();
   if (!R.bu) lancer(R, rep.de);

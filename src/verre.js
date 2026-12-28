@@ -217,8 +217,9 @@ function viserVerre() {
       Y += 44 + (p ? 9 : 11);
     }
 }
-/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions */
-const sousReponse = () => L.genre === 'mot' && H_ >= 480;
+/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.
+   Une carte ouverte par le menu garde toute sa hauteur ; ouverte par un message (dem), elle leur laisse une ligne */
+const sousReponse = () => (L.genre === 'mot' || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;

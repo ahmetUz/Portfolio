@@ -3283,7 +3283,7 @@ function etats(t) {
     ];
     // quand il attend une réponse, il garde la tête hors de la flaque, et cherche des yeux
     const a = L.genre === 'attente' ? 1 : 0;
-    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 0.9 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
+    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 1.04 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
     r.ab = [
       [
         [-0.9, 0.1, 0.2, 0.3],
@@ -4084,8 +4084,9 @@ function viserVerre() {
       Y += 44 + (p ? 9 : 11);
     }
 }
-/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions */
-const sousReponse = () => L.genre === 'mot' && H_ >= 480;
+/* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.
+   Une carte ouverte par le menu garde toute sa hauteur ; ouverte par un message (dem), elle leur laisse une ligne */
+const sousReponse = () => (L.genre === 'mot' || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;
@@ -5223,13 +5224,8 @@ function cadreComp() {
   let [w, h] = L.dim,
     gx,
     bas;
-  if (p) {
-    gx = (W_ - w) / 2;
-    bas = basDe();
-  } else {
-    gx = W_ - Math.max(24, W_ * 0.052) - w;
-    bas = basDe();
-  }
+  gx = p ? (W_ - w) / 2 : W_ - Math.max(24, W_ * 0.052) - w;
+  bas = basDe(sousReponse());
   k.sh = -(1 - (2 * (bas + (p ? 10 : H_ * 0.028))) / H_) - (k.y * F) / 13;
   const top = bas - h,
     R = { gx, top, w, h };
@@ -5607,6 +5603,7 @@ function patienter(g) {
 }
 function remuer() {
   if (L.genre !== 'attente' || L.occ || calme) return;
+  Object.assign(HUM, { n: 'curieux', t: 1 }); // il cherche : ça se voit sur son visage
   E.agit = Math.max(E.agit, 0.75);
   onde(E.x + rr(-2.2, 2.2), E.z + rr(-0.5, 0.9), 0.6, rr(6, 11));
   teinte(E.x + rr(-1.8, 1.8), E.z + rr(-0.2, 0.7), 1.1, 4);
@@ -5748,7 +5745,8 @@ function cadrer(R) {
     E.hkT = 1.12;
   } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
   else {
-    L.dim = mesure(R);
+    L.dim = R.dim || mesure(R);
+    R.dim = null;
     cadreComp();
   }
 }
@@ -6601,9 +6599,11 @@ function humeur(dt) {
   E.joieC = h.joie || 0;
   E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
 }
-/* il tressaille dès qu'on lui demande quelque chose, avant même de commencer à répondre */
+/* il tressaille dès qu'on clique ou qu'on lui parle, avant même de commencer à répondre */
+let frisson = -9;
 function entendu() {
-  if (calme || scene !== 'atelier') return;
+  if (calme || scene !== 'atelier' || T - frisson < 0.25) return; // un clic et ce qu'il déclenche : un seul frisson
+  frisson = T;
   const s = rnd() < 0.5 ? -1 : 1;
   E.agit = Math.max(E.agit, 0.55);
   E.nb = Math.min(E.nb, 0.05); // il cligne des yeux
@@ -7524,12 +7524,12 @@ function contenu(R) {
 }
 const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
-const basDe = () => (portrait() ? H_ - 72 : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - 62));
+// le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
+const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
 function mesure(R) {
   const p = portrait(),
     w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, W_ * 0.52)),
-    bas = basDe(),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
@@ -7539,14 +7539,14 @@ function mesure(R) {
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours se lit étape par étape : la carte a la hauteur de la plus longue
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    h = Math.min(
-      jauge.querySelector('.agenda')
-        ? 700
-        : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
-      bas - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140)),
-    );
+    entiere = jauge.querySelector('.agenda')
+      ? 700
+      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
+    place = (s) => basDe(s) - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
-  return [w, Math.round(h)];
+  // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
+  if (H_ < 480 || (entiere > place(true) && R.id !== 'rdv' && !(longue(R) && !et.length))) R.dem = false;
+  return [w, Math.round(Math.min(entiere, place(R.dem)))];
 }
 function poserFiche() {
   const r = L.r;
@@ -8023,6 +8023,8 @@ function pressentir(e) {
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
   amorcer((g || (k === 'projets' && vitrine))?.s);
 }
+// chaque clic le fait tressaillir, tout de suite, même s'il n'a rien de nouveau à montrer
+addEventListener('click', (e) => e.target.closest?.('button,a') && entendu(), true);
 addEventListener('pointerover', pressentir);
 addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
@@ -10221,6 +10223,7 @@ function demander(txt, sur = false, de) {
   entendu();
   couper(); // on lui demande autre chose : il change de cap tout de suite
   oublier();
+  Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
   L.parle = true;
   const r = comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
@@ -10304,11 +10307,18 @@ function repondre(rep) {
   R.bu = rep.bu;
   R.hum = rep.hum;
   if (R.genre === 'geste' && L.id) debout();
-  if (vise && L.id === 'rdv') return reformer(); // le panneau est déjà là : il montre ce moment
+  if (vise && L.id === 'rdv') {
+    L.R.dem = true;
+    return reformer(); // le panneau est déjà là : il montre ce moment
+  }
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {
     E.agit = 0.6;
     E.saut.w -= 3;
     return sVoix([2, 2], 0.06);
+  }
+  if (R.genre === 'fiche') {
+    R.dem = true; // on l'a demandée dans le chat : des suggestions l'accompagnent, si elles tiennent
+    R.dim = mesure(R);
   }
   rangerGouttes();
   if (!R.bu) lancer(R, rep.de);

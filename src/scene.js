@@ -222,13 +222,8 @@ function cadreComp() {
   let [w, h] = L.dim,
     gx,
     bas;
-  if (p) {
-    gx = (W_ - w) / 2;
-    bas = basDe();
-  } else {
-    gx = W_ - Math.max(24, W_ * 0.052) - w;
-    bas = basDe();
-  }
+  gx = p ? (W_ - w) / 2 : W_ - Math.max(24, W_ * 0.052) - w;
+  bas = basDe(sousReponse());
   k.sh = -(1 - (2 * (bas + (p ? 10 : H_ * 0.028))) / H_) - (k.y * F) / 13;
   const top = bas - h,
     R = { gx, top, w, h };
@@ -606,6 +601,7 @@ function patienter(g) {
 }
 function remuer() {
   if (L.genre !== 'attente' || L.occ || calme) return;
+  Object.assign(HUM, { n: 'curieux', t: 1 }); // il cherche : ça se voit sur son visage
   E.agit = Math.max(E.agit, 0.75);
   onde(E.x + rr(-2.2, 2.2), E.z + rr(-0.5, 0.9), 0.6, rr(6, 11));
   teinte(E.x + rr(-1.8, 1.8), E.z + rr(-0.2, 0.7), 1.1, 4);
@@ -747,7 +743,8 @@ function cadrer(R) {
     E.hkT = 1.12;
   } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
   else {
-    L.dim = mesure(R);
+    L.dim = R.dim || mesure(R);
+    R.dim = null;
     cadreComp();
   }
 }
@@ -1600,9 +1597,11 @@ function humeur(dt) {
   E.joieC = h.joie || 0;
   E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
 }
-/* il tressaille dès qu'on lui demande quelque chose, avant même de commencer à répondre */
+/* il tressaille dès qu'on clique ou qu'on lui parle, avant même de commencer à répondre */
+let frisson = -9;
 function entendu() {
-  if (calme || scene !== 'atelier') return;
+  if (calme || scene !== 'atelier' || T - frisson < 0.25) return; // un clic et ce qu'il déclenche : un seul frisson
+  frisson = T;
   const s = rnd() < 0.5 ? -1 : 1;
   E.agit = Math.max(E.agit, 0.55);
   E.nb = Math.min(E.nb, 0.05); // il cligne des yeux

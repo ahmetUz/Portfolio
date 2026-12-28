@@ -124,7 +124,7 @@ function etats(t) {
     ];
     // quand il attend une réponse, il garde la tête hors de la flaque, et cherche des yeux
     const a = L.genre === 'attente' ? 1 : 0;
-    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 0.9 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
+    r.hd = [Math.sin(t * (a ? 1.3 : 2)) * (a ? 0.3 : 0.1) * o, (a ? 1.04 : 0.62) * E.hk + w * (a ? 2 : 1), 0.15];
     r.ab = [
       [
         [-0.9, 0.1, 0.2, 0.3],

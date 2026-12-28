@@ -72,12 +72,12 @@ function contenu(R) {
 }
 const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
-const basDe = () => (portrait() ? H_ - 72 : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - 62));
+// le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
+const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
 function mesure(R) {
   const p = portrait(),
     w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, W_ * 0.52)),
-    bas = basDe(),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
@@ -87,14 +87,14 @@ function mesure(R) {
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours se lit étape par étape : la carte a la hauteur de la plus longue
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    h = Math.min(
-      jauge.querySelector('.agenda')
-        ? 700
-        : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
-      bas - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140)),
-    );
+    entiere = jauge.querySelector('.agenda')
+      ? 700
+      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
+    place = (s) => basDe(s) - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
-  return [w, Math.round(h)];
+  // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
+  if (H_ < 480 || (entiere > place(true) && R.id !== 'rdv' && !(longue(R) && !et.length))) R.dem = false;
+  return [w, Math.round(Math.min(entiere, place(R.dem)))];
 }
 function poserFiche() {
   const r = L.r;
@@ -571,6 +571,8 @@ function pressentir(e) {
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
   amorcer((g || (k === 'projets' && vitrine))?.s);
 }
+// chaque clic le fait tressaillir, tout de suite, même s'il n'a rien de nouveau à montrer
+addEventListener('click', (e) => e.target.closest?.('button,a') && entendu(), true);
 addEventListener('pointerover', pressentir);
 addEventListener('pointerdown', pressentir); // au doigt, c'est toujours un peu avant le clic
 /* la souris sort de la page : il arrête tout de suite de la chercher */
