@@ -18,7 +18,6 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 ### À remplacer avant de partager
 
-- [ ] `MAIL` : l'adresse actuelle, `vous@exemple.fr`, est fausse
 - [ ] `PROJETS` : les quatre projets sont des exemples inventés
 - [ ] `PARCOURS` : les trois phrases sont des consignes, pas mon parcours
 

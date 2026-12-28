@@ -1,7 +1,7 @@
 /* ================= CONTENU : tout ce qui est à vous se change ici ================= */
 const NOM = 'Ahmet Uzun',
   METIER = 'Ingénieur informatique, expert en architecture';
-const MAIL = 'vous@exemple.fr'; // À REMPLACER : l'adresse qui reçoit les demandes
+const MAIL = 'pro.ahmetuzn@gmail.com'; // l'adresse qui reçoit les demandes
 const BIO =
   'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Il aime résoudre les problèmes des gens et leur faciliter la vie.';
 const TARIF = '',
