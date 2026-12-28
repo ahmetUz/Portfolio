@@ -58,7 +58,8 @@ function memeSite(req) {
 }
 
 /* le mot géant : le sujet de la question. Trop long, il perd sa fin, puis son déterminant ; '' s'il n'en reste rien */
-const DETERMINANT = /^(l[ea]s?|une?|des?|du|son|sa|ses|mon|ma|mes|ton|ta|tes|votre|vos|notre|nos|leurs?|ce|cet|cette|ces|au|aux|à|et|ou|en)$/i;
+const DETERMINANT = /^(l[ea]s?|une?|des?|du|son|sa|ses|mon|ma|mes|ton|ta|tes|votre|vos|notre|nos|leurs?|ce|cet|cette|ces|au|aux|à|et|ou|en|de|pour|avec|d['’](un|une|en))$/i;
+const PHRASE = /^(il|elle|on|je|tu|nous|vous|ils|elles|qui|que|quoi|comment|pourquoi|combien|est-ce|[jt]['’].*)$/i; // un morceau de phrase, pas un sujet
 export function motGeant(s) {
   let M = propre(s)
     .replace(/[«»"“”.,;:!?…()]/g, ' ')
@@ -68,7 +69,7 @@ export function motGeant(s) {
   while (M.length > 2 && !tient()) M.pop();
   while (M.length > 1 && DETERMINANT.test(M.at(-1))) M.pop();
   if (!tient() && DETERMINANT.test(M[0])) M.shift();
-  if (!M.length || !tient() || DETERMINANT.test(M[0]) && M.length === 1) return '';
+  if (!M.length || PHRASE.test(M[0]) || !tient() || DETERMINANT.test(M[0]) && M.length === 1) return '';
   const v = M.join(' ');
   if (/^(oui|non|réponse|question|inconnu)$/i.test(v) || !/^[\p{L}\p{N}+#' ’-]+$/u.test(v)) return '';
   return v[0].toLocaleUpperCase('fr') + v.slice(1);
