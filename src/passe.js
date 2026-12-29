@@ -6,7 +6,7 @@
    Rien n'est chargé en plus au départ : la goutte se prépare une fois la page ouverte. Les textes sont dans PREMIER, src/contenu.js */
 const ORI = { P: [-5, 1.8, -4.2], R: 0.34, ou: 0, tn: 0, ag: 0.12, ec: 0, ecC: 0, al: 0, fond: 0, pc: [0, 0], d: 9, pret: false },
   /* etape : '' (rien), 'main', 'goutte', 'voyage', 'jeu', 'fin' ; n : à quel point tout a viré au vieux papier */
-  PS = { etape: '', g: 0, ech: 1, n: 0, soi: null, vit: 0, loin: 0, J: null, menu: 'debut', sur: '', t: 0, neuf: true, dit: false, joue: false, rec: 0, mus: 0, bat: false },
+  PS = { etape: '', par: '', g: 0, ech: 1, n: 0, soi: null, vit: 0, loin: 0, J: null, menu: 'debut', sur: '', t: 0, neuf: true, dit: false, joue: false, rec: 0, mus: 0, bat: false },
   jeuE = $('jeu'),
   ecrE = $('ecranT'),
   annees = $('annees'),
@@ -151,6 +151,7 @@ async function preparerPasse() {
   // le tunnel de briques ensuite, sans se presser
   P.voute = finir(await fini(prog(VS, FVOUTE)));
   V.voute = vao('voute', [['q', tri, 2]]);
+  if (trouve.v) await preparerTrouvaille();
 }
 function installerOri(p) {
   P.ori = finir(p);
@@ -234,6 +235,7 @@ vec3 lignes(vec2 u, float l) {`,
 /* ---- l'indice : dans l'atelier, elle flotte à l'écart, à peine éclairée ---- */
 const indiceVu = () =>
   ORI.pret &&
+  !trouve.v && // une fois trouvée, elle est chez les projets : voir trouvaille.js
   scene === 'atelier' &&
   vue === 'parle' &&
   !L.id &&
@@ -521,7 +523,7 @@ function versLePasse() {
   taire();
   barre('partie');
   etat('passe');
-  Object.assign(PS, { etape: 'main', dit: false, joue: false, bat: false, J: null, menu: 'debut', sur: '', neuf: true });
+  Object.assign(PS, { etape: 'main', par: '', dit: false, joue: false, bat: false, J: null, menu: 'debut', sur: '', neuf: true });
   montrerLampe(false);
   if (calme) return arriver_(true);
   body.classList.add('avant'); // tant qu'on n'est pas passé, on peut annuler
@@ -781,6 +783,8 @@ const metres = (u) => {
 };
 function voyage() {
   PS.etape = 'voyage';
+  // par le raccourci, on file : moitié moins de chemin, et sans les années
+  Object.assign(VOYAGE, PS.par ? { d: 4.4, L: 72 } : { d: 8, L: 136 });
   Object.assign(ORI, { fond: 1, pc: [0, 0] });
   const k = cadreEcran();
   Object.assign(CT, k, { y: 1.55, sh: mix(k.sh, 0.05, 0.7) });
@@ -833,8 +837,9 @@ function voyage() {
   );
   cibleR = () => [Math.sin(T * 1.3) * 2, 2, -30];
   sillagePasse();
-  apres(0.34 * VOYAGE.d, assembler);
+  apres(PS.par ? 0.5 : 0.34 * VOYAGE.d, assembler);
   ANS.forEach((a, i) => {
+    if (PS.par) return;
     let u = 0;
     while (u < 1 && metres(u) < a.s - 3) u += 0.004;
     apres(u * VOYAGE.d, () => {
@@ -925,7 +930,7 @@ function allumerEcran() {
 
 /* chaque année arrive du fond, grandit, et nous dépasse */
 function poserAnnees() {
-  const v = auPasse() && PS.etape === 'voyage';
+  const v = auPasse() && PS.etape === 'voyage' && !PS.par;
   if (v !== PS.va) {
     annees.classList.toggle('in', (PS.va = v));
     for (const a of ANS) a.e.style.visibility = (a.vu = false) || 'hidden';
@@ -1036,7 +1041,8 @@ function arrivee() {
   body.classList.add('enjeu');
   sPlouf(0.14);
   musique(true);
-  parler_(PREMIER.arrivee, 0.5, 3.6);
+  if (trouver()) PS.neuve = true; // la première fois : en revenant, il récupère la goutte
+  parler_(PS.par ? [PREMIER.encore] : PREMIER.arrivee, 0.5, 3.6);
 }
 /* il parle : quelques phrases, l'une après l'autre. Une partie qui commence l'interrompt */
 function parler_(S, d0, d, fin) {
@@ -1249,9 +1255,11 @@ function vivreJeu(dt) {
 function souvenirs_(fin) {
   if (PS.dit) return typeof fin === 'function' && fin();
   PS.dit = true;
+  const mots = [...(PS.bat ? [PREMIER.battu] : []), ...(PS.par ? [] : PREMIER.souvenir)]; // par le raccourci, il a déjà tout raconté
+  if (!mots.length) return typeof fin === 'function' && fin();
   E.penche = 0.08;
   ressentir('emu');
-  parler_([...(PS.bat ? [PREMIER.battu] : []), ...PREMIER.souvenir], 0.3, 4.4, () => {
+  parler_(mots, 0.3, 4.4, () => {
     E.penche = HUM.t = 0;
     if (typeof fin === 'function') fin();
     else seTaire();
@@ -1290,15 +1298,18 @@ function revenirAuPresent() {
     // il est encore dans l'eau : il se relèvera quand la vue sera revenue sur lui
     Object.assign(E, { f: 'nage', x: 1.5, z: -3, oy: 0, hk: 1, hkc: 1, penche: 0, cc: 1 });
     neuf = true;
-    vue = 'parle';
+    vue = PS.par ? 'projets' : 'parle';
+    if (PS.par) vitrine = TETRIS;
     reprendre(vitrine.j);
     cadreAtelier();
+    if (PS.par) Object.assign(E, { x: placeX(VOY.l), hk: VOY.hk, hkc: VOY.hk });
     Object.assign(C, CT);
     for (const q in CV) CV[q] = 0;
     PS.cle = '';
     ORI.ec = ORI.ecC = 0;
   };
   const fin = () => {
+    if (PS.par) return revenirChezLui(); // voir trouvaille.js
     vite = 1;
     body.classList.remove('rentre');
     cibleR = null;
@@ -1307,9 +1318,12 @@ function revenirAuPresent() {
     marque();
     VB.sug = true;
     barre('centre');
-    dire(PREMIER.retour);
     repos = 0;
-    apres(4.2, () => {
+    const neuve = PS.neuve;
+    PS.neuve = false;
+    if (neuve && !calme) apres(1.2, recuperer);
+    else dire(neuve ? PREMIER.trouve : PREMIER.retour, neuve ? [['Le revoir', 'trouvaille']] : []);
+    apres(neuve ? 13 : 4.2, () => {
       if (!L.id && !L.occ && scene === 'atelier' && !VB.envoi) devise();
     });
   };
@@ -1331,8 +1345,15 @@ function revenirAuPresent() {
     },
     () => {
       VOY.z0 = z0;
+      const chez = PS.par;
       retour();
       nba = 0;
+      if (chez) {
+        fin();
+        neuf = true;
+        anim(0.8, (u) => (ORI.al = 1 - ss(0, 1, u)), () => Object.assign(ORI, { fond: 0, al: 0 }));
+        return;
+      }
       C.shx = CT.shx = -1.15;
       Object.assign(MAIN, { u: 1, ...COTE(), colle: 1 });
       poserMain();
@@ -1379,6 +1400,7 @@ function vivrePasse(dt) {
   suivreMusique();
 }
 function dessinerJeu() {
+  montrerRejouer(); // voir trouvaille.js
   poserIndice();
   poserAnnees();
   if (!auPasse() || !PS.J) return;
@@ -1401,7 +1423,7 @@ const GV = {
   ink: 0,
   b: null, // le dernier bouton touché : l'encre monte en lui
   // deux groupes, en haut et en bas de la page : le verre ne se calcule que là
-  G: [[$('annuler'), $('present'), $('pauseT')], [$('passer'), ...document.querySelectorAll('#manette button')]].map((l) =>
+  G: [[$('annuler'), $('present'), $('pauseT')], [$('passer'), $('rejouer'), ...document.querySelectorAll('#manette button')]].map((l) =>
     l.map((e) => ({ e, k: nb(0), p: nb(0), x: 0, y: 0, L: 0, H: 0, r: 0, sur: 0, surC: 0, vu: false, cle: '' })),
   ),
   // ce qu'on voit, selon le moment
@@ -1411,6 +1433,8 @@ const GV = {
       ? c('avant')
       : e.id === 'present'
         ? c('enjeu')
+        : e.id === 'rejouer'
+          ? c('rejoue')
         : e.id === 'passer'
           ? auPasse() && !c('enjeu') && !c('rentre')
           : TACTILE && c('joue') && (e.id === 'pauseT' || !c('parle'));

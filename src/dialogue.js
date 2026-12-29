@@ -799,8 +799,8 @@ const REP = {
       `<dl class="outils" style="--c:${c}">${OUTILS.map(([t, o]) => `<dt>${ech(t)}</dt><dd>${o.map(ech).join(', ')}</dd>`).join('')}</dl><div class="actes">${FERMER}</div>`,
   }),
   combien: () => ({
-    v: 'Plus de ' + PROJETS.length, // ceux du site ne sont qu'une sélection
-    d: `Je vous en montre ${PROJETS.length} ici. Il y en a d’autres sur son GitHub.`,
+    v: 'Plus de ' + FEN.length, // ceux du site ne sont qu'une sélection
+    d: `Je vous en montre ${FEN.length} ici. Il y en a d’autres sur son GitHub.`,
     act: [VOIR.projets, VOIR.github],
   }),
   probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
@@ -950,11 +950,11 @@ const REP = {
   coeur: () => ({ v: '♥', ink: PAL[2], d: 'Attention, je fonds facilement.' }),
   secret: () => ({
     v: 'Chut',
-    d: 'Il y en a quelques-uns. Essayez «\u00a0bouh\u00a0», «\u00a0il pleut\u00a0» ou «\u00a0fais la nuit\u00a0». Et il y a cette goutte bizarre, dans le noir.',
-    act: [['Aller la voir', 'passe']],
+    d: 'Il y en a quelques-uns. Essayez «\u00a0bouh\u00a0», «\u00a0il pleut\u00a0» ou «\u00a0fais la nuit\u00a0».' + (trouve.v ? '' : ' Et il y a cette goutte bizarre, dans le noir.'),
+    act: trouve.v ? [] : [['Aller la voir', 'passe']],
   }),
-  // son tout premier projet : voir passe.js
-  tetris: () => ({ fait: versLePasse }),
+  // son tout premier projet : voir passe.js, et trouvaille.js une fois qu'on l'a trouvé
+  tetris: () => ({ fait: trouve.v ? rejouer : versLePasse }),
   reponse42: () => ({ v: '42', d: 'C’est la réponse. Il manque toujours la question.' }),
   page404: () => ({ v: '404', d: `Introuvable${NB}? Ici, on cherche jusqu’à ce qu’on trouve.` }),
   sudo: () => ({ v: 'Refusé', d: 'Même ici, il faut dire s’il vous plaît.' }),
@@ -1360,6 +1360,8 @@ function agir(k, b) {
   }
   if (k === 'sortir') return sortir();
   if (k === 'passe') return versLePasse();
+  if (k === 'jouer') return rejouer(); // ces deux-là : voir trouvaille.js
+  if (k === 'trouvaille') return voirTrouvaille();
   if (k === 'fermer') {
     if (L.id) fermer();
     else {

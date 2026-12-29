@@ -224,7 +224,8 @@ ${DX ? SCU_MARCHE_DX : SCU_MARCHE}  vec3 q = (P-fc)/fs, a = m>1.5?vec3(.94, .935
 /* ---- où elles se tiennent ----
    g : de 0, sous l'eau, à 1, debout ; c : à côté d'une carte plutôt que dans le tunnel ; P : ses pieds ; s : sa taille ;
    A : où elle était à l'image d'avant, pour que ses contours restent nets quand elle bouge */
-const SCU = ETAPES.map((g) => ({ g, v: nb(), c: false, P: [0, -9, -1], s: 1, A: null, mouille: false }));
+const enSculpture = (g) => ({ g, v: nb(), c: false, P: [0, -9, -1], s: 1, A: null, mouille: false }),
+  SCU = ETAPES.map(enSculpture);
 /* sa file dans le tunnel, un peu à gauche, un peu à droite : de n'importe où, on voit les suivantes. La première vient à sa place */
 function fileX(g, u) {
   const p = portrait(),
@@ -286,8 +287,8 @@ const visiblesScu = () =>
     .slice(-5);
 /* leurs programmes : un seul pour toutes, ou un par sculpture sous Windows, qui les prépare bien plus vite ainsi */
 const laquelle = (g) => (g.noir ? 0 : g.fo),
-  progScu = (g) => (DX ? 'scu' + laquelle(g) : 'scu'),
-  SCULPTEES = () => (DX ? ETAPES.map((g) => [progScu(g), seule(FSCU, laquelle(g))]) : [['scu', FSCU]]);
+  progScu = (g) => (DX || g.jeu ? 'scu' + laquelle(g) : 'scu'), // le Tetris a toujours le sien, à part : voir trouvaille.js
+  SCULPTEES = () => (DX ? ETAPES.filter((g) => !g.jeu).map((g) => [progScu(g), seule(FSCU, laquelle(g))]) : [['scu', FSCU]]);
 function dessinerSculptures(U0, UE, mir, h, devant) {
   for (const S of visiblesScu()) {
     if (S.P[2] > (S.c ? 9 : E.z) !== devant) continue;
@@ -299,6 +300,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       cad = boite(lo, hi, mir);
     if (hi[1] < 0 || cad[2] <= cad[0] || cad[3] <= cad[1]) continue;
     const { g } = S;
+    if (!P[progScu(g)]) continue; // elle se prépare encore
     uni(progScu(g), U0, {
       mir,
       cad,
@@ -313,6 +315,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       enc: g.enc,
       enb: g.enb,
       acc: g.acc || g.enb,
+      ...(g.acc2 && { acc2: g.acc2 }),
       quan: 1,
       sepa: 0.5,
       haut: 5.6,

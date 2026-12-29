@@ -14,7 +14,7 @@ const chiffresDe = (l) =>
   l ? `<div class="chiffres">${l.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>` : '';
 /* une carte se lit comme on raconte un projet : la situation, l'objectif, les actions, le résultat et ses chiffres */
 const suiteDe = (g) =>
-  `<h3>Situation</h3><p class="dit">${fr_(g.q)}</p>` +
+  `<h3>${ech(g.debut || 'Situation')}</h3><p class="dit">${fr_(g.q)}</p>` +
   (g.d ? `<p>${fr_(g.d)}</p>` : '') +
   chiffresDe(g.reperes) +
   [...(g.suite || []), ...(g.avec ? [['Outils', g.avec.join(', ') + '.']] : [])]
@@ -47,7 +47,9 @@ function contenu(R) {
       fin(
         g.lien
           ? `<a class="a" style="--c:${co}" href="${ech(g.lien)}" target="_blank" rel="noopener">Voir le site</a>`
-          : '',
+          : g.jeu
+            ? A('Jouer', 'type="button" data-a="jouer"')
+            : '',
         pas,
       )
     );
@@ -211,6 +213,7 @@ comp.addEventListener('click', (e) => {
   repos = 0;
   if (b.dataset.a === 'fermer') fermer();
   else if (b.dataset.a === 'noir') ouvrir('noir');
+  else if (b.dataset.a === 'jouer') rejouer(); // voir trouvaille.js
   else if (b.dataset.a === 'lire') {
     const d = comp.querySelector('.defile'),
       y = d.scrollTop,
@@ -376,21 +379,21 @@ function poignee(b, g, clic) {
 }
 const boules = $('gouttes'),
   SITES = $('sites');
-for (const g of visibles) {
+function poserGoutte(g) {
   const b = document.createElement('button');
   b.className = 'goutte' + (g.noir ? ' noire' : '');
   b.innerHTML = '<i></i><span></span>';
   b.lastChild.textContent = g.nom;
-  b.style.zIndex = visibles.length - visibles.indexOf(g); // la plus proche passe devant les suivantes
   g.b = b;
   boules.append(b);
+  visibles.forEach((g, i) => g.b && (g.b.style.zIndex = visibles.length - i)); // la plus proche passe devant les suivantes
   poignee(b, g, () => {
     if (g.q || g !== etape()) return aller(g.j);
     retourDe = b;
     ouvrir(g.id);
   });
 }
-for (const g of FEN) {
+function poserSite(g) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
@@ -402,6 +405,8 @@ for (const g of FEN) {
     ouvrir(g.id);
   });
 }
+visibles.forEach(poserGoutte);
+FEN.forEach(poserSite);
 /* la taille et la place de la fenêtre : en haut à gauche, ou en haut sur un téléphone. Toujours la même, d'un projet à l'autre :
    la souris reste dessus. Rend la ligne où finit son texte */
 function mesurerSites() {

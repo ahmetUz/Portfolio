@@ -373,8 +373,14 @@ const JALONS = PARCOURS.map((e) => {
     { fo, enc, enb, css } = PROJETS[i] || {};
   return { fo, enc, enb, css, ...e, carte: i < 0 ? '' : 'p' + i };
 });
+/* son premier Tetris ne rejoint les projets qu'une fois trouvé, et le navigateur s'en souvient : voir trouvaille.js */
+const trouve = { v: false };
+try {
+  trouve.v = localStorage.getItem('trouve') === 'tetris';
+} catch {}
 const GT = [
   ...PROJETS.map((p, i) => ({ id: 'p' + i, nom: p.t, ...p })),
+  { id: 'tetris', nom: TROUVE.t, ...TROUVE, jeu: true },
   { id: 'noir', nom: 'Votre problème', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
   {
     id: 'parcours',
@@ -406,7 +412,7 @@ GT.forEach((g, i) =>
 );
 const gde = (i) => GT.find((g) => g.id === i),
   noire = gde('noir'),
-  FEN = GT.filter((g) => g.q), // les projets : des gouttes, et une fenêtre là où il s'arrête (voir traversee.js et ui.js)
+  FEN = GT.filter((g) => g.q && (!g.jeu || trouve.v)), // les projets : des gouttes, et une fenêtre là où il s'arrête (voir traversee.js et ui.js)
   visibles = [...FEN, noire];
 let vitrine = FEN[0]; // celui qui est en fenêtre
 /* pl : la place de sa fenêtre à l'écran, voir mesurerSites() ; h : la même, dans le tunnel. rh : sa taille en goutte */
@@ -845,11 +851,12 @@ function ouvrir(id) {
   couper();
   oublier();
   const p = PROJETS[id.slice(1)],
+    projet = !!gde(id)?.q,
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
   const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
   // un projet, ou « Votre problème » à sa place au bout du tunnel : deux pastilles sous la barre mènent aux voisins
-  R.pas = k[0] === 'projet' || (id === 'noir' && (vue === 'projets' || feuillette));
+  R.pas = projet || (id === 'noir' && (vue === 'projets' || feuillette));
   proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
   if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
   return devenir(R);
@@ -981,7 +988,8 @@ function compo(v) {
   document.body.classList.toggle('compo', v);
   rangerGouttes();
 }
-function voirProjets() {
+/* vers : celui qu'on veut voir. Sinon, on entre par le premier */
+function voirProjets(vers) {
   if (scene !== 'atelier') return;
   entendu();
   couper();
@@ -999,7 +1007,7 @@ function voirProjets() {
   proposer(suitesDe('projets'));
   if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 }); // il rend la couleur de ce qu'il avait bu
   if (LA.ote < 0.5) LA.w += 0.7;
-  if (!la) vitrine = FEN[0]; // on entre toujours par le premier, même si on en a déjà vu d'autres
+  if (!la) vitrine = vers || FEN[0]; // on entre toujours par le premier, même si on en a déjà vu d'autres
   reprendre(vitrine.j);
   cadreAtelier();
   barre('bas');
