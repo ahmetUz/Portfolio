@@ -270,7 +270,7 @@ const PARCOURS = [
     quand: 'Aujourd’hui',
     t: 'ESTER',
     q: 'Ingénieur informatique full-stack .NET.',
-    accroche: 'Peut-on utiliser l’IA sans laisser sortir ses données ?',
+    accroche: 'Coder pour la finance sans être financier.',
     d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
     projet: 'ESTER',
   },
