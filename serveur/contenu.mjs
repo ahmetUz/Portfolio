@@ -32,7 +32,7 @@ const SUR_LUI = {
 };
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'Racontez-moi votre monde. On le construit ensemble.';
+const DEVISE = 'Mon métier, c’est de simplifier le vôtre.';
 
 /* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
    premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
