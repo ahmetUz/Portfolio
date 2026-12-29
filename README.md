@@ -93,6 +93,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
 | `src/passe.js` | la cachette : la main, la goutte bizarre, le portail, le tunnel vers le passé, l'écran géant, la petite valse |
 | `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
+| `src/presence.js` | au chargement, on vérifie que la carte graphique dessine bien le géant ; sinon, une autre version prend le relais |
 | `src/feuilleter.js` | d'une carte de projet à l'autre : les pastilles « Précédent » et « Suivant », et le défilement au bout de la carte |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |

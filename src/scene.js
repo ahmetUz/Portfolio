@@ -2162,6 +2162,7 @@ function dessine() {
       const b = boite(llo, lhi, m);
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     };
+  if (PRES.pose) poser_(U0, UE);
   const lettres = (mir) => {
       if (!V.nL) return;
       if (!mir) {
@@ -2225,7 +2226,7 @@ function dessine() {
   jeter(gl.DEPTH_ATTACHMENT);
   // 2. un premier lancer grossier, pour aller vite ensuite
   gl.disable(gl.BLEND);
-  if (flott) {
+  if (flott && PRES.cone) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
     gl.viewport(0, 0, dw, dh);
     gl.clearColor(1e4, 0, 0, 1);
@@ -2272,7 +2273,7 @@ function dessine() {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   dessinerSculptures(U0, UE, 0, ih, false);
-  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
+  uni('etr', U0, UE, { passe: 0, precone: flott && PRES.cone ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
   dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);

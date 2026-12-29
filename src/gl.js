@@ -471,16 +471,30 @@ async function installerMonde(avance) {
 }
 /* la suite, pendant la visite : le géant complet */
 async function completer() {
-  if (complet) return;
-  const K = gl.getExtension('KHR_parallel_shader_compile'),
-    p = prog(VETR, FETR);
-  while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(200);
-  // la première image d'un programme neuf peut accrocher : on attend un moment calme, sans attendre toujours
-  for (let i = 0; i < 40 && TL.length; i++) await souffler(150);
-  gl.deleteProgram(P.etr.p);
-  P.etr = finir(p);
-  V.etr = vao('etr', [['q', car, 2]]);
-  complet = true;
+  if (complet && PRES.ok) return;
+  const K = gl.getExtension('KHR_parallel_shader_compile');
+  if (!K && DX) return; // sans préparation en parallèle, la page se figerait trop longtemps
+  // la version habituelle, puis l'autre si la carte ne sait pas la dessiner : voir presence.js
+  for (const fs of PRES.ok ? [() => FETR, AUTRE] : [AUTRE]) {
+    const p = prog(VETR, fs());
+    while (K && !gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(200);
+    // la première image d'un programme neuf peut accrocher : on attend un moment calme, sans attendre toujours
+    for (let i = 0; i < 40 && TL.length; i++) await souffler(150);
+    const avant = [P.etr, V.etr];
+    try {
+      P.etr = finir(p);
+      V.etr = vao('etr', [['q', car, 2]]);
+      if (!estLa()) throw Error('le géant ne se dessine pas avec ce programme');
+      gl.deleteProgram(avant[0].p);
+      PRES.ok = complet = true;
+      return;
+    } catch (e) {
+      // il garde le programme d'avant : mieux vaut un géant sans ses sculptures que pas de géant du tout
+      console.warn(e);
+      [P.etr, V.etr] = avant;
+      gl.deleteProgram(p);
+    }
+  }
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);

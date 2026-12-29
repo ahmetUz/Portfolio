@@ -1607,16 +1607,30 @@ async function installerMonde(avance) {
 }
 /* la suite, pendant la visite : le géant complet */
 async function completer() {
-  if (complet) return;
-  const K = gl.getExtension('KHR_parallel_shader_compile'),
-    p = prog(VETR, FETR);
-  while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(200);
-  // la première image d'un programme neuf peut accrocher : on attend un moment calme, sans attendre toujours
-  for (let i = 0; i < 40 && TL.length; i++) await souffler(150);
-  gl.deleteProgram(P.etr.p);
-  P.etr = finir(p);
-  V.etr = vao('etr', [['q', car, 2]]);
-  complet = true;
+  if (complet && PRES.ok) return;
+  const K = gl.getExtension('KHR_parallel_shader_compile');
+  if (!K && DX) return; // sans préparation en parallèle, la page se figerait trop longtemps
+  // la version habituelle, puis l'autre si la carte ne sait pas la dessiner : voir presence.js
+  for (const fs of PRES.ok ? [() => FETR, AUTRE] : [AUTRE]) {
+    const p = prog(VETR, fs());
+    while (K && !gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(200);
+    // la première image d'un programme neuf peut accrocher : on attend un moment calme, sans attendre toujours
+    for (let i = 0; i < 40 && TL.length; i++) await souffler(150);
+    const avant = [P.etr, V.etr];
+    try {
+      P.etr = finir(p);
+      V.etr = vao('etr', [['q', car, 2]]);
+      if (!estLa()) throw Error('le géant ne se dessine pas avec ce programme');
+      gl.deleteProgram(avant[0].p);
+      PRES.ok = complet = true;
+      return;
+    } catch (e) {
+      // il garde le programme d'avant : mieux vaut un géant sans ses sculptures que pas de géant du tout
+      console.warn(e);
+      [P.etr, V.etr] = avant;
+      gl.deleteProgram(p);
+    }
+  }
 }
 function monter() {
   for (const k of ['lieu', 'fond', 'voi', 'ras', 'net', 'mou']) V[k] = vao(k, [['q', tri, 2]]);
@@ -2136,7 +2150,7 @@ float dedans(vec3 p) {
   return dedansQ(corpsT(p), p*BB);
 }
 // po, de_ : la dernière mesure de la coque et du liquide, gardée pour la couleur. rt : jusqu'où vont les éclats
-float po = 9., de_ = 9.;${DX ? '\nbool tous = false;' : ''}
+float po = 9., de_ = 9.;${DX ? '\nbool tous = false;' : '/*T*/'}
 float tete(vec3 p) {
   vec3 q = M*(p-hc)/hk, u;
   float b = length(q)-rt;
@@ -2146,7 +2160,7 @@ float tete(vec3 p) {
   u = q*BB;
   po = porcQ(b, u);
   // le liquide se cache derrière la coque, sauf par l'ouverture
-  if(u.y>.33||b<-.05${DX ? '||tous' : ''})de_ = dedansQ(b, u);
+  if(u.y>.33||b<-.05${DX ? '||tous' : '/*U*/'})de_ = dedansQ(b, u);
   return min(po, de_)*hk*.92;
 }
 // ---- la lampe d'atelier
@@ -2542,7 +2556,8 @@ const MARCHE_DX = `  int ph = 0, m = 0;
 `;
 /* un programme réduit à une seule sculpture : toutes les autres en disparaissent. 0 : aucune */
 const seule = (t, fo) => t.replace('uniform int fo, ', `const int fo = ${fo};\nuniform int `);
-const FETR =
+/* dx : la version pensée pour Windows. L'autre sert de secours, d'un côté comme de l'autre : voir presence.js */
+const geant_ = (dx) =>
   COM +
   LIEU +
   SDF +
@@ -2564,7 +2579,7 @@ float lc = 0., lt = 0.;
 float tete_(vec3 p) {
   return boul?length(p-hc)-1.03*hk:tete(p);
 }
-${DX ? TOUT_DX : TOUT}void avance(float s) {
+${dx ? TOUT_DX : TOUT}void avance(float s) {
   lc -= s*1.1;
   lt -= s*1.1;
 }
@@ -2572,7 +2587,7 @@ vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
   vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
   return vec2(max(mi.x, max(mi.y, mi.z)), min(ma.x, min(ma.y, ma.z)));
 }
-${DX ? OMBRE_DX : MESURES}${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
+${dx ? OMBRE_DX : MESURES}${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
 vec2 eye2(vec3 p, float s) {
   vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
   float a = -s*.05;
@@ -2633,7 +2648,7 @@ void main() {
   }
   float ex = passe>.5?2.:.3;
   if(passe>.5)tf += 1.7;
-${DX ? MARCHE_DX : MARCHE}  if(m==3) {
+${dx ? MARCHE_DX : MARCHE}  if(m==3) {
     // le haut du fil, et la lampe quand elle remonte, se perdent dans l'ombre de la voûte
     al *= 1.-smoothstep(lh.x, lh.y, P.y);
     if(al<.004)discard;
@@ -2712,6 +2727,8 @@ ${DX ? MARCHE_DX : MARCHE}  if(m==3) {
   o = vec4(ton(c)*al, al);
 }
 `;
+const FETR = geant_(DX),
+  AUTRE = () => geant_(!DX).replace('/*T*/', '\nbool tous = false;').replace('/*U*/', '||tous');
 
 /* ---- l'eau : propagation des ondes, lait et encre qui s'y perdent ---- */
 const FOND =
@@ -7359,6 +7376,7 @@ function dessine() {
       const b = boite(llo, lhi, m);
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     };
+  if (PRES.pose) poser_(U0, UE);
   const lettres = (mir) => {
       if (!V.nL) return;
       if (!mir) {
@@ -7422,7 +7440,7 @@ function dessine() {
   jeter(gl.DEPTH_ATTACHMENT);
   // 2. un premier lancer grossier, pour aller vite ensuite
   gl.disable(gl.BLEND);
-  if (flott) {
+  if (flott && PRES.cone) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
     gl.viewport(0, 0, dw, dh);
     gl.clearColor(1e4, 0, 0, 1);
@@ -7469,7 +7487,7 @@ function dessine() {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   dessinerSculptures(U0, UE, 0, ih, false);
-  uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
+  uni('etr', U0, UE, { passe: 0, precone: flott && PRES.cone ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
   dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);
@@ -7500,6 +7518,74 @@ function dessine() {
   rassembler([jx / iw, jy / ih]);
   dessinerVerre();
   dessinerBoutons();
+}
+
+/* ================= EST-IL BIEN LÀ ? =================
+   Chaque carte graphique traduit nos programmes à sa façon, et certaines se trompent. Sur une puce Intel, sous Windows, tout
+   s'affichait sauf lui, sans la moindre erreur. On ne peut pas essayer toutes les cartes : au chargement, on le dessine donc une fois
+   dans une toute petite image, et on regarde s'il y est.
+   S'il manque, on se passe du premier lancer grossier ; s'il manque encore, l'autre version du programme se prépare pendant la visite
+   (voir completer(), dans gl.js) */
+const PRES = { ok: true, cone: true, pose: false, U0: null, UE: null, pts: [] };
+const PETIT = 64;
+/* la pose de référence, celle de l'essai au chargement : debout, face à nous */
+function poser_(U0, UE) {
+  PRES.pose = false;
+  const copie = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
+  PRES.U0 = copie(U0);
+  PRES.UE = { ...copie(UE), TV: V.vide };
+  // des points où il est forcément : le milieu de sa tête, et celui de son corps
+  PRES.pts = [HD.map((h) => h.v), EL[1].slice(0, 3).map((n) => n.v), EL[3].slice(0, 3).map((n) => n.v)]
+    .map((p) => pj(p))
+    .map(([x, y]) => [Math.floor((x / asp / 2 + 0.5) * PETIT), Math.floor((y / 2 + 0.5) * PETIT)])
+    .filter(([x, y]) => x > 0 && y > 0 && x < PETIT - 1 && y < PETIT - 1);
+}
+/* cone : avec le premier lancer grossier, comme à l'écran */
+function dessinePetit(cone) {
+  const { U0, UE } = PRES,
+    [dw, dh] = REMPLI.c,
+    cad = [-asp, -1, asp, 1],
+    t = cible(PETIT, PETIT, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE),
+    px = new Uint8Array(PETIT * PETIT * 4);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  if (cone) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T_.c.f);
+    gl.viewport(0, 0, dw, dh);
+    gl.clearColor(1e4, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    uni('etr', U0, UE, { mir: 0, passe: 1, precone: 0, px: 2 / (PETIT * U0.F), cone: (2 / (dh * U0.F)) * 1.1, cad, TC: T_.r.t });
+    carre('etr');
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, t.f);
+  gl.viewport(0, 0, PETIT, PETIT);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  uni('etr', U0, UE, { mir: 0, passe: 0, precone: cone ? 1 : 0, px: 2 / (PETIT * U0.F), cad, TC: T_.c.t, tcs: [dw, dh] });
+  carre('etr');
+  gl.readPixels(0, 0, PETIT, PETIT, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.deleteFramebuffer(t.f);
+  gl.deleteTexture(t.t);
+  return px;
+}
+/* il y est, si chacun de ces points est couvert, et éclairé */
+function estLa(cone = flott && PRES.cone) {
+  if (!PRES.U0 || !PRES.pts.length) return true; // rien à regarder : on lui fait confiance
+  const px = dessinePetit(cone);
+  return PRES.pts.every(([x, y]) => {
+    const i = (y * PETIT + x) * 4;
+    return px[i + 3] > 200 && px[i] + px[i + 1] + px[i + 2] > 24;
+  });
+}
+function verifierGeant() {
+  try {
+    if (estLa()) return;
+    if (flott && estLa(false)) PRES.cone = false;
+    else PRES.ok = false;
+    console.warn('le géant ne se dessine pas ici : ' + (PRES.ok ? 'sans le premier lancer, il y est' : 'on prépare l’autre version'));
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 /* ================= FINESSE : la page se règle sur la machine ================= */
@@ -7592,8 +7678,12 @@ async function etalonner(avance) {
         Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
         vivre(1 / 60, etats(0));
         taille(mp);
-        if (tout) repeter();
+        if (tout) {
+          repeter();
+          PRES.pose = true;
+        }
         dessine();
+        if (tout) verifierGeant();
         t = duree(n, dessine);
       } finally {
         scene = sv.scene;
@@ -13516,6 +13606,7 @@ window.lui = {
   LUM,
   PS,
   ORI,
+  PRES,
   versLePasse,
   annulerPasse,
   choisirT,

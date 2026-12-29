@@ -88,8 +88,12 @@ async function etalonner(avance) {
         Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
         vivre(1 / 60, etats(0));
         taille(mp);
-        if (tout) repeter();
+        if (tout) {
+          repeter();
+          PRES.pose = true;
+        }
         dessine();
+        if (tout) verifierGeant();
         t = duree(n, dessine);
       } finally {
         scene = sv.scene;

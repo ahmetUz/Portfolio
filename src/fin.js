@@ -65,6 +65,7 @@ window.lui = {
   LUM,
   PS,
   ORI,
+  PRES,
   versLePasse,
   annulerPasse,
   choisirT,

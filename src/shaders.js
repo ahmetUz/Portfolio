@@ -476,7 +476,7 @@ float dedans(vec3 p) {
   return dedansQ(corpsT(p), p*BB);
 }
 // po, de_ : la dernière mesure de la coque et du liquide, gardée pour la couleur. rt : jusqu'où vont les éclats
-float po = 9., de_ = 9.;${DX ? '\nbool tous = false;' : ''}
+float po = 9., de_ = 9.;${DX ? '\nbool tous = false;' : '/*T*/'}
 float tete(vec3 p) {
   vec3 q = M*(p-hc)/hk, u;
   float b = length(q)-rt;
@@ -486,7 +486,7 @@ float tete(vec3 p) {
   u = q*BB;
   po = porcQ(b, u);
   // le liquide se cache derrière la coque, sauf par l'ouverture
-  if(u.y>.33||b<-.05${DX ? '||tous' : ''})de_ = dedansQ(b, u);
+  if(u.y>.33||b<-.05${DX ? '||tous' : '/*U*/'})de_ = dedansQ(b, u);
   return min(po, de_)*hk*.92;
 }
 // ---- la lampe d'atelier
@@ -882,7 +882,8 @@ const MARCHE_DX = `  int ph = 0, m = 0;
 `;
 /* un programme réduit à une seule sculpture : toutes les autres en disparaissent. 0 : aucune */
 const seule = (t, fo) => t.replace('uniform int fo, ', `const int fo = ${fo};\nuniform int `);
-const FETR =
+/* dx : la version pensée pour Windows. L'autre sert de secours, d'un côté comme de l'autre : voir presence.js */
+const geant_ = (dx) =>
   COM +
   LIEU +
   SDF +
@@ -904,7 +905,7 @@ float lc = 0., lt = 0.;
 float tete_(vec3 p) {
   return boul?length(p-hc)-1.03*hk:tete(p);
 }
-${DX ? TOUT_DX : TOUT}void avance(float s) {
+${dx ? TOUT_DX : TOUT}void avance(float s) {
   lc -= s*1.1;
   lt -= s*1.1;
 }
@@ -912,7 +913,7 @@ vec2 boiteR(vec3 ro, vec3 ir, vec3 a, vec3 b) {
   vec3 t0 = (a-ro)*ir, t1 = (b-ro)*ir, mi = min(t0, t1), ma = max(t0, t1);
   return vec2(max(mi.x, max(mi.y, mi.z)), min(ma.x, min(ma.y, ma.z)));
 }
-${DX ? OMBRE_DX : MESURES}${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
+${dx ? OMBRE_DX : MESURES}${ECLAIRAGE}// l'oeil : une flaque d'encre, deux reflets
 vec2 eye2(vec3 p, float s) {
   vec2 e = p.xy-vec2(s*.375-.02+look.x*.055, -.17+look.y*.045);
   float a = -s*.05;
@@ -973,7 +974,7 @@ void main() {
   }
   float ex = passe>.5?2.:.3;
   if(passe>.5)tf += 1.7;
-${DX ? MARCHE_DX : MARCHE}  if(m==3) {
+${dx ? MARCHE_DX : MARCHE}  if(m==3) {
     // le haut du fil, et la lampe quand elle remonte, se perdent dans l'ombre de la voûte
     al *= 1.-smoothstep(lh.x, lh.y, P.y);
     if(al<.004)discard;
@@ -1052,6 +1053,8 @@ ${DX ? MARCHE_DX : MARCHE}  if(m==3) {
   o = vec4(ton(c)*al, al);
 }
 `;
+const FETR = geant_(DX),
+  AUTRE = () => geant_(!DX).replace('/*T*/', '\nbool tous = false;').replace('/*U*/', '||tous');
 
 /* ---- l'eau : propagation des ondes, lait et encre qui s'y perdent ---- */
 const FOND =
