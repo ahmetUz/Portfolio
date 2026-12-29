@@ -351,7 +351,7 @@ const TROUVE = {
     ['1', 'PC retourné pour le retrouver'],
   ],
   suite: [
-    ['Le code', 'Moche, mais c’est de l’art. La preuve, il est gravé sur les murs du tunnel.'],
+    ['Le code', 'Moche, mais c’est de l’art. La preuve, un morceau est gravé sur les murs, là où on joue.'],
     [
       'Ce qu’il y a dedans',
       [
