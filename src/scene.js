@@ -161,6 +161,7 @@ function etat(s) {
   document.body.dataset.s = s;
   sLieu(s === 'chambre' ? 0.5 : 0.9);
   if (s === 'chambre' || s === 'atelier') lireCreneaux(); // voir rdv.js
+  if (s === 'atelier') placerParole(); // son nom prend sa taille d'ici, même quand on arrive tout droit sur une carte
 }
 
 /* ---- où regarder ---- */
@@ -254,7 +255,7 @@ function cadreComp() {
     E.hpos = [-0.6, 0];
   }
   // sur un grand écran tout en hauteur, sa tête ne grossit pas plus que la carte : la sculpture garde sa place
-  E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
+  E.hkT = clamp((top - (p ? 6 : 30 + sousMenu())) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
 }
 /* la ligne d'eau quand il est au sol : au-dessus de la barre et des suggestions */
 const eauSol = () => (portrait() ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - (H_ < 480 ? 112 : 160))),

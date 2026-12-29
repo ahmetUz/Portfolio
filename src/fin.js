@@ -78,6 +78,7 @@ window.lui = {
   choisirT,
   jouerT,
   GLY,
+  CAL,
   P,
   plongerDans,
   lieu(s) {

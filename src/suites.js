@@ -72,7 +72,7 @@ const SUITES = {
   age_ahmet: ['cv', 'poste', 'habite'],
   probleme: ['methode', 'tarif', 'contact'],
   qui: ['histoire', 'tete', 'ahmet'],
-  histoire: ['tete', 'lieu', 'ahmet'],
+  histoire: ['tete', 'projets', 'ahmet'],
   tete: ['histoire', 'danse', 'ahmet'],
   lieu: ['histoire', 'qui', 'pluie'],
   ia: ['qui', 'savoir_ia', 'blague'],
@@ -118,14 +118,34 @@ function texteDe(k) {
   if (id === 'dit') return x; // une phrase, telle quelle
   return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
 }
-/* quatre questions : celles qui suivent la réponse id, puis les plus larges */
-function suitesDe(id, x) {
+/* ce qu'ouvre un bouton, dit comme une question */
+const cleActe = (k) =>
+  k.startsWith('q:')
+    ? comprendre(k.slice(2)).id
+    : k.startsWith('mailto:')
+      ? 'contact'
+      : /^p\d/.test(k)
+        ? 'projet:' + k.slice(1)
+        : ['linkedin', 'github'].find((x) => k === SUR_LUI[x]) || FICHES[k] || k;
+/* quatre questions : celles qui suivent la réponse id, puis les plus larges.
+   act : ses actions. La première est son bouton, on ne la repropose pas ici ; la deuxième passe ici */
+function suitesDe(id, x, act = []) {
   const s = SUITES[id],
-    P = [...((typeof s === 'function' ? s(x) : s) || []), ...D_ABORD],
+    [un, deux] = act.map((a) => cleActe(a[1])),
+    S = (typeof s === 'function' ? s(x) : s) || [],
+    P = [...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
     vu = (k) => LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
-    V = [...new Set(P)],
+    V = [...new Set(P)].filter((k) => k !== un),
     R = [...V.filter((k) => !vu(k)), ...V.filter(vu)]; // s'il a tout lu, on recommence
   return R.slice(0, 4).map((k) => (k[0] === '?' ? { t: k.slice(1), ia: true } : { t: texteDe(k), k }));
+}
+/* « Précédent » et « Suivant » : sur un téléphone, deux flèches suffisent */
+function ecrireSug(s) {
+  const f = s.q?.d && portrait();
+  s.e.classList.toggle('fleche', !!f);
+  f ? s.e.setAttribute('aria-label', s.q.t) : s.e.removeAttribute('aria-label');
+  if (f) s.e.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${s.q.d < 0 ? 'M12.4 4.2 6.6 10l5.8 5.8' : 'M7.6 4.2l5.8 5.8-5.8 5.8'}"/></svg>`;
+  else s.e.textContent = s.q ? s.q.t.replace(/ ([?!])$/, NB + '$1') : '';
 }
 /* elles rentrent dans la barre, et en ressortent avec les nouvelles questions */
 function proposer(L_) {
@@ -136,7 +156,7 @@ function proposer(L_) {
     if (VB.suite !== L_) return;
     S.forEach((s, i) => {
       s.q = L_[i] || null;
-      s.e.textContent = s.q ? s.q.t.replace(/ ([?!])$/, NB + '$1') : '';
+      ecrireSug(s);
     });
     mesurerVerre();
     VB.sug = true;
@@ -198,7 +218,7 @@ VB.g.slice(1, 5).forEach((s, i) => {
   b.onfocus = () => (s.surC = 1);
   b.onblur = () => (s.surC = 0);
   s.e = b;
-  s.q = { t: texteDe(D_ABORD[i]) };
-  b.textContent = s.q.t.replace(/ ([?!])$/, NB + '$1');
+  s.q = { t: texteDe(D_ABORD[i]), k: D_ABORD[i] };
+  ecrireSug(s);
   $('suggestions').append(b);
 });

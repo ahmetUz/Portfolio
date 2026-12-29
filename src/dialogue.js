@@ -41,9 +41,14 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
   });
   e.append(p);
   if (acts?.length) {
-    const d = document.createElement('div');
+    // un seul bouton, à la couleur de sa peinture : la suite est sous la barre du chat. Voir suitesDe(), dans suites.js
+    // devant les projets, il est blanc, comme « Ouvrir »
+    const d = document.createElement('div'),
+      b = bouton(acts[0]);
     d.className = 'actes';
-    for (const a of acts) d.append(bouton(a));
+    b.className = vue === 'projets' && !L.R ? 'a blanc' : 'a';
+    e.style.setProperty('--c', (L.R?.g || gde('question')).css);
+    d.append(b);
     e.append(d);
   }
   e.inert = false;
@@ -65,7 +70,7 @@ function hauteurParole(R) {
   k.style.cssText = 'visibility:hidden;transition:none';
   k.style.setProperty('--dl', portrait() ? W_ - 40 + 'px' : '300px');
   k.style.setProperty('--dt', (portrait() ? 74 : 96) + 'px');
-  k.innerHTML = `<p>${ech(R.d || '')}</p><div class="actes">${[...(R.act || []), ['Fermer']].map((a) => `<button>${ech(a[0])}</button>`).join('')}</div>`;
+  k.innerHTML = `<p>${ech(R.d || '')}</p>${R.act?.length ? `<div class="actes"><button class="a">${ech(R.act[0][0])}</button></div>` : ''}`;
   body.append(k);
   const r = k.getBoundingClientRect();
   k.remove();
@@ -134,7 +139,7 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = libre ? 'Dites-moi un jour, une heure' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -518,10 +523,7 @@ function raconter() {
       dire(
         S[i] || '',
         i === 3
-          ? [
-              ['J’ai un problème', 'noir'],
-              ['Voir les projets', 'projets'],
-            ]
+          ? [['J’ai un problème', 'noir']]
           : [],
       );
       f();
@@ -530,7 +532,8 @@ function raconter() {
 }
 
 /* ---- ce qu'il répond ----
-   v : il devient ce mot · geste : il le fait · ouvre / corps : un panneau · d : la phrase · act : ce qu'on peut faire ensuite */
+   v : il devient ce mot · geste : il le fait · ouvre / corps : un panneau · d : la phrase
+   act : ce qu'on peut faire ensuite. La première action est le bouton, la deuxième passe dans les suggestions, sous la barre */
 const nombre = (v) =>
   Number.isInteger(v) && Math.abs(v) < 1e15
     ? v.toLocaleString('fr-FR')
@@ -1052,7 +1055,7 @@ function reglerSon(on) {
   SON.on = on;
   volume(on);
   $('son').setAttribute('aria-pressed', on);
-  $('son').textContent = on ? 'Son activé' : 'Son coupé';
+  $('son').title = $('son').lastElementChild.textContent = on ? 'Son activé' : 'Son coupé';
 }
 
 /* ---- qui répond ? ----
@@ -1234,7 +1237,7 @@ function demander(txt, sur = false, de) {
       if (!ia) {
         VB.envoi = false;
         retenir(r.arg?.mail ? 'Voici mon mail' : q, rep); // son adresse ne part jamais vers l'IA
-        proposer(suitesDe(r.id, r.arg));
+        proposer(suitesDe(r.id, r.arg, rep.act));
         return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
       }
       gober(de);
@@ -1245,7 +1248,8 @@ function demander(txt, sur = false, de) {
         VB.envoi = false;
         suiteOui = (x || rep).oui || null;
         retenir(q, x || rep);
-        proposer(x?.suites?.length ? x.suites : suitesDe(...(x?.cle || [r.id, r.arg])));
+        const [k, a] = x?.cle || [r.id, r.arg];
+        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, (x || rep).act));
         repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
       });
     };

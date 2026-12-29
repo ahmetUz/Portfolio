@@ -40,78 +40,107 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 :root{--nom:clamp(46px,min(8.1vw,13.6vh),150px)}
 #phrase{margin:1.2em 0 0;max-width:15.5em;font-size:clamp(15px,1.4vw,20px);line-height:1.35;font-weight:500;text-wrap:balance;transition:opacity .4s}
 .dedans #titre{transform:scale(var(--pt,.27))}.dedans :is(#role,#phrase){opacity:0;visibility:hidden}[data-s=chambre] #titre,[data-s=plongee] #titre,[data-s=eau] #titre,[data-s=remonte] #titre{opacity:0;visibility:hidden}#titre{transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .45s,visibility 0s}
-#entrer{pointer-events:auto;margin-top:1.5em;min-height:58px;padding:0 28px;background:var(--blanc);color:var(--noir);font-size:19px;font-weight:700;transition:opacity .3s,background .35s,color .35s}#entrer:hover{background:#fff}body:not(.monde) #entrer{background:#34343c;color:var(--blanc)}body:not(.monde) .pret_,.monde .attend{display:none}.dedans #entrer{opacity:0;visibility:hidden}
+#entrer{pointer-events:auto;margin-top:1.5em;min-height:58px;padding:0 32px;font-size:19px}body:not(.monde) #entrer{color:var(--blanc);background:linear-gradient(172deg,#ffffff38,#ffffff12 45%,#ffffff24),#0c0d10a6;box-shadow:inset 0 0 0 1.4px #ffffff4d}body:not(.monde) .pret_,.monde .attend{display:none}.dedans #entrer{opacity:0;visibility:hidden}
 /* le menu */
-#nav{position:fixed;z-index:3;right:clamp(20px,3.4vw,52px);top:clamp(14px,2.2vw,30px);display:flex;gap:clamp(16px,2.2vw,34px)}#nav button{min-height:44px;font-size:16px;white-space:nowrap;text-underline-offset:7px;text-decoration-thickness:2px}#nav button:hover,#nav [aria-pressed=true]:not(#son){text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+#nav{position:fixed;z-index:3;right:clamp(20px,3.4vw,52px);top:clamp(14px,2.2vw,30px);display:flex;gap:2px;padding:4px}#nav::before{content:'';position:absolute;z-index:-1;inset:0;border-radius:40px;transition:opacity .4s}#nav button{min-height:40px;padding:0 15px;border-radius:40px;font-size:16px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s}#nav button:focus-visible{outline-offset:-2px}@media(hover:hover){#nav button:not([data-k][aria-pressed=true]):hover{background:#ffffff2e}}#nav :is(#son,#remonter,#menu){display:grid;place-items:center;width:44px;padding:0}#routes{display:contents}#nav :is(#menu,#ecrit),#son span,#menu[aria-expanded=false] .ferme,#menu[aria-expanded=true] .traits{display:none}#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009)}#nav .plein{fill:currentColor}#son[aria-pressed=true] .muet,#son[aria-pressed=false] .ondes{display:none}
 #lien{position:fixed;z-index:3;left:clamp(20px,3.4vw,52px);bottom:clamp(8px,1.4vw,18px);min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:5px;opacity:.86}#lien:hover{opacity:1}.dedans #lien{opacity:0;visibility:hidden}
-#passer{position:fixed;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);min-height:44px;padding:0 20px;font-size:16px;text-shadow:0 1px 12px #000a;opacity:0;visibility:hidden}:is([data-s=plongee],[data-s=eau]) #passer{opacity:1;visibility:visible}
-#remonter{display:none}[data-s=atelier] #remonter{display:block}:is([data-s=chambre],[data-s=plongee],[data-s=eau],[data-s=remonte]) #nav{opacity:0;visibility:hidden}#nav{transition:opacity .4s}
+#passer{position:fixed;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);min-height:44px;padding:0 22px;font-size:16px;text-shadow:0 1px 4px #000a;opacity:0;visibility:hidden}[data-s=passe] #passer{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}:is([data-s=plongee],[data-s=eau]) #passer{opacity:1;visibility:visible}
+#nav #remonter{display:none}[data-s=atelier] #nav #remonter{display:grid}:is([data-s=chambre],[data-s=plongee],[data-s=eau],[data-s=remonte]) #nav{opacity:0;visibility:hidden}#nav{transition:opacity .4s}
 .goutte{opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}.goutte.in{opacity:1;visibility:visible;transition:opacity .7s,visibility 0s}
-#nav,#lien{text-shadow:0 1px 3px #000a,0 1px 12px #000a}
+#nav{text-shadow:0 1px 4px #000a}#lien{text-shadow:0 1px 3px #000a,0 1px 12px #000a}
 /* ce qu'il dit : les mots sèchent comme de l'encre */
-#dire{position:fixed;z-index:2;left:clamp(20px,3.4vw,52px);top:var(--dt,300px);width:var(--dl,300px);color:var(--blanc);font-size:clamp(19px,min(2.0vw,3.7vh),34px);line-height:1.16;letter-spacing:-.015em;font-weight:700;text-shadow:0 1px 14px #000c,0 0 3px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}#dire.in{opacity:1;visibility:visible;transition:none}#dire p{margin:0}#dire p span{white-space:nowrap;opacity:0;animation:seche .5s ease-out forwards}#dire .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);animation:none}@keyframes seche{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:none}}
-#dire .actes{margin-top:18px;gap:8px 20px;pointer-events:auto;letter-spacing:0;font-size:17px;line-height:1.2}#dire .actes>:first-child:not(:only-child){padding:0 18px;background:var(--blanc);color:var(--noir);text-decoration:none;text-shadow:none}#dire .actes>:first-child:not(:only-child):hover{background:#fff}
+#dire{position:fixed;z-index:2;left:clamp(20px,3.4vw,52px);top:var(--dt,300px);width:var(--dl,300px);color:var(--blanc);font-size:clamp(19px,min(2.0vw,3.7vh),34px);line-height:1.16;letter-spacing:-.015em;font-weight:700;text-shadow:0 1px 14px #000c,0 0 3px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}#dire.in{opacity:1;visibility:visible;transition:none}#dire p{margin:0;text-wrap:pretty}#dire p span{white-space:nowrap;opacity:0;animation:seche .5s ease-out forwards}#dire .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);animation:none}@keyframes seche{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:none}}
+#dire .actes{margin-top:18px;letter-spacing:0;font-size:17px;line-height:1.2}#dire .a{flex:none;pointer-events:auto}
 #dire.long{font-size:clamp(17px,min(1.45vw,2.5vh),24px);line-height:1.25;letter-spacing:-.005em}
 #dire.bas{top:auto;bottom:clamp(22px,3.4vw,46px);font-size:clamp(18px,1.6vw,22px);line-height:1.3;letter-spacing:0}
 /* le verre est dessiné dans la scène ; ici, seulement le texte et les zones à toucher */
+/* le clavier d'un téléphone est ouvert : tout se lève d'autant. Voir leverPage(), dans verre.js */
+.leve :is(#c,#comp,#chat,.sug,#dire){translate:0 var(--leve)}.leve :is(#titre,#nav,#lien){opacity:0;visibility:hidden}.leve .champs{flex:0 1 auto}.leve .champ.grand{flex:0 1 108px}
 #chat,.sug{position:fixed;left:0;top:0;z-index:3;color:#fff;opacity:0;visibility:hidden}#chat.in,.sug.in{opacity:1;visibility:visible;transition:opacity .22s}
 #chat{display:flex;border-radius:40px}#q{flex:1;height:100%;margin:0;padding:0 4px 0 28px;border:0;border-radius:40px;outline:0;background:none;color:#fff;caret-color:#fff;font:inherit;font-size:clamp(20px,1.25vw,24px);font-weight:700;text-shadow:0 1px 4px #000a;transition:opacity .22s,filter .22s,letter-spacing .22s}#q::placeholder{color:#fff;opacity:.82;font-weight:500}#q::selection{background:#ffffff55}.fond #q{opacity:0;filter:blur(8px);letter-spacing:.09em}
 #envoyer{flex:none;aspect-ratio:1;height:100%;display:grid;place-items:center;border-radius:50%}#envoyer svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#envoyer:focus-visible{outline-offset:-5px}
-.sug{height:44px;padding:0 20px;border-radius:30px;font-size:16px;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}.sug:focus-visible{outline-offset:3px}
-.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:15px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,44px);height:var(--r,44px);margin:0 auto;border-radius:50%}.goutte span{position:absolute;left:50%;bottom:calc(50% + var(--n,20px) + 3px);transform:translateX(-50%);white-space:nowrap;padding:4px 10px 5px;border-radius:20px;background:#0c0d10c7;text-shadow:none;opacity:0;transition:opacity .25s}.goutte.nomme span,.goutte:focus-visible span{opacity:1}@media(hover:hover){.goutte:hover span{opacity:1}}.noire.nomme span{font-size:18px}.goutte:hover span,.goutte:focus-visible span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}
+.sug{height:44px;padding:0 20px;border-radius:30px;font-size:16px;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}.sug:focus-visible{outline-offset:3px}.sug.fleche{width:52px;padding:0;display:grid;place-items:center}.sug svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.goutte{position:fixed;left:0;top:0;z-index:2;color:var(--blanc);font-size:15px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}.goutte i{display:block;width:var(--r,44px);height:var(--r,44px);margin:0 auto;border-radius:50%}.goutte span{position:absolute;left:50%;bottom:calc(50% + var(--n,20px) + 3px);transform:translateX(-50%);white-space:nowrap;padding:4px 11px 5px;border-radius:20px;background:#0c0d10c7;text-shadow:none;opacity:0;transition:opacity .25s}.goutte.nomme span,.goutte:focus-visible span{opacity:1}@media(hover:hover){.goutte:hover span{opacity:1}}.noire.nomme span{font-size:18px}.goutte:focus-visible{outline:0}.goutte:focus-visible i{outline:3px solid var(--blanc)}
 #gouttes{position:relative;z-index:2}
 /* les repères de la traversée : un point par projet, au bord */
 #etapes{position:fixed;z-index:3;right:clamp(4px,1.6vw,26px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#etapes.in{opacity:1;visibility:visible;transition:opacity .5s .3s,visibility 0s}
 #etapes button{position:relative;display:flex;align-items:center;justify-content:flex-end;width:30px;height:min(26px,calc(34vh/var(--n)));padding-right:10px}#etapes i{width:8px;height:8px;border-radius:8px;background:var(--blanc);opacity:.5;box-shadow:0 0 6px #0009;transition:height .35s,opacity .35s}#etapes [aria-current] i{height:min(22px,calc(30vh/var(--n)));opacity:1}#etapes span{position:absolute;right:30px;white-space:nowrap;font-size:15px;font-weight:700;text-shadow:0 1px 12px #000c;opacity:0;pointer-events:none;transition:opacity .2s}#etapes button:focus-visible{outline:0}#etapes button:focus-visible i{outline:3px solid var(--blanc);outline-offset:3px}#etapes button:focus-visible span{opacity:1}@media(hover:hover){#etapes button:hover span,#etapes button:hover i{opacity:1}}
 /* les projets : un en fenêtre, les autres plus loin dans le tunnel. --l et --h : la taille de la fenêtre, --c : sa couleur */
 .site{position:fixed;left:0;top:0;z-index:2;display:block;width:var(--l);text-align:left;color:var(--blanc);touch-action:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(var(--l)/2) calc(var(--h)/2);will-change:transform}.site.in{visibility:visible}.site.prete{pointer-events:auto}
-.legende{display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:baseline;margin-top:12px;font-size:17px;line-height:1.32;text-shadow:0 1px 12px #000c;opacity:0;transition:opacity .12s}.site.prete .legende{opacity:1;transition:opacity .35s}.legende b{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.legende u{font-weight:700;text-underline-offset:5px;text-decoration-thickness:2px}.legende span{grid-column:1/-1;text-wrap:pretty}.site:focus-visible{outline:0}.site:focus-visible .fenetre{outline:3px solid var(--blanc);outline-offset:4px}
+.legende{display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:baseline;margin-top:12px;font-size:17px;line-height:1.32;text-shadow:0 1px 12px #000c;opacity:0;transition:opacity .12s}.site.prete .legende{opacity:1;transition:opacity .35s}.legende b{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.legende u{align-self:center;padding:6px 15px 7px;font-size:16px;line-height:1.15}.legende span{grid-column:1/-1;text-wrap:pretty}.site:focus-visible{outline:0}.site:focus-visible .fenetre{outline:3px solid var(--blanc);outline-offset:4px}
 .fenetre{display:block;overflow:hidden;border-radius:9px;background:var(--blanc);color:var(--noir);box-shadow:0 14px 34px #0009}.fenetre small{display:block;padding:5px 11px 6px;font-size:13px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vue{display:block;box-shadow:0 -1px 0 #0000001f;aspect-ratio:16/10;overflow:hidden;background:var(--c)}.vue>*{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}.vue{position:relative}.vue video{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}.vue video.tourne{opacity:1}
 @media(hover:hover) and (min-aspect-ratio:95/100){.site .fenetre{transition:scale .35s,box-shadow .35s}.site.prete:hover .fenetre{scale:1.03;box-shadow:0 20px 44px #000b}}
 @media(max-aspect-ratio:95/100),(max-height:479px){.legende{margin-top:9px;font-size:15px;gap:2px 14px}.legende b{font-size:20px}.fenetre small{font-size:12px}.goutte{font-size:14px}}
 @media(max-height:479px) and (min-aspect-ratio:95/100){.legende span{display:none}#dire .actes button{white-space:nowrap}.fiche.projet .vue{width:min(100%,48vh);margin-bottom:12px}.fiche.projet>.actes{padding-top:8px}}
+/* ================= LES BOUTONS =================
+   Une seule règle, partout : ce qu'on touche est en verre, ce qu'on lit et ce qu'on écrit reste uni. Et peu de verre à la fois, sinon on étouffe :
+   un seul bouton par carte ou par réponse, l'action principale. Dans une carte, les autres sont de simples mots soulignés ;
+   une réponse n'en a pas d'autre : la suite est sous la barre du chat, et la flèche du haut la referme.
+   Jamais deux barres de verre l'une contre l'autre : sur un téléphone, le bas de l'écran est au chat, et le menu s'ouvre en haut.
+   encre : l'action d'une carte ou d'une réponse, pleine de sa couleur. blanc : le premier pas, la page où l'on est, et tout ce qui s'ouvre devant les projets. fumé : le menu.
+   La barre du chat, ses suggestions, le calendrier et « Réserver » sont en vrai verre, dessiné dans la scène : voir verser(), dans verre.js */
+.a,.jalon button,.legende u,#entrer,#passer,#texteRdv button{border-radius:40px;font-weight:700;text-decoration:none;transition:background .15s,transform .15s,opacity .3s}
+.a,.jalon button,.lire,#texteRdv button{color:#fff;text-shadow:0 1px 4px #0006;background:linear-gradient(172deg,#ffffff57,#ffffff17 40%,#00000021),var(--c);box-shadow:inset 0 0 0 1px #ffffff3d,inset 0 1.5px 1px #ffffffbf,inset 0 -1.5px 1px #ffffff66,inset 0 0 13px #ffffff33,0 3px 12px #00000038}
+#entrer,.legende u,.a.blanc,#nav [data-k][aria-pressed=true]{color:var(--noir);text-shadow:none;background:linear-gradient(172deg,#fff,#ecebf1 60%,#fff);box-shadow:inset 0 0 0 1.5px #fff,inset 0 -7px 12px #2a1d5e24,0 3px 14px #0006}
+#nav::before,#passer{color:var(--blanc);background:linear-gradient(172deg,#ffffff2b,#ffffff0f 50%,#ffffff1c),#0c0d105c;-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff3b,inset 0 1px 1px #ffffff66,0 3px 14px #0004}
+@media(hover:hover){:is(.a:not(.blanc),.jalon button,.lire):not(:disabled):hover{background:linear-gradient(172deg,#ffffff7d,#ffffff38 40%,#0000000f),var(--c)}}
+:is(.a,.plaque[type=submit],.jalon button,#entrer):not(:disabled):active{transform:scale(.96)}
+@media(prefers-reduced-transparency:reduce){#nav::before,#routes,#passer{-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* ce qui s'affiche sur lui */
 .fiche{position:fixed;padding:var(--pad);color:var(--noir);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #mesure{left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1}
 #comp{z-index:2;transform-origin:0 0;opacity:0;visibility:hidden;transition:opacity .14s,visibility 0s .14s}#comp.in{opacity:1;visibility:visible;transition:opacity .4s,visibility 0s}
 .etat{font-size:.62em;font-weight:700;letter-spacing:0;white-space:nowrap}.fiche h2{margin:0 0 .42em;font-size:clamp(29px,3.1vw,40px);line-height:1;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
 .fiche p{margin:0 0 14px;text-wrap:pretty}.fiche .dit{font-size:clamp(20px,1.8vw,24px);line-height:1.28;font-weight:700}.fiche .petit{font-size:18px;overflow-wrap:anywhere}
-.fiche label{display:block;margin-bottom:8px}.fiche textarea{display:block;width:100%;resize:none;padding:14px 16px;font-size:19px;line-height:1.4;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche textarea:focus{outline:3px solid var(--noir);outline-offset:0}
-.actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.pas{display:flex;gap:18px;margin-left:auto}.signe{--n:0;display:flex;align-items:center;gap:14px;text-align:left;font-size:15px;line-height:1.25}.signe b{display:block;font-size:20px;font-weight:800;color:var(--g)}.signe i{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:#e3e3de;overflow:hidden}.signe i::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--g);transform:scale(calc(.24 + .76*var(--n)))}.signe.bas{width:100%;margin-top:30px;padding:16px 0 12px;border-top:2px solid #0000001a}.signe.haut{position:absolute;z-index:2;left:calc(var(--pad) - 8px);top:calc(var(--pad) - 8px);padding:10px 22px 10px 10px;border-radius:40px;background:#fff;box-shadow:0 4px 18px #0004;opacity:min(1,4*var(--n));transform:translateY(calc(-16px*(1 - min(1,4*var(--n)))));visibility:hidden}.signe.haut.tire{visibility:visible}.actes .a:hover{background:var(--noir)}
-.essais{display:flex;flex-wrap:wrap;gap:8px}.essais button{min-height:44px;padding:0 16px;background:#e4e4e1;font-weight:700;font-size:16px}.essais button:hover{background:var(--noir);color:var(--blanc)}
+.fiche label{display:block;margin-bottom:8px}.fiche textarea{display:block;width:100%;resize:none;border:0}
+.actes{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-top:20px}.actes :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:46px;font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes :is(.a,.plaque){padding:0 23px;text-decoration:none}.actes .a[hidden]{display:none}.pas{display:flex;gap:18px;margin-left:auto}.pas svg{display:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.signe{--n:0;display:flex;align-items:center;gap:14px;text-align:left;font-size:15px;line-height:1.25}.signe b{display:block;font-size:20px;font-weight:800;color:var(--g)}.signe i{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:#e3e3de;overflow:hidden}.signe i::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--g);transform:scale(calc(.24 + .76*var(--n)))}.signe.bas{width:100%;margin-top:30px;padding:16px 0 12px;border-top:2px solid #0000001a}.signe.haut{position:absolute;z-index:2;left:calc(var(--pad) - 8px);top:calc(var(--pad) - 8px);padding:10px 22px 10px 10px;border-radius:40px;background:#fff;box-shadow:0 4px 18px #0004;opacity:min(1,4*var(--n));transform:translateY(calc(-16px*(1 - min(1,4*var(--n)))));visibility:hidden}.signe.haut.tire{visibility:visible}
+.essais{display:flex;flex-wrap:wrap;gap:8px}.essais button{min-height:44px;padding:0 17px;border-radius:40px;background:#efefeb;font-weight:700;font-size:16px}@media(hover:hover){.essais button:hover{background:#e2e2dd}}
 .fiche ul{margin:0;padding:0;list-style:none}.fiche li{margin-bottom:12px;text-wrap:pretty}
 /* la carte d'un projet défile ; ses boutons restent en bas */
 .fiche.projet{padding:0;overflow:hidden;display:flex;flex-direction:column}.projet>.actes{flex:none;margin:0;padding:12px var(--pad) var(--pad)}
 .defile{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:var(--pad) var(--pad) 8px;outline-offset:-4px;--h:0px;--b:0px;-webkit-mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000);mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000)}
-.defile .vue{outline:1px solid #0000001f;outline-offset:-1px;border-radius:8px;margin-bottom:18px}.defile h3{margin:26px 0 6px;font-size:18px;line-height:1.2;font-weight:800;color:var(--c)}.defile li{margin-bottom:9px}
+.defile .vue{width:100%;max-height:var(--vue,none);outline:1px solid #0000001f;outline-offset:-1px;border-radius:8px;margin-bottom:18px}.defile h3{margin:26px 0 6px;font-size:18px;line-height:1.2;font-weight:800;color:var(--c)}.defile li{margin-bottom:9px}
+@media(min-aspect-ratio:95/100) and (min-height:481px){.fiche.projet .vue{aspect-ratio:16/9}}
 /* ses outils, par famille */
 .outils{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0}.outils dt{font-weight:800;color:var(--c)}.outils dd{margin:0;text-wrap:pretty}
 /* son parcours : les étapes se suivent. mesure() laisse toujours voir le début de la prochaine */
-.jalon{padding-bottom:30px}.jalon:last-child{padding-bottom:6px}.fiche .jalon p{margin-bottom:10px}.fiche .jalon p:last-child{margin:0}.fiche .jalon .dit:has(+button){margin-bottom:2px}.fiche .jalon h2{margin-bottom:.45em}.jalon h3{margin:0 0 .4em;font-size:clamp(25px,2.6vw,34px);line-height:1;letter-spacing:-.025em}.jalon small{display:block;margin-bottom:.35em;font-size:18px;line-height:1.2;font-weight:700;letter-spacing:0}.jalon button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
-.bord{flex:none;position:relative;height:0}.lire{position:absolute;right:calc(var(--pad) - 8px);bottom:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 3px 12px #0004;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}.reste .lire{opacity:1;visibility:visible;transition:opacity .25s;animation:descend 1.3s ease-in-out .9s 3}@media(hover:hover){.lire:hover{background:var(--noir)}}.lire svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}@keyframes descend{50%{transform:translateY(6px)}}
+.jalon{padding-bottom:30px}.jalon:last-child{padding-bottom:6px}.fiche .jalon p{margin-bottom:10px}.fiche .jalon p:last-child{margin:0}.fiche .jalon .dit:has(+button){margin-bottom:12px}.fiche .jalon h2{margin-bottom:.45em}.jalon h3{margin:0 0 .4em;font-size:clamp(25px,2.6vw,34px);line-height:1;letter-spacing:-.025em}.jalon small{display:block;margin-bottom:.35em;font-size:18px;line-height:1.2;font-weight:700;letter-spacing:0}.jalon button{min-height:44px;padding:0 20px;margin-bottom:4px}
+.bord{flex:none;position:relative;height:0}.lire{position:absolute;right:calc(var(--pad) - 8px);bottom:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}.reste .lire{opacity:1;visibility:visible;transition:opacity .25s;animation:descend 1.3s ease-in-out .9s 3}.lire svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}@keyframes descend{50%{transform:translateY(6px)}}
 .chiffres{margin:20px 0}.fiche .chiffres p{margin:0;padding:7px 0;border-top:2px solid var(--c)}.chiffres b{font-size:23px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap;margin-right:.25em}
-.fiche.rdv{display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:calc(var(--pad)*.7) calc(var(--pad)*.8)}.rdv>*{flex:none}.rdv .tete{display:flex;align-items:center;justify-content:space-between;gap:16px}.rdv .tete .actes{flex:none;margin:0}.rdv .tete h2{flex:1 1 0;min-width:0}.fiche.rdv h2{margin:0;font-size:24px;line-height:1.05}.fiche.rdv h2.reponse{font-size:16px;line-height:1.3;font-weight:700;letter-spacing:0;text-wrap:pretty}.fiche.rdv p{margin:0}.rdv .mot{display:flex;gap:16px;align-items:baseline;justify-content:space-between;font-weight:700}.rdv .mot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdv .mot a{flex:none}.rdv a{color:inherit;text-underline-offset:4px}.rdv .agenda{flex:1 1 0;min-height:0;width:100%;border:0;border-radius:10px;background:#fff;color-scheme:light}.fiche.rdv .secours{font-size:15px;line-height:1.2}
+.fiche.rdv{display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:calc(var(--pad)*.7) calc(var(--pad)*.8)}.rdv>*{flex:none}.rdv .tete{display:flex;align-items:center;justify-content:space-between;gap:12px}.rdv .tete .actes{flex:none;margin:0}.rdv .tete .actes button{min-height:44px;font-size:16px}.rdv .tete h2{flex:1 1 0;min-width:0}.fiche.rdv h2{margin:0;font-size:24px;line-height:1.05}.fiche.rdv h2.reponse{font-weight:700;letter-spacing:0;text-wrap:pretty}.fiche.rdv p{margin:0}.rdv .mot{display:flex;gap:16px;align-items:baseline;justify-content:space-between;font-weight:700}.rdv .mot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdv .mot a{flex:none}.rdv a{color:inherit;text-underline-offset:4px}.rdv .agenda{flex:1 1 0;min-height:0;width:100%;border:0;border-radius:10px;background:#fff;color-scheme:light}.fiche.rdv .secours{font-size:15px;line-height:1.2}
 /* les moments libres, puis le mail */
 .fiche.rdv{overflow:auto}.fiche.rdv .note{font-weight:700;color:#9c1c12}label:has(+[aria-invalid]){font-weight:700;color:#9c1c12}.rdv .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.rdv .mot b{font-weight:700}
-/* un calendrier, et les heures du jour choisi : dessous sur un téléphone, à côté sinon.
-   Le verre, son encre et la goutte du jour choisi sont dessinés dans la scène : voir dessinerCalendrier(), dans rdv.js */
-.cal{--r:clamp(30px,5.2vh,44px);flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px 12px 12px;color:#fff;--c:#fff}.rdv>.cal{flex:0 0 auto}
-.cal{touch-action:pan-y}.cal button,.cal span{color:inherit}.entete{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:6px}.cal svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.entete .perle{height:40px;display:grid;place-items:center}.entete .perle:disabled{opacity:.28;cursor:default}.date{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;line-height:1;font-weight:700;white-space:nowrap;text-shadow:0 1px 5px #0007}.date svg{width:17px;height:17px;stroke-width:3}
-.perle{border-radius:40px;font-weight:700;background:linear-gradient(165deg,#ffffff57,#ffffff1f 48%,#ffffff33);box-shadow:inset 0 1px 0 #ffffffb0,inset 0 -1px 0 #ffffff40,0 2px 7px #0003;text-shadow:0 1px 4px #0006;transition:background .2s,color .2s,box-shadow .2s}@media(hover:hover){.perle:not(:disabled):not([aria-pressed=true]):hover{background:linear-gradient(165deg,#ffffff85,#ffffff47 48%,#ffffff61)}}.perle:active{scale:.94}
-.cal :focus-visible{outline:3px solid #fff;outline-offset:2px}.cal [aria-pressed=true]:focus-visible{outline-offset:5px}
-.grille{height:calc(20px + var(--n)*(var(--r) + 3px))}.sem,.jours{display:grid;grid-template-columns:repeat(7,1fr)}.sem{height:20px;font-size:13px;line-height:1.2;font-weight:700;text-align:center;opacity:.78}.jours{row-gap:3px;justify-items:center}
-.jours>*{width:var(--r);height:var(--r);display:grid;place-items:center;font-size:16px;position:relative}.jours span,.douze span{opacity:.44}.jours [aria-current]::after{content:'';position:absolute;bottom:14%;width:4px;height:4px;border-radius:4px;background:currentColor}
-.grille .perle[aria-pressed=true]{background:none;box-shadow:none;color:var(--encre);text-shadow:none}
-.douze{height:100%;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}.douze>*{display:grid;place-items:center;font-size:16px;font-weight:700}
-.du{border-top:1px solid #ffffff4d;padding-top:9px}.cal .du h3{margin:0 0 7px;font-size:17px;line-height:1.2;font-weight:700;color:#fff;text-shadow:0 1px 5px #0007}.du small{font-size:14px;font-weight:500}
-.heures{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start;height:calc(var(--l)*42px + (var(--l) - 1)*7px);overflow-y:auto}.heures button{min-height:42px;font-size:16px;white-space:nowrap}
-@media(min-aspect-ratio:95/100) and (min-height:481px){.cal{display:grid;grid-template:auto auto/minmax(0,1.6fr) minmax(0,1fr);gap:8px 20px;padding:14px 20px 18px}.du{grid-area:1/2/3/3;border:0;border-left:1px solid #ffffff4d;padding:4px 0 0 20px}.heures{grid-template-columns:1fr;height:auto;max-height:calc(var(--n)*(var(--r) + 3px))}.heures button{min-height:44px}}
-@media(max-aspect-ratio:95/100){.fiche.rdv h2{font-size:clamp(17px,5.1vw,24px)}}
-@media(max-height:600px){.cal{--r:clamp(24px,5.4vh,32px);gap:5px;padding:7px 12px 10px}.entete .perle,.date{height:34px}.sem{height:16px}.grille{height:calc(16px + var(--n)*(var(--r) + 3px))}.du{padding-top:7px}.cal .du h3:not(:has(small)){display:none}.heures button{min-height:36px}.heures{height:calc(var(--l)*36px + (var(--l) - 1)*7px)}}
-@media(max-height:480px) and (min-aspect-ratio:95/100){.cal{display:grid;grid-template:auto auto/minmax(0,1.9fr) minmax(0,1fr);gap:2px 14px;padding:5px 12px 7px}.jours{row-gap:1px}.grille{height:calc(15px + var(--n)*(var(--r) + 1px))}.sem{height:15px;font-size:12px}.jours>*{font-size:14px}.du{grid-area:1/2/3/3;border:0;border-left:1px solid #ffffff4d;padding:2px 0 0 12px}.heures{grid-template-columns:1fr;gap:5px;height:auto}.heures button{min-height:34px;font-size:15px}.entete{grid-template-columns:28px 1fr 28px;gap:0}.entete .perle,.date{height:28px}.date{font-size:14px;gap:3px}.date svg{width:13px;height:13px}}
-.rdv form{display:grid;gap:14px}.rdv form>*{min-width:0}.fiche.rdv label{margin-bottom:6px}.fiche input{display:block;width:100%;height:52px;padding:0 16px;font:inherit;font-size:19px;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche input:focus{outline:3px solid var(--noir);outline-offset:0}.fiche input[aria-invalid]{outline:3px solid #9c1c12}.fiche.rdv form .actes{margin-top:0}.fiche .a:disabled{opacity:.7;cursor:default}
+/* un calendrier, et les heures du jour choisi : dessous, ou à côté (cote). --r, la taille d'un jour, et la disposition se calculent dans
+   la place que laisse la carte : voir ajusterCal(), dans rdv.js. Tout le reste suit --r : rien ne se chevauche, quel que soit l'écran.
+   Le verre, son encre et la goutte claire sont dessinés dans la scène : voir dessinerCalendrier() */
+.plaque{position:relative;color:#fff;--c:#fff;transition:opacity .16s}.rdv>.plaque{flex:1 1 auto;min-height:0}.plaque :focus-visible{outline:3px solid #fff;outline-offset:2px}.nue .plaque{opacity:0;pointer-events:none}.change :is(.plaque>*,.tete h2,.page,.champs,.formulaire .actes>:not(.plaque)){opacity:0;transition:opacity .16s}.change button.plaque{color:#0000;text-shadow:none}.change{pointer-events:none}
+.cal{--e:clamp(26px,var(--r),40px);--p:42px;--t:27px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:8px 12px 12px;touch-action:pan-y}.cal.serre{--p:36px;--t:0px;gap:4px;padding:6px 12px 9px}.cal.serre.loin{--t:27px}.cal button,.cal span{color:inherit}.cal svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.entete{display:grid;grid-template-columns:var(--e) minmax(0,1fr) var(--e);align-items:center}.entete .perle{height:var(--e);display:grid;place-items:center}.entete button:disabled{cursor:default}.entete .perle:disabled{opacity:.28}.date{justify-self:center;height:var(--e);display:flex;align-items:center;gap:.3em;padding:0 .3em;font-size:clamp(13px,calc(var(--r)*.5),20px);line-height:1;font-weight:700;white-space:nowrap;text-shadow:0 1px 5px #0007}.date svg{flex:none;width:.85em;height:.85em;stroke-width:3}.date:disabled svg{opacity:.28}
+.perle{border-radius:40px;font-weight:700;background:linear-gradient(165deg,#ffffff57,#ffffff1f 48%,#ffffff33);box-shadow:inset 0 1px 0 #ffffffb0,inset 0 -1px 0 #ffffff40,0 2px 7px #0003;text-shadow:0 1px 4px #0006;transition:background .12s,color .12s,box-shadow .12s}@media(hover:hover){.perle:not(:disabled):not([aria-pressed=true]):hover{background:linear-gradient(165deg,#ffffff85,#ffffff47 48%,#ffffff61)}}.perle:not(:disabled):active{scale:.94}
+.grille{--s:20px;height:calc(var(--s) + var(--n)*(var(--r) + 3px))}.serre .grille{--s:16px}.sem,.jours{display:grid;grid-template-columns:repeat(7,1fr)}.sem{height:var(--s);font-size:13px;line-height:1.2;font-weight:700;text-align:center;opacity:.78}.jours{row-gap:3px;justify-items:center}
+.jours>*{width:var(--r);height:var(--r);display:grid;place-items:center;font-size:clamp(11px,calc(var(--r)*.47 + 1px),17px);position:relative}.jours span,.douze span{opacity:.44}.jours [aria-current]::after{content:'';position:absolute;bottom:12%;width:4px;height:4px;border-radius:4px;background:currentColor}.cal [aria-pressed=true]:focus-visible{outline-offset:5px}
+.douze{height:100%;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:clamp(4px,calc(var(--r)*.2),8px)}.douze>*{display:grid;place-items:center;font-size:clamp(13px,calc(var(--r)*.47),16px);font-weight:700}
+.du{height:calc(10px + var(--t) + var(--l)*var(--p) + (var(--l) - 1)*7px);border-top:1px solid #ffffff4d;padding-top:9px}.cal .du h3{height:20px;margin:0 0 7px;font-size:clamp(14px,calc(var(--r)*.5),17px);line-height:20px;font-weight:700;color:#fff;text-shadow:0 1px 5px #0007;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.du small{font-size:.82em;font-weight:500}.cal.serre:not(.loin) .du h3{display:none}
+.fiche.rdv .aide{height:100%;display:grid;place-items:center;text-align:center;font-size:clamp(13px,calc(var(--r)*.47),16px);line-height:1.2;text-wrap:balance;text-shadow:0 1px 5px #0007}
+.heures{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));grid-auto-rows:var(--p);gap:7px;height:calc(var(--l)*var(--p) + (var(--l) - 1)*7px);overflow-y:auto;scrollbar-width:none}.heures button{padding:0 4px;font-size:clamp(13px,calc(var(--r)*.47),16px);white-space:nowrap}.vague button{animation:leve .34s cubic-bezier(.2,1.5,.4,1) both}.vague button:nth-child(2){animation-delay:.05s}.vague button:nth-child(3){animation-delay:.1s}.vague button:nth-child(n+4){animation-delay:.15s}@keyframes leve{from{opacity:0;transform:translateY(10px) scale(.8)}}
+.cal.cote{display:grid;grid-template:auto 1fr/minmax(0,1fr) clamp(92px,31%,200px);gap:6px 14px;padding:12px 16px 13px}.cal.cote.serre{--p:33px;gap:2px 12px;padding:7px 12px 9px}.cote .du{grid-area:1/2/3/3;height:0;min-height:100%;display:flex;flex-direction:column;border:0;border-left:1px solid #ffffff4d;padding:3px 0 0 14px}.cal.cote .du h3{height:auto;white-space:normal;text-wrap:balance}.cote .heures{grid-template-columns:minmax(max-content,1fr);grid-auto-rows:minmax(28px,var(--p));height:auto;flex:1 1 0;min-height:0}.cote.serre .heures{gap:5px}
+/* la goutte claire est dessous : le chiffre, ou le mot, prend la couleur de l'encre */
+.posee .perle[aria-pressed=true]{background:none;box-shadow:none;color:var(--encre);text-shadow:none}
+/* le mail et le message : du texte, donc deux blocs unis, sans verre. Seuls les boutons en ont, et la peinture est dans « Réserver ».
+   La taille se calcule comme celle du calendrier : voir ajusterForm() */
+.page{flex:none;width:62px;border-radius:15px;overflow:hidden;background:#efefeb;color:var(--noir);text-align:center;font-size:29px;line-height:41px;font-weight:800;letter-spacing:-.02em}.page b{display:block;background:var(--encre);color:#fff;font-size:14px;line-height:21px;font-weight:700;letter-spacing:0}.fiche.rdv .page{margin:0}.fiche.rdv .page+h2{line-height:1.06}.page+h2 [aria-hidden]{display:inline-block;white-space:nowrap}
+.formulaire{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px}.champs{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}.champ{display:block;padding:12px 18px 13px;border-radius:9px;background:#efefeb;cursor:text}.champ:first-child{border-radius:22px 22px 9px 9px}.fiche .champ:only-of-type{border-radius:22px}.champ.grand{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:9px 9px 22px 22px}.fiche .champ{margin:0;font-size:15px;line-height:1.3}.champ span{font-weight:700}
+.fiche .champ :is(input,textarea){display:block;width:100%;margin-top:3px;padding:0;background:none;border-radius:0;font-size:19px;line-height:1.4;color:var(--noir);caret-color:var(--encre)}.fiche .champ input{height:30px}.fiche .champ textarea{flex:1 1 auto;height:auto;min-height:54px}.fiche .champ :is(input,textarea):focus{outline:0}.champ:focus-within{background:#fff;box-shadow:inset 0 0 0 2.5px var(--encre)}
+.champ:has([aria-invalid]){background:#fbe7e3}.champ:has([aria-invalid]) span{color:#9c1c12}.champ:has([aria-invalid]):focus-within{box-shadow:inset 0 0 0 2.5px #9c1c12}.fiche .champ input[aria-invalid]{outline:0}
+.fiche.rdv .formulaire .actes{flex:none;flex-wrap:nowrap;margin:0;gap:clamp(13px,4.4vw,18px)}.fiche.rdv .formulaire:has(#envoi) .actes{flex-wrap:wrap;row-gap:4px}.formulaire .actes>*{flex:none;min-height:52px;font-size:clamp(14.5px,4.3vw,17px)}.actes .plaque{flex:1 1 0;max-width:300px;border-radius:40px;font-weight:700;text-shadow:0 1px 5px #0007}.actes .plaque:disabled{cursor:default}.actes .plaque:focus-visible{outline:3px solid var(--noir);outline-offset:3px}
+.formulaire.serre{gap:9px}.serre .champ{padding:8px 15px 9px}.fiche.rdv .serre .champ{font-size:14px}.fiche .serre .champ :is(input,textarea){margin-top:1px;font-size:17px}.fiche .serre .champ input{height:26px}.fiche .serre .champ textarea{min-height:26px}.fiche.rdv .formulaire.serre .actes{gap:14px}.formulaire.serre .actes>*{min-height:44px;font-size:15.5px}
+.cote .champs{flex-direction:row}.cote .champ{flex:1 1 0;min-width:0}.cote .champ:first-child{border-radius:22px 9px 9px 22px}.cote .champ.grand{border-radius:9px 22px 22px 9px}.formulaire:is(.serre,.cote):has(.note) .grand{display:none}
+.fiche.rdv .tete{min-height:44px}@media(max-aspect-ratio:95/100){.fiche.rdv h2{font-size:clamp(17px,5.1vw,24px)}}.fiche.rdv h2.reponse{font-size:15px;line-height:1.22}
+/* un téléphone couché : sa question passe à côté du calendrier, qui prend toute la hauteur */
+@media(max-height:480px){.fiche.rdv{gap:6px;padding:calc(var(--pad)*.5) calc(var(--pad)*.65)}.fiche.rdv h2.reponse{font-size:13.5px;line-height:1.2}}
+@media(max-height:480px) and (min-aspect-ratio:95/100){.fiche.rdv:has(>.plaque,>.formulaire){flex-direction:row-reverse;gap:14px}.fiche.rdv:has(>.plaque,>.formulaire) .tete{flex:0 0 clamp(98px,22%,132px);flex-direction:column;align-items:flex-start;gap:6px}.fiche.rdv .tete h2{flex:0 1 auto;font-size:clamp(12px,1.9vw,17px);line-height:1.15}.rdv>:is(.plaque,.formulaire){min-width:0}.fiche.rdv .page{width:52px;font-size:24px;line-height:33px}.fiche.rdv .page b{font-size:13px;line-height:18px}.fiche.rdv .page+h2{align-self:stretch;margin-bottom:auto}}
+.fiche input{font:inherit;border:0}.fiche .a:disabled{opacity:.7;cursor:default}
 
 /* le passé, caché : une goutte bizarre, un tunnel à l'envers, et un écran géant. Voir src/passe.js */
 #indice{position:fixed;left:0;top:0;z-index:2;width:76px;height:76px;border-radius:50%;visibility:hidden}#indice.in{visibility:visible}
@@ -125,21 +154,31 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #present,#annuler,#rejouer,[data-s=passe] #passer{height:44px;min-height:0;padding:0 20px;border-radius:30px;font-size:16px;line-height:1.1;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}#present,#annuler{left:clamp(14px,3.4vw,52px);top:clamp(12px,3.6vh,28px)}#rejouer{left:clamp(20px,3.4vw,52px);bottom:25px}
 #manette{left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 14px;pointer-events:none}#manette div{display:flex;gap:11px;pointer-events:auto}
 #manette button,#pauseT{display:grid;place-items:center;border-radius:50%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#manette button{width:clamp(56px,16.4vw,76px);height:clamp(56px,16.4vw,76px)}
-#manette svg{width:42%;height:42%}#manette svg,#pauseT svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009);transition:transform .18s}#manette .bas svg{transform:scale(.84);transition:none}#pauseT{display:none;right:116px;top:12px;width:44px;height:44px}#pauseT svg{width:20px;height:20px}
-@media(pointer:coarse){#manette{display:flex}#pauseT{display:grid}}@media(max-aspect-ratio:95/100){#present,#annuler,#rejouer,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:12px}#rejouer{font-size:15px;padding:0 20px;bottom:126px}}@media(max-width:350px){#present{left:8px;font-size:12.5px;padding:0 9px}#pauseT{right:100px}}
+#manette svg{width:42%;height:42%}#manette svg,#pauseT svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009);transition:transform .18s}#manette .bas svg{transform:scale(.84);transition:none}#pauseT{display:none;right:66px;top:12px;width:44px;height:44px}#pauseT svg{width:20px;height:20px}
+@media(pointer:coarse){#manette{display:flex}#pauseT{display:grid}}@media(max-aspect-ratio:95/100){#present,#annuler,#rejouer,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:12px}#rejouer{font-size:15px;padding:0 20px;bottom:126px}}@media(max-width:350px){#present{left:8px;font-size:12.5px;padding:0 9px}}
 .enjeu #dire{text-shadow:0 1px 3px #000c,0 0 16px #000a;left:var(--dx,26px);font-size:clamp(18px,min(1.8vw,3.2vh),30px)}@media(max-aspect-ratio:95/100){.enjeu #dire{font-size:clamp(17px,2.3vh,25px);line-height:1.2}}
 @media(max-height:480px) and (min-aspect-ratio:95/100){.enjeu #dire{font-size:15px}#present,#annuler,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:10px;left:14px}#present{height:52px;width:112px;white-space:normal}#manette{bottom:74px;padding:0 10px}#manette div{gap:10px}#manette button{width:62px;height:62px}#pauseT{top:58px;right:55px}}
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
-#texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
-@media(max-aspect-ratio:95/100){.pas{width:100%;justify-content:space-between;margin:0}.actes:has(.pas){row-gap:0}}@media(max-height:480px){.actes:has(.pas){font-size:14px}.actes:has(.pas),.pas{gap:4px 10px}.actes:has(.pas) .a{padding:0 10px}}@media(max-height:480px) and (max-width:800px){.actes:has(.pas){font-size:12.5px}.actes:has(.pas),.pas{gap:4px 8px}.actes:has(.pas) .a{padding:0 7px}}
-@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:121px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
+#texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:14px}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{--c:#3b1596;min-height:48px;padding:0 24px}#texteRdv button:disabled{opacity:.7}
+@media(max-aspect-ratio:95/100){.pas{width:100%;justify-content:space-between;margin:0}.actes:has(.pas){row-gap:8px}}@media(max-height:480px){.actes:has(.pas){font-size:14px;gap:7px 14px}.pas{gap:2px}.actes:has(.pas) :is(button,a){min-height:38px}.actes:has(.pas) .a{padding:0 15px}.pas span{display:none}.pas svg{display:block}.actes .pas button{width:40px}}
+@media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#lien{display:none}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:60px;font-size:18px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}#dire.bas{bottom:72px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#q{font-size:18px;padding-left:22px}.sug:not(.fleche){font-size:14px;padding:0 13px}.fiche{font-size:16px;line-height:1.42}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}.actes :is(button,a){min-height:44px}.actes .a{padding:0 20px}}
 @media(max-height:599px) and (max-aspect-ratio:95/100){.legende span{display:none}}
 @media(max-aspect-ratio:95/100){.outils{display:block}.outils dd{margin-bottom:10px}}
 @media(max-height:700px){#dire.long{font-size:15.5px;line-height:1.22}}
 @media(max-height:640px){.fiche{font-size:16px;line-height:1.4}.fiche h2{font-size:28px}.fiche .dit{font-size:19px}.actes{margin-top:12px}}
-@media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:15px}#nav button{font-size:15px}}
-@media(max-height:480px) and (min-aspect-ratio:95/100){:root{--nom:36px}#titre{top:12px}#nav{top:6px;gap:16px}#nav button{font-size:14px}#dire,#dire.bas,#dire.long{font-size:15px;line-height:1.2}#dire .actes{margin-top:8px;font-size:14px;gap:4px 14px}#role{font-size:15px}#phrase{font-size:13px;margin-top:.8em}.sug{font-size:14px;padding:0 13px}#lien{display:none}.fiche,.fiche label{font-size:15px;line-height:1.35}.fiche h2{font-size:24px;margin-bottom:.35em}.fiche .dit{font-size:17px;margin-bottom:8px}.fiche p,.fiche li{margin-bottom:8px}.actes{margin-top:10px}.actes button,.actes a{min-height:44px}.fiche textarea{font-size:16px;padding:8px 12px;height:84px}.fiche.rdv h2{font-size:18px}.rdv form{grid-template-columns:1fr 1fr;gap:10px 14px}.rdv form>:is(.note,.actes){grid-column:1/-1}.fiche.rdv :is(input,textarea){height:52px;font-size:16px}}
+@media(max-width:900px) and (min-aspect-ratio:95/100){#nav{gap:0}#nav button{padding:0 11px;font-size:15px}}
+@media(max-height:480px) and (min-aspect-ratio:95/100){:root{--nom:36px}#titre{top:12px}#nav{top:4px;gap:0;padding:2px}#nav button{min-height:33px;padding:0 11px;font-size:14px}#dire,#dire.bas,#dire.long{font-size:15px;line-height:1.2}#dire .actes{margin-top:8px;font-size:14px}#dire .a{padding:0 17px}#role{font-size:15px}#phrase{font-size:13px;margin-top:.8em}.sug{font-size:14px;padding:0 13px}#lien{display:none}.fiche,.fiche label{font-size:15px;line-height:1.35}.fiche h2{font-size:24px;margin-bottom:.35em}.fiche .dit{font-size:17px;margin-bottom:8px}.fiche p,.fiche li{margin-bottom:8px}.actes{margin-top:10px}.actes :is(button,a){min-height:40px}.fiche .champ textarea{font-size:16px}.fiche.noir .champ{padding:9px 16px}.fiche.noir .champ textarea{height:46px;min-height:0}}
+/* le menu d'un téléphone : le retour, et un bouton d'où s'ouvre un panneau. Le bas de l'écran est au chat. Voir ouvrirMenu(), dans ui.js */
+@media(max-aspect-ratio:95/100){#nav{right:12px;top:12px;gap:2px;padding:0}#nav :is(#remonter,#menu){height:44px}#nav #menu{display:grid}
+#routes{position:absolute;right:0;top:54px;width:min(256px,76vw);display:grid;gap:2px;padding:9px;border-radius:28px;color:var(--blanc);background:linear-gradient(172deg,#ffffff2b,#ffffff0f 50%,#ffffff1c),#0c0d10a8;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff3b,inset 0 1px 1px #ffffff66,0 3px 14px #0004;transform-origin:calc(100% - 22px) -32px;transform:scale(.2);opacity:0;visibility:hidden;transition:transform .22s cubic-bezier(.4,0,.9,.5),opacity .14s .07s,visibility 0s .22s}
+.menu #routes{transform:none;opacity:1;visibility:visible;transition:transform .4s cubic-bezier(.2,1.3,.4,1),opacity .12s,visibility 0s}.menu #nav::after{content:'';position:fixed;inset:0;z-index:-2;background:#00000059}
+#nav #routes button{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:50px;padding:0 17px;border-radius:19px;font-size:19px}#nav #routes #son{position:relative;margin-top:10px}#son::before{content:'';position:absolute;left:16px;right:16px;top:-7px;border-top:1px solid #ffffff3d}#nav #routes :is(#son,#ecrit){min-height:46px;font-size:16px;font-weight:500}#son span{display:inline}
+[data-s=passe] #routes{position:static;width:auto;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;opacity:1;visibility:visible}[data-s=passe] #nav #routes #son{width:44px;height:44px;min-height:0;margin:0;padding:0;justify-content:center;border-radius:40px}[data-s=passe] #son :is(span),[data-s=passe] #son::before{display:none}}
+/* le plus petit des téléphones */
+@media(max-aspect-ratio:95/100){.fiche h2{font-size:clamp(21px,6.9vw,27px)}}
+@media(max-width:350px){#q{font-size:16px}.sug:not(.fleche){font-size:13px;padding:0 10px}.actes .a{padding:0 16px}.fiche .petit{font-size:15.5px}
+.fiche.rdv .page{width:50px;font-size:24px;line-height:36px}.fiche.rdv .tete{gap:9px}.rdv .tete .actes button{font-size:15px}}
 /* sur un téléphone, les mots apparaissent sans flou : le flou se paie à chaque image, au moment où il parle */
 @media(pointer:coarse){@keyframes seche{from{opacity:0}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -164,11 +203,11 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <div id="suggestions"></div>
 <section id="comp" class="fiche" aria-live="polite" inert></section>
 <div id="mesure" class="fiche" aria-hidden="true"></div>
-<nav id="nav" aria-label="Portfolio"><button id="remonter" type="button">Retour</button><button id="son" type="button" aria-pressed="true">Son activé</button></nav>
+<nav id="nav" aria-label="Portfolio"><button id="remonter" type="button" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12h-14M11.5 5.6 5 12l6.5 6.4"/></svg></button><div id="routes"><button id="son" type="button" aria-label="Son" title="Son activé" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="plein" d="M4 9.6v4.8h3.1l4.9 4V5.6l-4.9 4z"/><path class="ondes" d="M15.3 9.1a4.1 4.1 0 0 1 0 5.8M17.9 6.5a7.8 7.8 0 0 1 0 11"/><path class="muet" d="m16 9.4 5.2 5.2M21.2 9.4 16 14.6"/></svg><span>Son activé</span></button><button id="ecrit" type="button">Version texte</button></div><button id="menu" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="traits" d="M4.5 7.4h15M4.5 12h15M4.5 16.6h15"/><path class="ferme" d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6"/></svg></button></nav>
 <button id="passer" type="button">Passer</button>
 <button id="lien" type="button">Version texte</button>
 <section id="texte" hidden><button id="texteFermer" type="button">Revenir à son bureau</button><div id="texteCorps"></div></section>
-<noscript><style>canvas,#son,#lien{display:none}</style></noscript>
+<noscript><style>canvas,#nav,#lien{display:none}</style></noscript>
 <script>
 {
 /* ================= CONTENU : tout ce qui est à vous se change ici ================= */
@@ -180,7 +219,7 @@ const AGENDA = 'https://calendar.app.google/nDZJ39EcBwswfwx79'; // la page de re
 const AGENDA_CADRE =
   'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1cU8mdv0CSbf88_uj55efwCqEJxjrsGE5W4Y17mKzdB7xlUJ-3FQpBJvIewQ1WTdYdNPWK_sw4?gv=true';
 const BIO =
-  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Son métier, c’est de simplifier le vôtre.';
+  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Son métier, c’est de simplifier le vôtre.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
 /* ce qu'il maîtrise, par famille : le chat répond oui à tout ce qui est ici, et aux outils des projets */
@@ -466,7 +505,7 @@ const PARCOURS = [
   {
     quand: '2022 – 2026',
     t: 'École 42',
-    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
+    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
     d: 'D’abord le C, les algorithmes et les réseaux. Puis l’IA, avec un réseau de neurones écrit de zéro.',
     aussi: 'Aussi le C++, la gestion de la mémoire, et un réseau de neurones qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,
@@ -4208,7 +4247,7 @@ void main() {
   float co = smoothstep(.0, .55, x), lu = dot(c, vec3(.3, .6, .1));
   c = mix(c*(1.02-.18*lu), c*mix(.62, .40, smoothstep(.1, .9, lu))+.018, co);
   // l'encre de la question monte dans le verre
-  if(encre>.002&&barre>.5) {
+  if(encre>.002&&barre>.5&&plaque<.5) {
     float D = length((p-gi.xy)*vec2(.62, 1.));
     vec2 w = p*.017+vec2(-time*.10, time*.05);
     float f = fb(w+1.7*vec2(fb(w*1.3+time*.05), fb(w*1.3+7.))), va = smoothstep(.0, 1., encre*1.35-D/(60.+520.*encre)+(f-.5)*.85)*barre;
@@ -4216,14 +4255,16 @@ void main() {
     c = mix(c, ic, va*.80*smoothstep(.0, .35, x));
   }
   // le calendrier : une plaque pleine de l'encre du géant, assez sombre pour qu'on y lise en blanc.
-  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre
+  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre.
+  // encre : une boule de peinture vient de s'écraser en gi, et ses deux couleurs, échangées, recouvrent tout
   if(plaque>.5) {
     vec2 w = (zo-n*of*1.5)*.0085+vec2(-time*.020, time*.013);
-    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-g.y)/g.w*.5+.5, 0., 1.);
-    vec3 ic = ton(mix(enc, enb, smoothstep(.30, .76, f)*.80)*1.15);
-    float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .40);
+    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-V[0].y)/V[0].w*.5+.5, 0., 1.), m = smoothstep(.30, .76, f)*.80, va = 0.;
+    if(encre>.002)va = 1.-smoothstep(-.05, .05, length(p-gi.xy)/620.+(fb(p*.022+5.)-.5)*.34-encre*1.25+.22);
+    vec3 ic = ton(mix(mix(enc, enb, m), mix(enb, enc, m), va)*1.15);
+    float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .38);
     // on baisse la lumière sans salir la couleur, un peu plus vive en haut, où le jour arrive
-    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h);
+    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h)+va*(1.-va)*.9; // le bord de la peinture fraîche brille
     c = mix(c, clair>.5?mix(ic, vec3(.985), .30+.66*smoothstep(.0, .7, x)):so, smoothstep(.0, .30, x));
   }
   // la goutte qui envoie
@@ -4305,8 +4346,7 @@ ENC = encreAuHasard();
 function viserVerre() {
   const p = portrait(),
     B = VB.g[0],
-    m = VB.mode,
-    compo = body.classList.contains('compo');
+    m = VB.mode;
   let w,
     h,
     x = W_ / 2,
@@ -4324,13 +4364,13 @@ function viserVerre() {
     if (VB.mini && !p) y = Math.min(H_ * 0.69, Math.max(y, VB.mini + h / 2));
     VB.haut = mix(VB.haut || y, y, 0.06);
     y = VB.haut;
-    if (bas < H_ - 120) y = Math.min(y, bas - h / 2 - 12);
   } else if (m === 'bas') {
     w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
-    y = p ? (compo ? H_ - 8 - h / 2 : H_ - 60 - h / 2) : H_ - 20 - h / 2;
+    y = H_ - (p ? 8 : 20) - h / 2;
     if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
-    if (bas < H_ - 120) y = bas - h / 2 - 8;
+    // devant une carte, la barre ne monte pas dessus : c'est toute la page qui se lève. Voir leverPage()
+    if (bas < H_ - 120 && L.genre !== 'fiche') y = bas - h / 2 - 8;
   } else {
     w = 34;
     h = 34;
@@ -4358,7 +4398,8 @@ function viserVerre() {
   for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
   let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
   if (vues)
-    for (const l of L_) {
+    for (const l of p ? L_.slice(0, 2) : L_) {
+      if (p && Y + 44 > H_) break; // sur un téléphone : deux lignes au plus, dans l'écran
       let X = x - l.w / 2;
       for (const s of l.s) {
         Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
@@ -4378,8 +4419,40 @@ function mesurerVerre() {
     s.H = s.e.offsetHeight;
   });
 }
+/* le clavier d'un téléphone recouvre le bas de l'écran. Devant lui, ou devant une carte, toute la page se lève, comme dans une messagerie :
+   juste assez pour voir ce qu'on écrit et, dans une carte, le bouton qui l'envoie. Un iPhone la lève parfois lui-même : on ne fait que compléter */
+const LEVE = { v: nb(0), y: 0 };
+function leverPage(dt) {
+  const vv = window.visualViewport,
+    a = document.activeElement,
+    haut = (e) => {
+      let y = L.r?.top || 0;
+      for (let n = e; n && n !== comp; n = n.offsetParent) y += n.offsetTop - (n.offsetParent?.scrollTop || 0);
+      return y;
+    };
+  let m = 0;
+  if (vv && vv.scale < 1.1 && (L.genre === 'fiche' || VB.mode === 'centre') && /^(INPUT|TEXTAREA)$/.test(a?.tagName)) {
+    const bas = vv.height + vv.offsetTop,
+      B = VB.g[0];
+    if (a === champQ) m = B.cy + B.ch / 2 + 8 - bas;
+    else if (comp.contains(a) && bas < H_ - 60) {
+      const b = a.form?.querySelector('[type=submit]') || a,
+        y = haut(a) - vv.offsetTop;
+      m = Math.min(haut(b) + b.offsetHeight + 12 - bas, Math.max(y - 34, y + a.offsetHeight + 12 - bas));
+    }
+  }
+  m = clamp(m, 0, H_ * 0.62);
+  if (calme) LEVE.v = nb(m);
+  else res(LEVE.v, m, 190, 27, dt);
+  const y = Math.round(LEVE.v.v);
+  if (y === LEVE.y) return;
+  // chaque élément se lève, pas la page entière : un iPhone croirait qu'elle déborde, et zoomerait
+  body.style.setProperty('--leve', -(LEVE.y = y) + 'px');
+  body.classList.toggle('leve', y > 0);
+}
 function vieDuVerre(dt) {
   viserVerre();
+  leverPage(dt);
   const B = VB.g[0],
     f = (k) => 1 - Math.exp(-k * dt);
   for (const s of VB.g) {
@@ -5476,6 +5549,7 @@ function etat(s) {
   document.body.dataset.s = s;
   sLieu(s === 'chambre' ? 0.5 : 0.9);
   if (s === 'chambre' || s === 'atelier') lireCreneaux(); // voir rdv.js
+  if (s === 'atelier') placerParole(); // son nom prend sa taille d'ici, même quand on arrive tout droit sur une carte
 }
 
 /* ---- où regarder ---- */
@@ -5569,7 +5643,7 @@ function cadreComp() {
     E.hpos = [-0.6, 0];
   }
   // sur un grand écran tout en hauteur, sa tête ne grossit pas plus que la carte : la sculpture garde sa place
-  E.hkT = clamp((top - (p ? 6 : 30)) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
+  E.hkT = clamp((top - (p ? 6 : 30 + sousMenu())) / (2.72 * ppu), 0.58, p ? Math.min(1.26, (0.27 * w) / ppu) : 1.26);
 }
 /* la ligne d'eau quand il est au sol : au-dessus de la barre et des suggestions */
 const eauSol = () => (portrait() ? H_ * 0.7 : Math.min(H_ * 0.8, H_ - (H_ < 480 ? 112 : 160))),
@@ -7951,7 +8025,9 @@ function contenu(R) {
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
     // un écran trop bas n'a pas la place des pastilles sous la barre : les mêmes mots, dans la carte
-    pas = R.pas && !enVerre() ? '<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>' : '',
+    pas = R.pas && !enVerre() ? `<div class="pas">${[['avant', 'Précédent', 'M12.4 4.2 6.6 10l5.8 5.8'], ['suite', 'Suivant', 'M7.6 4.2l5.8 5.8-5.8 5.8']]
+      .map(([a, t, d]) => `<button type="button" data-a="${a}" aria-label="${t}"><span>${t}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`)
+      .join('')}</div>` : '',
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -7972,7 +8048,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Racontez-\u2060moi votre problème') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      `<form style="--encre:${co}"><label class="champ" for="mots"><span>Avec vos mots, même si c’est flou.</span><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -7992,31 +8068,54 @@ const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
+// le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
+const sousMenu = () => (portrait() ? 0 : clamp((H_ - 640) * 0.2, 0, 30));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
 function mesure(R) {
   const p = portrait(),
-    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, W_ * 0.52)),
+    // le calendrier a besoin d'un peu plus de large quand la fenêtre est étroite
+    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
   jauge.className = classe(R);
-  jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
+  const remplir = () => (jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '')),
+    etait = { ...RDV },
+    rdv = R.id === 'rdv';
+  // un rendez-vous garde la taille de son calendrier, même devant le formulaire
+  if (rdv) Object.assign(RDV, { t: 0, note: '' });
+  remplir();
   // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    entiere = jauge.querySelector('.agenda')
-      ? 700
-      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52),
-    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
-  jauge.textContent = '';
+    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
+  if (rdv) ajusterCal(place(R.dem && H_ >= 760));
+  const entiere = jauge.querySelector('.agenda')
+    ? 700
+    : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52);
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
   // sur un petit téléphone, le calendrier prend toute la place, et le formulaire après lui : la barre ne saute pas de l'un à l'autre
-  if (H_ < 480 || (R.id === 'rdv' ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
-  return [w, Math.round(Math.min(entiere, place(R.dem)))];
+  if (H_ < 480 || (rdv ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
+  const h = Math.round(Math.min(entiere, place(R.dem)));
+  if (rdv && jauge.querySelector('.cal')) {
+    const t = +new Date(2026, 8, 30, 16, 30); // le titre le plus long : « Mercredi 30 septembre à 16 h 30 »
+    Object.assign(RDV, { t, C: [t], etat: 'pret' });
+    remplir();
+    ajusterForm(h);
+  }
+  // un projet : l'aperçu laisse toujours lire le titre, sans défiler
+  const v = longue(R) && !et.length && jauge.querySelector('.vue'),
+    t = v && v.nextElementSibling;
+  hVue = v ? Math.max(70, h - jauge.querySelector('.actes').offsetHeight - (t.offsetTop + t.offsetHeight - v.offsetHeight) - 46) : 0;
+  jauge.textContent = '';
+  Object.assign(RDV, etait);
+  return [w, h];
 }
+let hVue = 0;
 function poserFiche() {
   const r = L.r;
+  comp.style.setProperty('--vue', hVue ? hVue + 'px' : 'none');
   Object.assign(comp.style, {
     left: r.gx.toFixed(1) + 'px',
     top: r.top.toFixed(1) + 'px',
@@ -8027,7 +8126,7 @@ function poserFiche() {
     e = jalonsDe(d);
   // un téléphone qu'on tourne : on reste sur l'étape qu'on lisait
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
-  if (CAL.z) viserGoutte();
+  rhabiller();
   bords(d);
 }
 let clavier = false,
@@ -8038,7 +8137,7 @@ function montrer(R) {
   if (R.genre === 'mot') {
     dire(
       R.d,
-      [...(R.act || []), ['Fermer', 'fermer']],
+      R.act,
       false,
       R.v === '?' ? 'Je ne sais pas' : R.v === '♥' ? 'Un cœur' : R.v,
     );
@@ -8444,8 +8543,20 @@ for (const [k, t] of [
     rangerGouttes();
     ouvrir(k);
   };
-  $('nav').insertBefore(b, $('son'));
+  $('son').before(b);
 }
+/* sur un téléphone, les pages, le son et la version texte sont rangés dans un panneau. Choisir une page, ou toucher à côté, le referme */
+function ouvrirMenu(v) {
+  const b = $('menu');
+  if (v === body.classList.contains('menu')) return;
+  body.classList.toggle('menu', v);
+  b.setAttribute('aria-expanded', v);
+  b.setAttribute('aria-label', v ? 'Fermer le menu' : 'Ouvrir le menu');
+  sClic();
+  if (clavier) (v ? $('routes').firstElementChild : b).focus();
+}
+$('menu').onclick = () => ouvrirMenu(!body.classList.contains('menu'));
+$('nav').addEventListener('click', (e) => e.target.closest('#menu,#son') || ouvrirMenu(false));
 function coller() {
   if (!L.r || !comp.classList.contains('in')) return;
   const r = L.r,
@@ -8503,7 +8614,7 @@ addEventListener(
     const b = e.target.closest?.('button,a,input,textarea,label') || null;
     if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
     // « Retour » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
-    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
+    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter,#menu,#son') && !(b.type === 'submit' && champQ.value.trim())))) {
       presser();
       if (b) {
         e.preventDefault();
@@ -8553,7 +8664,8 @@ addEventListener(
 addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') clavier = true;
   if (e.key === 'Escape') {
-    if (L.id) fermer();
+    if (body.classList.contains('menu')) ouvrirMenu(false);
+    else if (L.id) fermer();
     else if (!$('texte').hidden) texte(false);
     else if ($('dire').classList.contains('in') && scene === 'atelier') taire();
   }
@@ -8764,9 +8876,9 @@ function texte(v) {
   if (v) {
     $('texte').querySelector('h2').focus();
     rdvTexte();
-  } else $('lien').focus();
+  } else $(portrait() ? 'menu' : 'lien').focus();
 }
-$('lien').onclick = () => texte(true);
+$('lien').onclick = $('ecrit').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
   `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
@@ -9626,9 +9738,14 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
   });
   e.append(p);
   if (acts?.length) {
-    const d = document.createElement('div');
+    // un seul bouton, à la couleur de sa peinture : la suite est sous la barre du chat. Voir suitesDe(), dans suites.js
+    // devant les projets, il est blanc, comme « Ouvrir »
+    const d = document.createElement('div'),
+      b = bouton(acts[0]);
     d.className = 'actes';
-    for (const a of acts) d.append(bouton(a));
+    b.className = vue === 'projets' && !L.R ? 'a blanc' : 'a';
+    e.style.setProperty('--c', (L.R?.g || gde('question')).css);
+    d.append(b);
     e.append(d);
   }
   e.inert = false;
@@ -9650,7 +9767,7 @@ function hauteurParole(R) {
   k.style.cssText = 'visibility:hidden;transition:none';
   k.style.setProperty('--dl', portrait() ? W_ - 40 + 'px' : '300px');
   k.style.setProperty('--dt', (portrait() ? 74 : 96) + 'px');
-  k.innerHTML = `<p>${ech(R.d || '')}</p><div class="actes">${[...(R.act || []), ['Fermer']].map((a) => `<button>${ech(a[0])}</button>`).join('')}</div>`;
+  k.innerHTML = `<p>${ech(R.d || '')}</p>${R.act?.length ? `<div class="actes"><button class="a">${ech(R.act[0][0])}</button></div>` : ''}`;
   body.append(k);
   const r = k.getBoundingClientRect();
   k.remove();
@@ -9719,7 +9836,7 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = libre ? 'Dites-moi un jour, une heure' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -10103,10 +10220,7 @@ function raconter() {
       dire(
         S[i] || '',
         i === 3
-          ? [
-              ['J’ai un problème', 'noir'],
-              ['Voir les projets', 'projets'],
-            ]
+          ? [['J’ai un problème', 'noir']]
           : [],
       );
       f();
@@ -10115,7 +10229,8 @@ function raconter() {
 }
 
 /* ---- ce qu'il répond ----
-   v : il devient ce mot · geste : il le fait · ouvre / corps : un panneau · d : la phrase · act : ce qu'on peut faire ensuite */
+   v : il devient ce mot · geste : il le fait · ouvre / corps : un panneau · d : la phrase
+   act : ce qu'on peut faire ensuite. La première action est le bouton, la deuxième passe dans les suggestions, sous la barre */
 const nombre = (v) =>
   Number.isInteger(v) && Math.abs(v) < 1e15
     ? v.toLocaleString('fr-FR')
@@ -10637,7 +10752,7 @@ function reglerSon(on) {
   SON.on = on;
   volume(on);
   $('son').setAttribute('aria-pressed', on);
-  $('son').textContent = on ? 'Son activé' : 'Son coupé';
+  $('son').title = $('son').lastElementChild.textContent = on ? 'Son activé' : 'Son coupé';
 }
 
 /* ---- qui répond ? ----
@@ -10819,7 +10934,7 @@ function demander(txt, sur = false, de) {
       if (!ia) {
         VB.envoi = false;
         retenir(r.arg?.mail ? 'Voici mon mail' : q, rep); // son adresse ne part jamais vers l'IA
-        proposer(suitesDe(r.id, r.arg));
+        proposer(suitesDe(r.id, r.arg, rep.act));
         return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
       }
       gober(de);
@@ -10830,7 +10945,8 @@ function demander(txt, sur = false, de) {
         VB.envoi = false;
         suiteOui = (x || rep).oui || null;
         retenir(q, x || rep);
-        proposer(x?.suites?.length ? x.suites : suitesDe(...(x?.cle || [r.id, r.arg])));
+        const [k, a] = x?.cle || [r.id, r.arg];
+        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, (x || rep).act));
         repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
       });
     };
@@ -11099,7 +11215,7 @@ const SUITES = {
   age_ahmet: ['cv', 'poste', 'habite'],
   probleme: ['methode', 'tarif', 'contact'],
   qui: ['histoire', 'tete', 'ahmet'],
-  histoire: ['tete', 'lieu', 'ahmet'],
+  histoire: ['tete', 'projets', 'ahmet'],
   tete: ['histoire', 'danse', 'ahmet'],
   lieu: ['histoire', 'qui', 'pluie'],
   ia: ['qui', 'savoir_ia', 'blague'],
@@ -11145,14 +11261,34 @@ function texteDe(k) {
   if (id === 'dit') return x; // une phrase, telle quelle
   return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
 }
-/* quatre questions : celles qui suivent la réponse id, puis les plus larges */
-function suitesDe(id, x) {
+/* ce qu'ouvre un bouton, dit comme une question */
+const cleActe = (k) =>
+  k.startsWith('q:')
+    ? comprendre(k.slice(2)).id
+    : k.startsWith('mailto:')
+      ? 'contact'
+      : /^p\d/.test(k)
+        ? 'projet:' + k.slice(1)
+        : ['linkedin', 'github'].find((x) => k === SUR_LUI[x]) || FICHES[k] || k;
+/* quatre questions : celles qui suivent la réponse id, puis les plus larges.
+   act : ses actions. La première est son bouton, on ne la repropose pas ici ; la deuxième passe ici */
+function suitesDe(id, x, act = []) {
   const s = SUITES[id],
-    P = [...((typeof s === 'function' ? s(x) : s) || []), ...D_ABORD],
+    [un, deux] = act.map((a) => cleActe(a[1])),
+    S = (typeof s === 'function' ? s(x) : s) || [],
+    P = [...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
     vu = (k) => LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
-    V = [...new Set(P)],
+    V = [...new Set(P)].filter((k) => k !== un),
     R = [...V.filter((k) => !vu(k)), ...V.filter(vu)]; // s'il a tout lu, on recommence
   return R.slice(0, 4).map((k) => (k[0] === '?' ? { t: k.slice(1), ia: true } : { t: texteDe(k), k }));
+}
+/* « Précédent » et « Suivant » : sur un téléphone, deux flèches suffisent */
+function ecrireSug(s) {
+  const f = s.q?.d && portrait();
+  s.e.classList.toggle('fleche', !!f);
+  f ? s.e.setAttribute('aria-label', s.q.t) : s.e.removeAttribute('aria-label');
+  if (f) s.e.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${s.q.d < 0 ? 'M12.4 4.2 6.6 10l5.8 5.8' : 'M7.6 4.2l5.8 5.8-5.8 5.8'}"/></svg>`;
+  else s.e.textContent = s.q ? s.q.t.replace(/ ([?!])$/, NB + '$1') : '';
 }
 /* elles rentrent dans la barre, et en ressortent avec les nouvelles questions */
 function proposer(L_) {
@@ -11163,7 +11299,7 @@ function proposer(L_) {
     if (VB.suite !== L_) return;
     S.forEach((s, i) => {
       s.q = L_[i] || null;
-      s.e.textContent = s.q ? s.q.t.replace(/ ([?!])$/, NB + '$1') : '';
+      ecrireSug(s);
     });
     mesurerVerre();
     VB.sug = true;
@@ -11225,8 +11361,8 @@ VB.g.slice(1, 5).forEach((s, i) => {
   b.onfocus = () => (s.surC = 1);
   b.onblur = () => (s.surC = 0);
   s.e = b;
-  s.q = { t: texteDe(D_ABORD[i]) };
-  b.textContent = s.q.t.replace(/ ([?!])$/, NB + '$1');
+  s.q = { t: texteDe(D_ABORD[i]), k: D_ABORD[i] };
+  ecrireSug(s);
   $('suggestions').append(b);
 });
 
@@ -11347,10 +11483,10 @@ const RDV = {
   C: [], // les débuts libres, en millisecondes
   lu: 0, // quand on les a lus
   t: 0, // celui qu'on a choisi
-  j: 0, // le jour choisi, à minuit : le calendrier montre ses heures
-  m: 0, // le mois affiché : année x 12 + mois
+  j: 0, // le jour choisi, à minuit : ses heures s'affichent tant qu'on voit son mois
+  dit: false, // ce jour, c'est le visiteur qui l'a choisi. Sinon, c'est le premier libre, proposé en ouvrant
+  m: 0, // le mois qu'on feuillette : année x 12 + mois. 0 : celui du jour choisi
   an: 0, // l'année affichée, quand on choisit le mois ; 0 : on voit les jours
-  dit: false, // ce jour, c'est le visiteur qui l'a choisi : « plutôt 15 h » parle de lui
   libre: false, // le moment vient du chat : il répond « c'est libre »
   recu: false, // le mail aussi
   voulu: null, // ce qu'on a demandé dans le chat : « mardi à 14 h »
@@ -11411,7 +11547,7 @@ async function lireCreneaux(frais = false) {
 }
 function dejaPris() {
   RDV.note = `${majuscule(heureDe(RDV.t))} vient d’être pris. Voici ce qu’il reste.`;
-  Object.assign(RDV, { j: minuit(RDV.t), t: 0, dit: true, libre: false });
+  Object.assign(RDV, { j: minuit(RDV.t), dit: true, m: 0, an: 0, t: 0, libre: false });
 }
 /* de quand à quand : « le 12 », « dans trois jours », « la semaine prochaine », « fin janvier ». null : n'importe quand */
 function entre(a) {
@@ -11449,8 +11585,8 @@ function viser(a = RDV.voulu) {
   }
   RDV.recu = false;
   if (!precis(a)) {
-    const change = !!RDV.t || RDV.dit;
-    Object.assign(RDV, { t: 0, note: '', ecrire: false, dit: false, libre: false });
+    const change = !!RDV.t || RDV.dit || !!RDV.m || !!RDV.an;
+    Object.assign(RDV, { t: 0, j: 0, dit: false, m: 0, an: 0, note: '', ecrire: false, libre: false });
     return change;
   }
   RDV.h = a.h;
@@ -11461,7 +11597,7 @@ function viser(a = RDV.voulu) {
   if (!RDV.C.length) return true;
   const [de, au] = entre(a) || [0, Infinity],
     jour = !!de || a.j != null, // on parle d'un jour
-    ici = !jour && RDV.dit ? RDV.j : 0, // « plutôt 15 h » : le jour déjà choisi
+    ici = !jour && (L.id === 'rdv' ? jourVu() : RDV.dit) ? RDV.j : 0, // « plutôt 15 h » : le jour qu'on voit
     seul = !!ici || !!a.le || a.dans != null || a.j != null, // un seul, pas une semaine
     J = RDV.C.filter((t) => (ici ? minuit(t) === ici : t >= de && t < au && (a.le || a.j == null || new Date(t).getDay() === a.j))),
     P = a.part ? J.filter((t) => enHeures(t) >= a.part[0] && enHeures(t) < a.part[1]) : J,
@@ -11470,7 +11606,7 @@ function viser(a = RDV.voulu) {
     fin = RDV.C.at(-1),
     pris = !!t && (jour || !!ici),
     proche = t || P[0] || J[0] || RDV.C.reduce((x, y) => (Math.abs(y - de) < Math.abs(x - de) ? y : x));
-  Object.assign(RDV, { t: pris ? t : 0, j: minuit(proche), dit: seul && !!J.length, libre: pris, ecrire: false });
+  Object.assign(RDV, { t: pris ? t : 0, j: minuit(proche), dit: pris || (seul && !!J.length), m: 0, an: 0, libre: pris, ecrire: false });
   RDV.note =
     t || (P.length && a.h == null)
       ? ''
@@ -11504,50 +11640,68 @@ const joursLibres = () => {
 };
 const moisDu = (t) => new Date(t).getFullYear() * 12 + new Date(t).getMonth(),
   nomDuMois = (m, o = 'long') => majuscule(new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString('fr-FR', { month: o })),
-  semainesDe = (m) => Math.ceil((rang(new Date(Math.floor(m / 12), m % 12, 1)) + new Date(Math.floor(m / 12), (m % 12) + 1, 0).getDate()) / 7);
+  semainesDe = (m) => Math.ceil((rang(new Date(Math.floor(m / 12), m % 12, 1)) + new Date(Math.floor(m / 12), (m % 12) + 1, 0).getDate()) / 7),
+  moisLibres = (J) => [...new Set([...J.keys()].map(moisDu))], // ceux où il reste quelque chose
+  moisVu = () => RDV.m || moisDu(RDV.j || Date.now()),
+  jourVu = () => !!RDV.j && !RDV.an && moisDu(RDV.j) === moisVu(), // le jour choisi est dans le mois affiché
+  enAttente = () => RDV.etat === '' || RDV.etat === 'attend'; // l'agenda arrive
+/* il demande toujours ce qu'il manque */
+const question = () =>
+  (enAttente() ? 'On en parle quand' : RDV.an ? 'Quel mois' : !jourVu() ? 'Quel jour' : RDV.dit ? 'À quelle heure' : 'On en parle quand') + '\u00a0?';
+/* en ouvrant, il propose le premier jour libre. Dès que le visiteur feuillette, plus rien ne se choisit à sa place */
+function accorder(J) {
+  if (J.has(RDV.j)) return;
+  RDV.dit = false;
+  RDV.j = RDV.m || !J.size ? 0 : [...J.keys()][0];
+}
 /* l'en-tête : le mois et l'année, qu'on touche pour choisir, et deux flèches */
 function enTeteCal(J) {
-  const M = [...new Set([...J.keys()].map(moisDu))], // les mois où il reste quelque chose
-    A = M.map((m) => Math.floor(m / 12)),
-    [ici, l] = RDV.an ? [RDV.an, A] : [RDV.m, M],
+  const v = moisVu(),
+    M = moisLibres(J),
+    [ici, l] = RDV.an ? [RDV.an, M.map((m) => Math.floor(m / 12))] : [v, M],
+    mois = `${nomDuMois(v)} ${Math.floor(v / 12)}`,
     fleche = (n, mot, d) =>
       `<button type="button" class="perle" data-m="${n}" aria-label="${mot}"${l.some((x) => (x - ici) * n > 0) ? '' : ' disabled'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
   return (
     fleche(-1, RDV.an ? 'Année précédente' : 'Mois précédent', 'M12.4 4.2 6.6 10l5.8 5.8') +
-    `<button type="button" class="date" data-m="0" aria-label="${RDV.an ? RDV.an + ', revenir aux jours' : nomDuMois(RDV.m) + ' ' + Math.floor(RDV.m / 12) + ', choisir le mois'}" aria-expanded="${!!RDV.an}">${RDV.an || nomDuMois(RDV.m) + ' ' + Math.floor(RDV.m / 12)}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${RDV.an ? 'M5 12.6 10 7.6l5 5' : 'M5 7.6l5 5 5-5'}"/></svg></button>` +
+    `<button type="button" class="date" data-m="0" aria-label="${RDV.an ? RDV.an + ', revenir aux jours' : mois + ', choisir le mois'}" aria-expanded="${!!RDV.an}"${J.size ? '' : ' disabled'}>${RDV.an || mois}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${RDV.an ? 'M5 12.6 10 7.6l5 5' : 'M5 7.6l5 5 5-5'}"/></svg></button>` +
     fleche(1, RDV.an ? 'Année suivante' : 'Mois suivant', 'M7.6 4.2l5.8 5.8-5.8 5.8')
   );
 }
 /* les jours du mois affiché, ou les douze mois de l'année affichée */
 function grilleCal(J) {
+  const v = moisVu();
   if (RDV.an) {
-    const M = new Set([...J.keys()].map(moisDu));
+    const M = new Set(moisLibres(J));
     return `<div class="douze">${[...Array(12).keys()]
       .map((i) => RDV.an * 12 + i)
-      .map((m) => (M.has(m) ? `<button type="button" class="perle" data-mois="${m}" aria-pressed="${m === RDV.m}">${nomDuMois(m, 'short')}</button>` : `<span>${nomDuMois(m, 'short')}</span>`))
+      .map((m) => (M.has(m) ? `<button type="button" class="perle" data-mois="${m}" aria-pressed="${m === v}">${nomDuMois(m, 'short')}</button>` : `<span>${nomDuMois(m, 'short')}</span>`))
       .join('')}</div>`;
   }
-  const an = Math.floor(RDV.m / 12),
-    mo = RDV.m % 12,
-    auj = minuit(Date.now());
+  const an = Math.floor(v / 12),
+    mo = v % 12,
+    auj = minuit(Date.now()),
+    porte = jourVu() ? RDV.j : [...J.keys()].find((t) => moisDu(t) === v); // au clavier, on entre par ce jour
   return (
     `<div class="sem" aria-hidden="true">${[...'LMMJVSD'].map((x) => `<span>${x}</span>`).join('')}</div><div class="jours">` +
     [...Array(new Date(an, mo + 1, 0).getDate()).keys()]
       .map((i) => {
         const t = +new Date(an, mo, i + 1),
-          la = t === RDV.j,
           ou = (i ? '' : ` style="grid-column:${rang(t) + 1}"`) + (t === auj ? ' aria-current="date"' : '');
         return J.has(t)
-          ? `<button type="button" class="perle" data-j="${t}" aria-pressed="${la}" tabindex="${la ? 0 : -1}" aria-label="${jourDe(t)}"${ou}>${i + 1}</button>`
+          ? `<button type="button" class="perle" data-j="${t}" aria-pressed="${t === RDV.j}" tabindex="${t === porte ? 0 : -1}" aria-label="${jourDe(t)}"${ou}>${i + 1}</button>`
           : `<span${ou}>${i + 1}</span>`;
       })
       .join('') +
     '</div>'
   );
 }
-/* les heures d'un jour */
-function heuresDe(T) {
-  const j = jourDe(T[0]),
+/* sous les jours : les heures du jour choisi. Tant qu'il n'y en a pas dans ce mois, il attend */
+function heuresCal(J) {
+  if (!jourVu() || !J.has(RDV.j))
+    return `<p class="aide">${enAttente() ? 'Je regarde l’agenda d’Ahmet…' : RDV.an ? 'Choisissez un mois pour voir ses jours.' : 'Choisissez un jour pour voir ses heures.'}</p>`;
+  const T = J.get(RDV.j),
+    j = jourDe(T[0]),
     n = dansJours(T[0]),
     bref = j.split(' ').slice(0, 2).join(' '); // « mardi 5 » : demain, le mois va de soi
   return (
@@ -11556,54 +11710,153 @@ function heuresDe(T) {
     '</div>'
   );
 }
+/* --n et --l : la place du mois le plus long, et du jour qui a le plus d'heures. La carte garde donc sa taille d'un mois à l'autre,
+   et avant même que l'agenda soit là : il va toujours six semaines plus loin */
+function calendrier(c) {
+  const J = joursLibres(),
+    M = [moisDu(Date.now()), moisDu(plusTard(Date.now(), 31)), moisDu(plusTard(Date.now(), 45)), ...moisLibres(J)],
+    l = Math.max(1, ...[...J.values()].map((T) => T.length));
+  return (
+    `<div class="cal plaque ${CAL.mise.c}${ailleurs(RDV.C[0] || Date.now()) ? ' loin' : ''}" style="--encre:${c};--n:${Math.max(...M.map(semainesDe))};--l:${Math.min(2, Math.ceil(l / 4))};--r:${CAL.mise.r}px">` +
+    `<div class="entete">${enTeteCal(J)}</div><div class="grille" role="group" aria-label="Ses jours libres">${grilleCal(J)}</div>` +
+    `<div class="du" aria-live="polite">${heuresCal(J)}</div></div>`
+  );
+}
+/* la taille d'un jour, et les heures dessous ou à côté : ce qui tient le mieux dans la carte, sur n'importe quel écran.
+   On essaie dans la page cachée qui sert à mesurer, avec le mois et la réponse les plus longs : ensuite, plus rien ne bouge.
+   haut : la hauteur de la carte, au plus */
+function ajusterCal(haut) {
+  const z = jauge.querySelector('.cal');
+  if (!z) return;
+  const [h2, d, e, g, H] = ['.tete h2', '.date', '.entete', '.grille', '.heures'].map((q) => jauge.querySelector(q)),
+    tient = (c, r) => {
+      habillerCal(z, { c, r });
+      return (
+        jauge.offsetHeight <= haut &&
+        7 * (r + 2) <= g.clientWidth &&
+        d.offsetWidth + 2 * e.firstChild.offsetWidth + 6 <= e.clientWidth &&
+        (!H || H.scrollWidth <= H.clientWidth)
+      );
+    };
+  h2.className = 'reponse';
+  h2.textContent = 'Son agenda s’arrête au 12 septembre. Voici ce qui est libre avant.';
+  d.firstChild.data = 'Septembre 2026';
+  let mieux = null;
+  for (const c of ['', 'cote', 'serre', 'cote serre']) {
+    let a = 12,
+      b = 44;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (tient(c, m)) a = m;
+      else b = m - 1;
+    }
+    // des jours assez grands pour le doigt, d'abord. Ensuite : aéré plutôt que serré, et les heures à côté sur une carte large
+    const note = (tient(c, a) ? 0 : -200) + (a < 32 ? 2 * a : 64 + (a - 32) / 2) + (c.includes('serre') ? 0 : 5) + (c.includes('cote') ? (jauge.offsetWidth > 470 ? 4 : -3) : 0);
+    if (!mieux || note > mieux.note) mieux = { c, r: a, note };
+  }
+  habillerCal(z, (CAL.mise = mieux));
+}
+/* un téléphone qu'on tourne : la carte déjà ouverte prend la nouvelle mesure */
+function rhabiller() {
+  const f = comp.querySelector('.formulaire'),
+    h = comp.querySelector('.page+h2');
+  habillerCal(comp.querySelector('.cal'), CAL.mise);
+  if (f) f.className = 'formulaire ' + CAL.forme;
+  if (h) h.style.fontSize = CAL.titre + 'px';
+  if (CAL.z) viserGoutte();
+}
+function habillerCal(z, { c, r }) {
+  if (!z) return;
+  for (const k of ['cote', 'serre']) z.classList.toggle(k, c.includes(k));
+  z.style.setProperty('--r', r + 'px');
+}
+/* le même essai pour le mail et le message, dans la carte que le calendrier a taillée */
+function ajusterForm(haut) {
+  const f = jauge.querySelector('.formulaire');
+  // le jour et l'heure, en aussi grand que « Fermer » le permet
+  const h = jauge.querySelector('.page+h2');
+  for (CAL.titre = 27; CAL.titre > 12; CAL.titre--) {
+    h.style.fontSize = CAL.titre + 'px';
+    if (h.lastChild.offsetWidth <= h.clientWidth) break;
+  }
+  for (const c of f.offsetWidth > 330 ? ['', 'serre', 'cote', 'cote serre'] : ['', 'serre']) {
+    f.className = 'formulaire ' + (CAL.forme = c);
+    if (jauge.offsetHeight <= haut) return;
+  }
+}
 /* le calendrier change, et la carte ne bouge pas. sens : de quel côté arrivent les jours */
 function refaireCal(sens = 0) {
   const z = comp.querySelector('.cal'),
     J = joursLibres(),
     g = z.querySelector('.grille');
+  accorder(J);
   z.querySelector('.entete').innerHTML = enTeteCal(J);
   g.innerHTML = grilleCal(J);
-  z.querySelector('.du').innerHTML = heuresDe(J.get(RDV.j));
-  if (!calme) g.animate([{ opacity: 0, transform: sens ? `translateX(${sens * 26}px)` : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  z.querySelector('.du').innerHTML = heuresCal(J);
+  CAL.vu = moisVu();
+  questionner();
+  // d'une page à l'autre, la goutte ne se promène pas : elle renaît sur le jour choisi, s'il est là
+  Object.assign(CAL, { w: nb(0), h: nb(0) });
   viserGoutte();
+  if (!calme) g.animate([{ opacity: 0, transform: sens ? `translateX(${sens * 26}px)` : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1)' });
 }
-/* on touche un jour : la goutte y glisse, et ses heures arrivent */
+/* sa question, ou sa réponse, prend la place du titre */
+function questionner() {
+  const h = comp.querySelector('.tete h2');
+  h.className = RDV.note ? 'reponse' : '';
+  h.innerHTML = RDV.note ? fr_(RDV.note) : question();
+  inviter();
+}
+/* on touche un jour : la goutte y glisse, ses heures arrivent, et il demande laquelle */
 function choisirJour(j) {
   if (L.occ || !joursLibres().has(j)) return;
-  const sens = Math.sign(moisDu(j) - RDV.m);
-  Object.assign(RDV, { j, dit: true, m: moisDu(j), an: 0 });
+  const sens = Math.sign(moisDu(j) - moisVu()),
+    demande = !jourVu() || !RDV.dit;
+  Object.assign(RDV, { j, dit: true, m: 0, an: 0, note: '' });
   sClic();
   sNote(rang(j), 0.05);
+  if (demande) {
+    sVoix([0, 2], 0.05);
+    E.agit = Math.max(E.agit, 0.5);
+  }
   if (sens) return refaireCal(sens);
   const z = comp.querySelector('.cal');
   for (const x of z.querySelectorAll('[data-j]')) {
     x.setAttribute('aria-pressed', +x.dataset.j === j);
     x.tabIndex = +x.dataset.j === j ? 0 : -1;
   }
-  z.querySelector('.du').innerHTML = heuresDe(joursLibres().get(j));
+  z.querySelector('.du').innerHTML = heuresCal(joursLibres());
+  if (!calme) z.querySelector('.heures').classList.add('vague'); // elles se lèvent une à une : à lui de choisir
+  questionner();
   viserGoutte();
 }
-/* les flèches passent au mois libre d'à côté, ou à l'année ; le titre montre les douze mois. Un mois choisi se place sur son premier jour libre */
+/* les flèches passent au mois libre d'à côté, ou à l'année ; le titre montre les douze mois.
+   Le jour choisi reste choisi : on le retrouve en revenant à son mois */
 function tournerPage(n) {
   if (L.occ) return;
-  sClic();
-  if (!n) RDV.an = RDV.an ? 0 : Math.floor(RDV.m / 12);
+  if (!n) RDV.an = RDV.an ? 0 : Math.floor(moisVu() / 12);
   else if (RDV.an) RDV.an += n;
   else {
-    const M = [...new Set([...joursLibres().keys()].map(moisDu))];
-    return choisirMois(n > 0 ? M.find((m) => m > RDV.m) : M.findLast((m) => m < RDV.m));
+    const v = moisVu(),
+      M = moisLibres(joursLibres()),
+      m = n > 0 ? M.find((x) => x > v) : M.findLast((x) => x < v);
+    if (!m) return;
+    RDV.m = m;
+    sNote(m % 7, 0.05);
   }
+  RDV.note = '';
+  sClic();
   refaireCal(n);
-  if (clavier) comp.querySelector('.cal .date').focus({ preventScroll: true });
+  // la flèche vient d'être redessinée : au clavier, on reste dessus
+  if (clavier) (comp.querySelector(`.entete [data-m="${n}"]:not(:disabled)`) || comp.querySelector('.date')).focus({ preventScroll: true });
 }
 function choisirMois(m) {
-  const j = [...joursLibres().keys()].find((t) => moisDu(t) === m);
-  if (!j || L.occ) return;
-  const sens = Math.sign(m - RDV.m);
-  Object.assign(RDV, { m, an: 0, ...(moisDu(RDV.j) === m ? {} : { j }) });
+  if (L.occ) return;
+  Object.assign(RDV, { m, an: 0, note: '' });
+  sClic();
   sNote(m % 7, 0.05);
-  refaireCal(sens);
-  if (clavier) comp.querySelector('.cal [data-j][aria-pressed=true]')?.focus({ preventScroll: true });
+  refaireCal();
+  if (clavier) comp.querySelector('[data-j][tabindex="0"]')?.focus({ preventScroll: true });
 }
 /* au doigt : on pousse le calendrier de côté, et le mois tourne */
 let pousse = null;
@@ -11631,77 +11884,226 @@ comp.addEventListener('keydown', (e) => {
   comp.querySelector(`[data-j="${but}"]`).focus();
 });
 
-/* ---- son verre : une plaque pleine de l'encre du géant, et une goutte claire sur le jour choisi. Le même verre que la barre : voir verre.js ---- */
+/* ---- son verre et sa peinture ----
+   Ce qu'on touche est en verre, ce qu'on lit et ce qu'on écrit reste uni. Le calendrier est une plaque pleine de l'encre du géant,
+   avec une goutte claire sur ce qu'on a choisi. Le même verre que la barre : voir verser(), dans verre.js.
+   D'une étape à l'autre, la carte reste ouverte : il crache une boule de peinture. En ouvrant, la plaque naît là où elle s'écrase.
+   Une fois l'heure choisie, toute la peinture se rassemble dans « Réserver », et découvre le mail et le message */
 const CAL = {
-  z: null, // sa place dans la page
-  k: nb(0), // 0 : une goutte, 1 : toute la plaque
-  q: null, // où est la plaque : milieu, largeur, hauteur
-  b: null, // où est la goutte dans la plaque, de 0 à 1, puis sa taille
+  mise: { c: '', r: 34 }, // la disposition et la taille des jours : voir ajusterCal()
+  forme: '', // celle du formulaire
+  titre: 22, // et la taille de son titre
+  vu: 0, // le mois qu'on voit
+  z: null, // la plaque, dans la page
+  k: nb(0), // 0 : là d'où elle part, 1 : à sa place
+  de: null, // là d'où elle part : l'endroit de l'impact, ou sa place à l'étape d'avant
+  q: null, // où elle est : milieu, largeur, hauteur, échelle
+  b: null, // où est la goutte dans la plaque, et sa taille
   x: nb(0),
   y: nb(0),
   w: nb(0),
   h: nb(0),
-  r: 0, // elle ondule encore un peu en arrivant
+  r: 0, // la goutte ondule encore un peu en arrivant
+  o: 0, // la plaque aussi, après un choc
+  inv: false, // ses deux couleurs sont échangées, une étape sur deux
+  boule: null, // la boule en vol
+  choc: null, // elle vient de s'écraser
+  N: [], // ce qui gicle
+  fin: false, // on referme
 };
-/* la goutte vise le jour choisi, ou le mois affiché. Il n'est pas à l'écran : elle disparaît */
-function viserGoutte() {
-  const z = (CAL.z = comp.querySelector('.cal')),
-    b = z?.querySelector('.grille [aria-pressed=true]');
-  if (!b) return void (CAL.b = null);
-  const Z = z.getBoundingClientRect(),
-    q = b.getBoundingClientRect(),
-    k = z.offsetWidth / Z.width || 1, // la carte grandit encore
-    r = Math.min(b.offsetWidth, b.offsetHeight);
-  CAL.b = [(q.left + q.width / 2 - Z.left) * k, (q.top + q.height / 2 - Z.top) * k, RDV.an ? b.offsetWidth : r + 3, r + 3];
-  CAL.r = 2.4;
+/* la goutte vise ce qu'on a choisi : un jour, un mois, une heure. Rien à montrer : elle disparaît.
+   Les distances viennent de la mise en page, pas de l'écran : ce qui glisse encore ne la trompe pas */
+function viserGoutte(b = comp.querySelector('.grille [aria-pressed=true]')) {
+  const z = (CAL.z = comp.querySelector('.plaque'));
+  if (!z || !b) return void (CAL.b = null);
+  let x = b.offsetWidth / 2,
+    y = b.offsetHeight / 2;
+  for (let n = b; n && n !== z; n = n.offsetParent) {
+    x += n.offsetLeft;
+    y += n.offsetTop - (n.parentNode.scrollTop || 0);
+  }
+  const rond = !!b.dataset.j, // un jour est dans un rond, le reste garde sa forme
+    r = Math.min(b.offsetWidth, b.offsetHeight) + 3;
+  if (!CAL.b || Math.hypot(CAL.b[0] - x, CAL.b[1] - y) > 6) {
+    CAL.r = 2.4;
+    z.classList.remove('posee');
+  }
+  CAL.b = [x, y, rond ? r : b.offsetWidth + 3, r];
+}
+const lieuDe = (z) => {
+  const q = z.getBoundingClientRect(),
+    o = cv.getBoundingClientRect().top; // la page peut être levée par le clavier : voir leverPage()
+  return [q.left + q.width / 2, q.top - o + q.height / 2, q.width, q.height, q.width / z.offsetWidth];
+};
+/* il crache une boule de peinture sur la carte. fin : ce qui arrive quand elle s'écrase */
+function cracher(fin) {
+  const t = pj([HD[0].v, HD[1].v, HD[2].v]),
+    [x, y, , h] = lieuDe(comp.querySelector('.plaque')),
+    B = (CAL.boule = { u: 0, de: [((t[0] / asp + 1) / 2) * W_, ((1 - t[1]) / 2) * H_], a: [x, y - h * 0.04] });
+  E.oc = 1.8; // sa couronne s'ouvre
+  E.agit = Math.max(E.agit, 0.8);
+  sVoix([3, 1], 0.06);
+  sGoutte(460, 0.13);
+  anim(
+    0.38,
+    (u) => (B.u = u),
+    () => {
+      CAL.boule = null;
+      E.oc = 0.6;
+      E.saut.w -= 2;
+      sPlouf(0.2);
+      sGoutte(210, 0.16);
+      const neuf = !CAL.q || CAL.fin;
+      CAL.o = 9;
+      Object.assign(CAL, { de: neuf ? [...B.a, 40, 40] : plaqueLa(), k: nb(0), w: nb(0), h: nb(0), fin: false });
+      CAL.choc = { t: 0, neuf, a: B.a, B: [0, 1, 2, 3, 0].map((c) => [c, rr(0.18, 0.82), Math.random()]) };
+      gicler(B.a[0], B.a[1], 1);
+      fin();
+    },
+  );
+}
+/* quelques gouttes partent de tous les côtés, puis retombent */
+const gicler = (x, y, f) => {
+  const a = rr(0, 6.28);
+  CAL.N = [0, 1, 2, 3].map((i) => {
+    const b = a + i * 1.57 + rr(-0.5, 0.5),
+      v = rr(300, 560) * f;
+    return { x: x + Math.cos(b) * 60, y: y + Math.sin(b) * 60, vx: Math.cos(b) * v, vy: Math.sin(b) * v - 220 * f, r: rr(5, 11) };
+  });
+};
+/* où en est la plaque : elle part de l'impact, ou de sa place d'avant, et en refermant, elle coule vers le bas */
+function plaqueLa() {
+  const [x, y, l, h] = CAL.q,
+    k = CAL.k.v,
+    p = Math.min(1, k),
+    d = CAL.de || CAL.q;
+  if (CAL.fin) return [x, y + (h / 2) * (1 - p), Math.max(16, l * Math.pow(p, 0.55)), Math.max(12, h * k)];
+  return [mix(d[0], x, k), mix(d[1], y, k), Math.max(14, mix(d[2], l, k)), Math.max(12, mix(d[3], h, k))];
+}
+/* le calendrier ne se voit que dans la plaque qui s'ouvre. Le mail et le message, là où elle vient de partir */
+function decouvrir(z) {
+  const c = z.matches('.cal') ? z : comp.querySelector('.champs'),
+    q = lieuDe(c),
+    [X, Y, w, t] = plaqueLa(),
+    b = (n) => Math.max(0, n / q[4]).toFixed(1) + 'px ',
+    [haut, bas] = [q[1] - q[3] / 2, q[1] + q[3] / 2];
+  c.style.clipPath =
+    calme || CAL.k.v > 0.985
+      ? ''
+      : c === z
+        ? `inset(${b(Y - t / 2 - haut + 3)}${b(q[0] + q[2] / 2 - X - w / 2 + 3)}${b(bas - Y - t / 2 + 3)}${b(X - w / 2 - q[0] + q[2] / 2 + 3)}round 24px)`
+        : `inset(0 0 ${b(bas - Y + t / 2 + 6)}0)`;
 }
 function vivreCalendrier(dt) {
   const z = CAL.z,
-    vu = !!z && z.isConnected && L.id === 'rdv' && comp.classList.contains('in');
-  if (!vu && CAL.k.v < 0.02) {
-    if (CAL.q) Object.assign(CAL, { q: null, z: null, b: null });
-    CAL.k.v = CAL.k.w = CAL.w.v = CAL.h.v = 0;
+    vu = !!z && z.isConnected && L.id === 'rdv' && comp.classList.contains('in') && !comp.classList.contains('nue');
+  for (const g of CAL.N) {
+    g.vy += 1300 * dt;
+    g.x += g.vx * dt;
+    g.y += g.vy * dt;
+    g.r -= dt * 9;
+  }
+  CAL.N = CAL.N.filter((g) => g.r > 1 && g.y < H_ + 20);
+  if (!vu && CAL.k.v < 0.03) {
+    if (CAL.q) {
+      Object.assign(CAL, { q: null, de: null, b: null, inv: false, choc: null, fin: false });
+      Object.assign(RDV, { m: 0, an: 0 }); // en rouvrant, on revient au mois du jour choisi
+    }
+    CAL.k.v = CAL.k.w = CAL.w.v = CAL.h.v = CAL.w.w = CAL.h.w = 0;
     return;
   }
-  const ne = !CAL.q || !CAL.w.v; // elle naît sur place
+  const ne = !CAL.q || CAL.w.v < 9; // la goutte naît sur place
   if (vu) {
-    const q = z.getBoundingClientRect();
-    CAL.q = [q.left + q.width / 2, q.top + q.height / 2, q.width, q.height, q.width / z.offsetWidth];
+    CAL.q = lieuDe(z);
+    CAL.fin = false;
+  } else if (!CAL.fin) {
+    // on referme : la peinture coule vers lui
+    CAL.fin = true;
+    CAL.o = 7;
+    if (!calme) gicler(CAL.q[0], CAL.q[1] + CAL.q[3] * 0.3, 0.6);
   }
-  const [x, y, , , e] = CAL.q,
+  const [x, y, l, h, e] = CAL.q,
     b = vu && CAL.b,
-    [X, Y] = b ? [x - CAL.q[2] / 2 + b[0] * e, y - CAL.q[3] / 2 + b[1] * e] : [CAL.x.v, CAL.y.v];
+    [X, Y] = b ? [x - l / 2 + b[0] * e, y - h / 2 + b[1] * e] : [CAL.x.v, CAL.y.v];
   if (calme || ne) Object.assign(CAL, { x: nb(X), y: nb(Y) });
   if (calme) Object.assign(CAL, { k: nb(+vu), w: nb(b ? b[2] * e : 0), h: nb(b ? b[3] * e : 0) });
   else
     for (let i = 0; i < 2; i++) {
-      res(CAL.k, +vu, vu ? 120 : 240, vu ? 17 : 28, dt / 2);
-      res(CAL.x, X, 190, 19, dt / 2);
-      res(CAL.y, Y, 190, 19, dt / 2);
-      res(CAL.w, b ? b[2] * e : 0, 200, 17, dt / 2);
-      res(CAL.h, b ? b[3] * e : 0, 200, 17, dt / 2);
+      res(CAL.k, +vu, vu ? 95 : 130, vu ? 15 : 23, dt / 2);
+      res(CAL.x, X, 230, 23, dt / 2);
+      res(CAL.y, Y, 230, 23, dt / 2);
+      res(CAL.w, b ? b[2] * e : 0, 200, 18, dt / 2);
+      res(CAL.h, b ? b[3] * e : 0, 200, 18, dt / 2);
     }
+  // le chiffre ne change de couleur que quand la goutte est arrivée dessous
+  if (vu) decouvrir(z);
+  if (b) z.classList.toggle('posee', Math.hypot(CAL.x.v - X, CAL.y.v - Y) < 9 && CAL.w.v > b[2] * e * 0.72 && CAL.k.v > 0.6);
   CAL.r *= Math.exp(-dt * 3.4);
+  CAL.o *= Math.exp(-dt * 3);
+  const c = CAL.choc;
+  if (c && (c.t += dt) > 0.85) {
+    if (!c.neuf) CAL.inv = !CAL.inv; // la nouvelle encre a tout recouvert
+    CAL.choc = null;
+  }
+}
+/* V : la plaque ou la goutte, puis ce qui déborde ; D : ce qui ondule ; N : ce qui gicle */
+function poserVerre(V, D, N, o) {
+  const b = [1e4, 1e4, -1e4, -1e4],
+    voir = (x, y, w, h) => {
+      b[0] = Math.min(b[0], x - w);
+      b[1] = Math.min(b[1], y - h);
+      b[2] = Math.max(b[2], x + w);
+      b[3] = Math.max(b[3], y + h);
+    };
+  for (let i = 0; i < V.length; i += 4) voir(...V.slice(i, i + 4));
+  for (const g of N) voir(g.x, g.y, g.r, g.r);
+  verser([...V, ...Array(24 - V.length).fill(0)], [D, 0, 0, 0, 0, 0], [...N.flatMap((g) => [g.x, g.y, g.r, 0]), ...Array(16 - 4 * N.length).fill(0)], b, {
+    gi: [V[0], V[1], 0, 0],
+    fus: 1,
+    encre: 0,
+    foc: 0,
+    plaque: 1,
+    ...o,
+  });
 }
 function dessinerCalendrier() {
-  const k = CAL.k.v;
-  if (!CAL.q || k < 0.03) return;
-  const [x, y, l, h, e] = CAL.q,
-    encre = { enc: E.enc, enb: E.enb, fus: 1, encre: 0, foc: 0, plaque: 1 },
-    poser = (x, y, w, h, r, o) => {
-      const V = Array(24).fill(0),
-        D = Array(6).fill(0);
-      V.splice(0, 4, x, y, w, h);
-      D[0] = r;
-      verser(V, D, Array(16).fill(0), [x - w, y - h, x + w, y + h], { ...encre, gi: [x, y, 0, 0], ...o });
-    };
-  poser(x, y, Math.max(5, mix(18, l, k) / 2), Math.max(5, mix(14, h, k) / 2), 0, { ray: 26 * e });
-  // en glissant, elle s'étire dans le sens où elle va
-  const vx = Math.min(16, Math.abs(CAL.x.w) * 0.016),
-    vy = Math.min(16, Math.abs(CAL.y.w) * 0.016),
-    w = (CAL.w.v * Math.min(1, k) + vx - vy * 0.4) / 2,
-    t = (CAL.h.v * Math.min(1, k) + vy - vx * 0.4) / 2;
-  if (w > 4 && t > 4 && k > 0.6) poser(CAL.x.v, CAL.y.v, w, t, CAL.r, { clair: 1 });
+  const { q, choc: c, boule: B, N } = CAL,
+    k = CAL.k.v,
+    encre = (inv) => (inv ? { enc: E.enb, enb: E.enc } : { enc: E.enc, enb: E.enb });
+  if (q && k > 0.03) {
+    const e = q[4],
+      p = Math.min(1, k),
+      u = c ? Math.min(1, c.t / 0.8) : 1;
+    const [X, Y, w, t] = plaqueLa(),
+      V = [X, Y, w / 2, t / 2];
+    // le choc : la peinture gonfle de chaque côté, sans se détacher, puis revient
+    if (c && u < 1)
+      for (const [cote, f, j] of c.B) {
+        const r = (15 + 15 * j) * clamp(Math.min(w, t) / 170, 0.36, 1), // sur un bouton, de plus petites
+          d = r * (1.15 - 1.6 * Math.pow(Math.sin(PI * Math.pow(u, 0.6)), 0.9));
+        V.push(cote % 2 ? X + (cote === 1 ? 1 : -1) * (w / 2 - d) : X - w / 2 + f * w, cote % 2 ? Y - t / 2 + f * t : Y + (cote ? 1 : -1) * (t / 2 - d), r, r);
+      }
+    poserVerre(V, CAL.o, N, { ...encre(CAL.inv), ray: 26 * e, fus: 1 + 24 * (1 - u) + (CAL.fin ? 14 : 0), ...(c && !c.neuf && { encre: Math.max(0.003, Math.min(1, c.t / 0.62)), gi: [...c.a, 0, 0] }) });
+    // la goutte. En glissant, elle s'étire dans le sens où elle va
+    const vx = Math.min(16, Math.abs(CAL.x.w) * 0.016),
+      vy = Math.min(16, Math.abs(CAL.y.w) * 0.016),
+      gw = (CAL.w.v * p + vx - vy * 0.4) / 2,
+      gh = (CAL.h.v * p + vy - vx * 0.4) / 2;
+    if (gw > 4 && gh > 4 && k > 0.6 && !CAL.fin) poserVerre([CAL.x.v, CAL.y.v, gw, gh], CAL.r, [], { ...encre(CAL.inv), clair: 1 });
+  } else if (N.length) poserVerre([-999, -999, 1, 1], 0, N, encre(false));
+  if (!B) return;
+  // la boule arrive vers nous, sa traîne derrière elle
+  const ou = (u) => [mix(B.de[0], B.a[0], u), mix(B.de[1], B.a[1], u) - Math.sin(PI * u) * H_ * 0.07],
+    g = mix(7, 27, Math.pow(B.u, 1.4));
+  poserVerre(
+    [...ou(B.u), g, g],
+    1.6,
+    [0.07, 0.15, 0.24].map((r, i) => {
+      const [x, y] = ou(Math.max(0, B.u - r));
+      return { x, y, r: g * [0.72, 0.46, 0.24][i] };
+    }),
+    { ...encre(q ? !CAL.inv : false), fus: 16 },
+  );
 }
 
 /* ---- le panneau ---- */
@@ -11722,38 +12124,33 @@ function contenuRdv(co, h, fin) {
       `<iframe class="agenda" title="Choisir un créneau dans l’agenda d’Ahmet" src="${ech(AGENDA_CADRE)}"></iframe>` +
       `<p class="secours">Rien ne s’affiche\u00a0? <a href="${ech(AGENDA)}" target="_blank" rel="noopener">Ouvrir l’agenda à part</a></p>`
     );
-  if (RDV.etat === '' || RDV.etat === 'attend')
-    return tete('On en parle quand\u00a0?') + '<p role="status">Je regarde l’agenda d’Ahmet…</p>';
-  if (!RDV.C.length)
+  if (!RDV.C.length && !enAttente())
     return (
       tete('On en parle quand\u00a0?') +
       '<p>Je ne vois aucun moment libre pour l’instant. Écrivez à Ahmet, il vous en proposera un.</p>' +
       `<div class="actes">${mail('Lui écrire')}</div>`
     );
   if (RDV.t) {
-    const quand = `${jourDe(RDV.t)} à ${heureDe(RDV.t)}`;
+    const d = new Date(RDV.t),
+      quand = `${jourDe(d)} à ${heureDe(d)}`;
     return (
-      tete(majuscule(quand)) +
-      `<form id="reserver" style="--c:${c}" novalidate>` +
-      `<div><label for="rmail">${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</label><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"><p class="sr" id="rnote" role="alert"></p></div>` +
-      `<div><label for="rmot">Votre message${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
-      note +
-      `<div class="actes"><button class="a" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
+      // le jour touché devient une petite page de calendrier ; à côté, le jour de la semaine et l'heure
+      `<div class="tete"><p class="page" style="--encre:${c}" aria-hidden="true"><b>${d.toLocaleDateString('fr-FR', { month: 'short' })}</b>${d.getDate()}</p>` +
+      h(`<span class="sr">${majuscule(quand)}</span><span aria-hidden="true">${majuscule(jourDe(d).split(' ')[0])}<br>à${NB}${heureDe(d)}</span>`, c).replace('style="', `style="font-size:${CAL.titre}px;`) +
+      `${fin()}</div><form id="reserver" class="formulaire ${CAL.forme}" style="--encre:${c}" novalidate><div class="champs">` +
+      `<label class="champ" for="rmail"><span>${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</span><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label>` +
+      `<label class="champ grand" for="rmot"><span>Votre message${m ? '' : ' (facultatif)'}</span><textarea id="rmot" rows="2" maxlength="600">${ech(R_.mots)}</textarea></label></div>` +
+      `<p class="sr" id="rnote" role="alert"></p>${note}` +
+      `<div class="actes"><button class="plaque" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
   }
-  const J = joursLibres(),
-    T = [...J.values()];
-  if (!J.has(RDV.j)) RDV.j = [...J.keys()][0];
-  Object.assign(RDV, { m: moisDu(RDV.j), an: 0 });
+  accorder(joursLibres());
   return (
     // sa réponse prend la place du titre : la carte garde sa taille
-    (RDV.note ? tete(fr_(RDV.note)).replace('<h2', '<h2 class="reponse"') : tete(RDV.dit ? 'À quelle heure\u00a0?' : 'On en parle quand\u00a0?')) +
+    (RDV.note ? tete(fr_(RDV.note)).replace('<h2', '<h2 class="reponse"') : tete(question())) +
     // sur un petit téléphone, son message attend le formulaire, où il se relit
     (m && H_ > 759 ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
-    // --n et --l : la place du mois le plus long, et du jour qui a le plus d'heures. La carte ne change donc jamais de taille
-    `<div class="cal" style="--encre:${c};--n:${Math.max(...[...J.keys()].map((t) => semainesDe(moisDu(t))))};--l:${Math.min(2, Math.ceil(Math.max(...T.map((l) => l.length)) / 4))}">` +
-    `<div class="entete">${enTeteCal(J)}</div><div class="grille" role="group" aria-label="Ses jours libres">${grilleCal(J)}</div>` +
-    `<div class="du" aria-live="polite">${heuresDe(J.get(RDV.j))}</div></div>`
+    calendrier(c)
   );
 }
 /* une fois le panneau affiché : l'horloge, le calendrier sur le bon jour, et le curseur au bon endroit */
@@ -11762,35 +12159,60 @@ function montrerRdv() {
     aig = d ? d.getHours() + d.getMinutes() / 60 : RDV.h;
   if (aig != null && aig !== E.heure_) reglerHorloge(Math.floor(aig), Math.round((aig % 1) * 60));
   RDV.h = null;
+  CAL.vu = moisVu();
   viserGoutte();
-  if (!d && clavier && document.activeElement !== champQ) comp.querySelector('[data-j][aria-pressed=true]')?.focus({ preventScroll: true });
+  // il ne l'a pas encore posé : il crache sa peinture sur la carte, et le calendrier apparaît dedans
+  if (CAL.z && !CAL.q && !calme) {
+    comp.classList.add('nue');
+    cracher(() => comp.classList.remove('nue'));
+  }
+  if (!d && clavier && document.activeElement !== champQ) comp.querySelector('[data-j][tabindex="0"]')?.focus({ preventScroll: true });
   // son mail vient du chat : le curseur reste dans la barre, et c'est à lui de toucher « Réserver »
   if (d && !RDV.recu && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
   lireCreneaux();
 }
-/* le panneau change de contenu : il se reforme autour */
+/* le panneau change de contenu. La carte reste ouverte : le calendrier change sur place, et d'une étape à l'autre,
+   il crache sa peinture. Elle ne se referme que si elle doit changer de taille */
 async function reformer() {
   while (L.occ && scene === 'atelier') await souffler(60);
   if (L.id !== 'rdv' || scene !== 'atelier') return;
-  occuper();
-  repos = 0;
-  cacher();
   const R = L.R,
-    d = calme ? 0 : 0.42;
-  L.dim = mesure(R);
+    [l, h] = L.dim,
+    dim = (L.dim = mesure(R)),
+    z = comp.querySelector('.plaque'),
+    d = calme ? 0 : 0.42,
+    suite = () => {
+      montrer(R);
+      L.occ = false;
+    };
+  repos = 0;
+  if (z && !CAL.fin && (RDV.C.length || enAttente()) && dim[0] === l && dim[1] === h) {
+    if (z.matches('.cal') && !RDV.t) {
+      accorder(joursLibres());
+      return refaireCal(Math.sign(moisVu() - CAL.vu));
+    }
+    occuper();
+    if (calme || (!z.matches('.cal') && RDV.t)) return suite();
+    comp.classList.add('change');
+    return cracher(suite);
+  }
+  occuper();
+  cacher();
   cadreComp();
   placer(d);
   E.agit = Math.max(E.agit, 0.6);
   sGoutte(380, 0.1);
-  apres(d + 0.05, () => {
-    montrer(R);
-    L.occ = false;
-  });
+  apres(d + 0.05, suite);
 }
 function prendreHeure(t) {
   if (L.occ) return;
   const d = new Date(t);
-  Object.assign(RDV, { t, note: '', ecrire: false, libre: false, recu: false });
+  Object.assign(RDV, { t, j: minuit(t), dit: true, m: 0, an: 0, note: '', ecrire: false, libre: false, recu: false });
+  const b = comp.querySelector(`[data-t="${t}"]`);
+  if (b) {
+    b.setAttribute('aria-pressed', 'true');
+    viserGoutte(b); // la goutte y saute, avant que la peinture n'arrive
+  }
   reglerHorloge(d.getHours(), d.getMinutes());
   sClic();
   sNote(d.getHours() % 7, 0.06);
@@ -11799,7 +12221,7 @@ function prendreHeure(t) {
 }
 function changerHeure() {
   if (L.occ) return;
-  Object.assign(RDV, { j: minuit(RDV.t), t: 0, dit: true, note: '', ecrire: false, libre: false, recu: false });
+  Object.assign(RDV, { j: minuit(RDV.t), dit: true, m: 0, an: 0, t: 0, note: '', ecrire: false, libre: false, recu: false });
   reformer();
 }
 
@@ -11862,6 +12284,7 @@ async function reserver() {
   RDV.part = true;
   b.disabled = true;
   b.textContent = 'Je réserve…';
+  CAL.o = 6; // la peinture remue tant qu'on attend
   if (matchMedia('(pointer:coarse)').matches) document.activeElement?.blur?.();
   E.agit = 1;
   sVoix([0, 1, 2], 0.06);
@@ -11890,7 +12313,7 @@ function reserve(t, la) {
   const n = dansJours(t),
     r = comp.getBoundingClientRect();
   RDV.C = RDV.C.filter((x) => x !== t);
-  Object.assign(RDV, { t: 0, j: 0, dit: false, libre: false, recu: false, note: '', ecrire: false });
+  Object.assign(RDV, { t: 0, j: 0, dit: false, m: 0, an: 0, libre: false, recu: false, note: '', ecrire: false });
   R_.mots = '';
   if (scene !== 'atelier') return;
   if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);
@@ -14163,6 +14586,7 @@ window.lui = {
   choisirT,
   jouerT,
   GLY,
+  CAL,
   P,
   plongerDans,
   lieu(s) {

@@ -8,7 +8,7 @@ const AGENDA = 'https://calendar.app.google/nDZJ39EcBwswfwx79'; // la page de re
 const AGENDA_CADRE =
   'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1cU8mdv0CSbf88_uj55efwCqEJxjrsGE5W4Y17mKzdB7xlUJ-3FQpBJvIewQ1WTdYdNPWK_sw4?gv=true';
 const BIO =
-  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Son métier, c’est de simplifier le vôtre.';
+  'Ahmet Uzun est ingénieur informatique, expert en architecture (RNCP niveau 7). Son métier, c’est de simplifier le vôtre.';
 const TARIF = '',
   TARIF_NOTE = 'par jour'; // par exemple '450 €' : il deviendra ce prix. Vide : il répond que ça dépend.
 /* ce qu'il maîtrise, par famille : le chat répond oui à tout ce qui est ici, et aux outils des projets */
@@ -294,7 +294,7 @@ const PARCOURS = [
   {
     quand: '2022 – 2026',
     t: 'École 42',
-    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
+    q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
     d: 'D’abord le C, les algorithmes et les réseaux. Puis l’IA, avec un réseau de neurones écrit de zéro.',
     aussi: 'Aussi le C++, la gestion de la mémoire, et un réseau de neurones qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,

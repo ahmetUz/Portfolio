@@ -38,7 +38,9 @@ function contenu(R) {
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
     // un écran trop bas n'a pas la place des pastilles sous la barre : les mêmes mots, dans la carte
-    pas = R.pas && !enVerre() ? '<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>' : '',
+    pas = R.pas && !enVerre() ? `<div class="pas">${[['avant', 'Précédent', 'M12.4 4.2 6.6 10l5.8 5.8'], ['suite', 'Suivant', 'M7.6 4.2l5.8 5.8-5.8 5.8']]
+      .map(([a, t, d]) => `<button type="button" data-a="${a}" aria-label="${t}"><span>${t}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`)
+      .join('')}</div>` : '',
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -59,7 +61,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Racontez-\u2060moi votre problème') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      `<form style="--encre:${co}"><label class="champ" for="mots"><span>Avec vos mots, même si c’est flou.</span><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -79,31 +81,54 @@ const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
+// le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
+const sousMenu = () => (portrait() ? 0 : clamp((H_ - 640) * 0.2, 0, 30));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
 function mesure(R) {
   const p = portrait(),
-    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, W_ * 0.52)),
+    // le calendrier a besoin d'un peu plus de large quand la fenêtre est étroite
+    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
   jauge.className = classe(R);
-  jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
+  const remplir = () => (jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '')),
+    etait = { ...RDV },
+    rdv = R.id === 'rdv';
+  // un rendez-vous garde la taille de son calendrier, même devant le formulaire
+  if (rdv) Object.assign(RDV, { t: 0, note: '' });
+  remplir();
   // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    entiere = jauge.querySelector('.agenda')
-      ? 700
-      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52),
-    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
-  jauge.textContent = '';
+    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
+  if (rdv) ajusterCal(place(R.dem && H_ >= 760));
+  const entiere = jauge.querySelector('.agenda')
+    ? 700
+    : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52);
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
   // sur un petit téléphone, le calendrier prend toute la place, et le formulaire après lui : la barre ne saute pas de l'un à l'autre
-  if (H_ < 480 || (R.id === 'rdv' ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
-  return [w, Math.round(Math.min(entiere, place(R.dem)))];
+  if (H_ < 480 || (rdv ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
+  const h = Math.round(Math.min(entiere, place(R.dem)));
+  if (rdv && jauge.querySelector('.cal')) {
+    const t = +new Date(2026, 8, 30, 16, 30); // le titre le plus long : « Mercredi 30 septembre à 16 h 30 »
+    Object.assign(RDV, { t, C: [t], etat: 'pret' });
+    remplir();
+    ajusterForm(h);
+  }
+  // un projet : l'aperçu laisse toujours lire le titre, sans défiler
+  const v = longue(R) && !et.length && jauge.querySelector('.vue'),
+    t = v && v.nextElementSibling;
+  hVue = v ? Math.max(70, h - jauge.querySelector('.actes').offsetHeight - (t.offsetTop + t.offsetHeight - v.offsetHeight) - 46) : 0;
+  jauge.textContent = '';
+  Object.assign(RDV, etait);
+  return [w, h];
 }
+let hVue = 0;
 function poserFiche() {
   const r = L.r;
+  comp.style.setProperty('--vue', hVue ? hVue + 'px' : 'none');
   Object.assign(comp.style, {
     left: r.gx.toFixed(1) + 'px',
     top: r.top.toFixed(1) + 'px',
@@ -114,7 +139,7 @@ function poserFiche() {
     e = jalonsDe(d);
   // un téléphone qu'on tourne : on reste sur l'étape qu'on lisait
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
-  if (CAL.z) viserGoutte();
+  rhabiller();
   bords(d);
 }
 let clavier = false,
@@ -125,7 +150,7 @@ function montrer(R) {
   if (R.genre === 'mot') {
     dire(
       R.d,
-      [...(R.act || []), ['Fermer', 'fermer']],
+      R.act,
       false,
       R.v === '?' ? 'Je ne sais pas' : R.v === '♥' ? 'Un cœur' : R.v,
     );
@@ -531,8 +556,20 @@ for (const [k, t] of [
     rangerGouttes();
     ouvrir(k);
   };
-  $('nav').insertBefore(b, $('son'));
+  $('son').before(b);
 }
+/* sur un téléphone, les pages, le son et la version texte sont rangés dans un panneau. Choisir une page, ou toucher à côté, le referme */
+function ouvrirMenu(v) {
+  const b = $('menu');
+  if (v === body.classList.contains('menu')) return;
+  body.classList.toggle('menu', v);
+  b.setAttribute('aria-expanded', v);
+  b.setAttribute('aria-label', v ? 'Fermer le menu' : 'Ouvrir le menu');
+  sClic();
+  if (clavier) (v ? $('routes').firstElementChild : b).focus();
+}
+$('menu').onclick = () => ouvrirMenu(!body.classList.contains('menu'));
+$('nav').addEventListener('click', (e) => e.target.closest('#menu,#son') || ouvrirMenu(false));
 function coller() {
   if (!L.r || !comp.classList.contains('in')) return;
   const r = L.r,
@@ -590,7 +627,7 @@ addEventListener(
     const b = e.target.closest?.('button,a,input,textarea,label') || null;
     if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
     // « Retour » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
-    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
+    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter,#menu,#son') && !(b.type === 'submit' && champQ.value.trim())))) {
       presser();
       if (b) {
         e.preventDefault();
@@ -640,7 +677,8 @@ addEventListener(
 addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') clavier = true;
   if (e.key === 'Escape') {
-    if (L.id) fermer();
+    if (body.classList.contains('menu')) ouvrirMenu(false);
+    else if (L.id) fermer();
     else if (!$('texte').hidden) texte(false);
     else if ($('dire').classList.contains('in') && scene === 'atelier') taire();
   }
@@ -851,9 +889,9 @@ function texte(v) {
   if (v) {
     $('texte').querySelector('h2').focus();
     rdvTexte();
-  } else $('lien').focus();
+  } else $(portrait() ? 'menu' : 'lien').focus();
 }
-$('lien').onclick = () => texte(true);
+$('lien').onclick = $('ecrit').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
   `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;

@@ -71,7 +71,7 @@ void main() {
   float co = smoothstep(.0, .55, x), lu = dot(c, vec3(.3, .6, .1));
   c = mix(c*(1.02-.18*lu), c*mix(.62, .40, smoothstep(.1, .9, lu))+.018, co);
   // l'encre de la question monte dans le verre
-  if(encre>.002&&barre>.5) {
+  if(encre>.002&&barre>.5&&plaque<.5) {
     float D = length((p-gi.xy)*vec2(.62, 1.));
     vec2 w = p*.017+vec2(-time*.10, time*.05);
     float f = fb(w+1.7*vec2(fb(w*1.3+time*.05), fb(w*1.3+7.))), va = smoothstep(.0, 1., encre*1.35-D/(60.+520.*encre)+(f-.5)*.85)*barre;
@@ -79,14 +79,16 @@ void main() {
     c = mix(c, ic, va*.80*smoothstep(.0, .35, x));
   }
   // le calendrier : une plaque pleine de l'encre du géant, assez sombre pour qu'on y lise en blanc.
-  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre
+  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre.
+  // encre : une boule de peinture vient de s'écraser en gi, et ses deux couleurs, échangées, recouvrent tout
   if(plaque>.5) {
     vec2 w = (zo-n*of*1.5)*.0085+vec2(-time*.020, time*.013);
-    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-g.y)/g.w*.5+.5, 0., 1.);
-    vec3 ic = ton(mix(enc, enb, smoothstep(.30, .76, f)*.80)*1.15);
-    float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .40);
+    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-V[0].y)/V[0].w*.5+.5, 0., 1.), m = smoothstep(.30, .76, f)*.80, va = 0.;
+    if(encre>.002)va = 1.-smoothstep(-.05, .05, length(p-gi.xy)/620.+(fb(p*.022+5.)-.5)*.34-encre*1.25+.22);
+    vec3 ic = ton(mix(mix(enc, enb, m), mix(enb, enc, m), va)*1.15);
+    float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .38);
     // on baisse la lumière sans salir la couleur, un peu plus vive en haut, où le jour arrive
-    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h);
+    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h)+va*(1.-va)*.9; // le bord de la peinture fraîche brille
     c = mix(c, clair>.5?mix(ic, vec3(.985), .30+.66*smoothstep(.0, .7, x)):so, smoothstep(.0, .30, x));
   }
   // la goutte qui envoie
@@ -168,8 +170,7 @@ ENC = encreAuHasard();
 function viserVerre() {
   const p = portrait(),
     B = VB.g[0],
-    m = VB.mode,
-    compo = body.classList.contains('compo');
+    m = VB.mode;
   let w,
     h,
     x = W_ / 2,
@@ -187,13 +188,13 @@ function viserVerre() {
     if (VB.mini && !p) y = Math.min(H_ * 0.69, Math.max(y, VB.mini + h / 2));
     VB.haut = mix(VB.haut || y, y, 0.06);
     y = VB.haut;
-    if (bas < H_ - 120) y = Math.min(y, bas - h / 2 - 12);
   } else if (m === 'bas') {
     w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
-    y = p ? (compo ? H_ - 8 - h / 2 : H_ - 60 - h / 2) : H_ - 20 - h / 2;
+    y = H_ - (p ? 8 : 20) - h / 2;
     if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
-    if (bas < H_ - 120) y = bas - h / 2 - 8;
+    // devant une carte, la barre ne monte pas dessus : c'est toute la page qui se lève. Voir leverPage()
+    if (bas < H_ - 120 && L.genre !== 'fiche') y = bas - h / 2 - 8;
   } else {
     w = 34;
     h = 34;
@@ -221,7 +222,8 @@ function viserVerre() {
   for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
   let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
   if (vues)
-    for (const l of L_) {
+    for (const l of p ? L_.slice(0, 2) : L_) {
+      if (p && Y + 44 > H_) break; // sur un téléphone : deux lignes au plus, dans l'écran
       let X = x - l.w / 2;
       for (const s of l.s) {
         Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
@@ -241,8 +243,40 @@ function mesurerVerre() {
     s.H = s.e.offsetHeight;
   });
 }
+/* le clavier d'un téléphone recouvre le bas de l'écran. Devant lui, ou devant une carte, toute la page se lève, comme dans une messagerie :
+   juste assez pour voir ce qu'on écrit et, dans une carte, le bouton qui l'envoie. Un iPhone la lève parfois lui-même : on ne fait que compléter */
+const LEVE = { v: nb(0), y: 0 };
+function leverPage(dt) {
+  const vv = window.visualViewport,
+    a = document.activeElement,
+    haut = (e) => {
+      let y = L.r?.top || 0;
+      for (let n = e; n && n !== comp; n = n.offsetParent) y += n.offsetTop - (n.offsetParent?.scrollTop || 0);
+      return y;
+    };
+  let m = 0;
+  if (vv && vv.scale < 1.1 && (L.genre === 'fiche' || VB.mode === 'centre') && /^(INPUT|TEXTAREA)$/.test(a?.tagName)) {
+    const bas = vv.height + vv.offsetTop,
+      B = VB.g[0];
+    if (a === champQ) m = B.cy + B.ch / 2 + 8 - bas;
+    else if (comp.contains(a) && bas < H_ - 60) {
+      const b = a.form?.querySelector('[type=submit]') || a,
+        y = haut(a) - vv.offsetTop;
+      m = Math.min(haut(b) + b.offsetHeight + 12 - bas, Math.max(y - 34, y + a.offsetHeight + 12 - bas));
+    }
+  }
+  m = clamp(m, 0, H_ * 0.62);
+  if (calme) LEVE.v = nb(m);
+  else res(LEVE.v, m, 190, 27, dt);
+  const y = Math.round(LEVE.v.v);
+  if (y === LEVE.y) return;
+  // chaque élément se lève, pas la page entière : un iPhone croirait qu'elle déborde, et zoomerait
+  body.style.setProperty('--leve', -(LEVE.y = y) + 'px');
+  body.classList.toggle('leve', y > 0);
+}
 function vieDuVerre(dt) {
   viserVerre();
+  leverPage(dt);
   const B = VB.g[0],
     f = (k) => 1 - Math.exp(-k * dt);
   for (const s of VB.g) {

@@ -69,7 +69,7 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 ### Comment le géant réagit
 
-Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer »). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
+Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer » sur une carte, la flèche du haut, ou un toucher à côté). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
 
 Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge le fait accélérer, plusieurs encore davantage : `allure()`, dans le même fichier.
 
@@ -113,7 +113,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `serveur/consignes.mjs` | ce que l’IA sait et a le droit de dire |
 | `sons/` | le script qui compose l'ambiance |
 | `src/apercus.js` | ce qu'on voit dans la fenêtre d'un projet |
-| `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles |
+| `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles. Une règle pour les boutons : du verre sur ce qu'on touche, de l'uni sous ce qu'on lit et ce qu'on écrit, un seul bouton en verre par carte ou par réponse, et jamais deux barres de verre l'une contre l'autre. Le bouton d'une réponse a la couleur de la peinture ; devant les projets, il est blanc, comme « Ouvrir ». Sur un téléphone, les pages, le son et la version texte sont dans le menu, en haut : `ouvrirMenu()` |
 | `blender/` | la chambre en 3D |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | l'icône de l'onglet et de l'écran d'accueil |
 | `partage.jpg` | l'image de l'aperçu quand on partage le lien ; ses balises `og:` sont en haut de `src/page.html`, avec l'adresse du site |
@@ -128,7 +128,7 @@ Qui répond à un message ?
 
 La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`.
 
-Après chaque réponse, la barre propose la suite. Pour une réponse écrite d'avance, les questions sont dans `SUITES`, dans `src/suites.js`, et l'humeur du géant dans `HUMEUR_DE`. Quand Claude répond lui-même, il choisit les deux.
+Après chaque réponse, la barre propose la suite. Pour une réponse écrite d'avance, les questions sont dans `SUITES`, dans `src/suites.js`, et l'humeur du géant dans `HUMEUR_DE`. Quand Claude répond lui-même, il choisit les deux. Une réponse n'a qu'un bouton, sa première action (`act`) : la deuxième passe dans ces questions, et rien n'y est dit deux fois.
 
 Pour l’activer sur Vercel :
 
@@ -146,7 +146,9 @@ Le visiteur choisit un jour dans un calendrier, puis une heure, laisse son mail,
 
 Il peut aussi le dire dans le chat : « le 12 janvier à 16 h 30 », « mardi », « la semaine prochaine ». Le géant choisit alors le moment lui-même, ou propose le plus proche. C'est `quand()`, dans `src/cerveau.js`, qui comprend les dates, et `viser()`, dans `src/rdv.js`, qui choisit.
 
-Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`.
+Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`. Le géant crache une boule de peinture pour l'ouvrir (`cracher()`). Une fois l'heure choisie, il recommence, et toute la peinture se rassemble dans le bouton « Réserver ». Le mail et le message, eux, sont sur un fond uni.
+
+La taille des jours et la place des heures, dessous ou à côté, se calculent dans la place que laisse la carte : `ajusterCal()`. Rien n'est réglé pour un écran précis, donc rien ne se chevauche. Feuilleter les mois ne choisit jamais un jour : seul le visiteur choisit.
 
 Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine. Il est découpé en demi-heures. Tout autre événement posé par-dessus ferme les créneaux qu'il touche.
 
