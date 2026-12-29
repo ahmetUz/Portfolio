@@ -117,6 +117,8 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `blender/` | la chambre en 3D |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | l'icône de l'onglet et de l'écran d'accueil |
 | `partage.jpg` | l'image de l'aperçu quand on partage le lien ; ses balises `og:` sont en haut de `src/page.html`, avec l'adresse du site |
+| `vercel.json` | l'ancienne adresse, portfolioauzun.vercel.app, renvoie vers www.ahmetuzun.dev (sauf `/api`, pour les pages encore ouvertes) |
+| `robots.txt`, `sitemap.xml` | pour les moteurs de recherche. L'adresse du site est écrite dans ces trois fichiers et en haut de `src/page.html` : si elle change, les changer tous |
 
 ## L’IA du chat
 
