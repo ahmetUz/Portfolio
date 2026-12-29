@@ -36,19 +36,13 @@ const DEVISE = 'Racontez-moi votre monde. On le construit ensemble.';
 
 /* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
    premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
-   En arrivant, il dit pourquoi on est là : en savoir plus sur Ahmet. Ce qu'il est, il n'en parle que si on le lui demande.
+   Quand on arrive, il se tait, puis pose une seule question : ce qu'on veut savoir sur Ahmet. Ce qu'il est, il n'en parle que si on le lui demande.
    Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Il ne le vante pas. Tout texte ajouté doit suivre cette histoire.
 
    COMMENT ON ÉCRIT ICI. Des phrases courtes et claires : la réponse d'abord. Jamais de deux-points dans un texte affiché.
    Un seul mot par idée : « problème », « message », « transmettre ». Le rendez-vous ne se propose que si on en parle */
 const ESPRIT = {
-  recit: [
-    'Vous entrez dans l’ordi d’Ahmet.', // pendant qu'on traverse le code
-    'Plus bas, sous le code, quelqu’un vous écoute.', // il sort de l'eau et vous découvre
-    'Je crois que je suis né du premier projet d’Ahmet.', // il a allumé la lampe
-    'Et je sais pourquoi vous êtes dans son ordi. Vous voulez en savoir plus sur lui.',
-  ],
-  repos: 'Que voulez-vous savoir sur Ahmet\u00a0?', // ce qui reste écrit ensuite
+  repos: 'Que voulez-vous savoir sur Ahmet\u00a0?', // sa seule phrase quand on arrive, et ce qui reste écrit ensuite
   bio: 'Ce que je suis, je ne le sais pas moi-même. Je crois que je suis né du premier projet d’Ahmet.', // seulement si on lui demande qui il est
   histoire: [
     'D’où je viens\u00a0? Je ne sais pas vraiment.',
@@ -212,7 +206,7 @@ const PROJETS = [
     lien: 'https://www.esterfinance.com',
     img: 'ester',
     film: 'films/ester.mp4',
-    q: 'Des outils internes déjà là, à optimiser et à réunir.',
+    q: 'Des outils internes déjà là, à améliorer en continu.',
     d: 'ESTER conseille les entreprises et les investisseurs sur les taux et les devises.',
     suite: [
       ['Objectif', 'Comprendre le métier, améliorer chaque processus, et garder les données en interne.'],
@@ -225,7 +219,7 @@ const PROJETS = [
           'Compléments pour Excel, Outlook et PowerPoint, et tâches automatisées comme les rapports et les mails.',
         ],
       ],
-      ['Résultat', 'Toujours en cours. Prochaine étape, réunir tous les outils autour d’une base de données repensée, pour plus de solidité et de sécurité.'],
+      ['Résultat', 'Toujours en cours.'],
     ],
     aussi: [
       'Il y est ingénieur informatique full-stack .NET. La plupart des outils existaient déjà : il les fait évoluer.',

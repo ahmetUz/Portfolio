@@ -1233,10 +1233,6 @@ function voler() {
     apres((0.5 + i * 0.42) / V_, () => sNote([0, 2, 4, 5, 4, 2, 0, 3, 1][i], 0.05, 0, 1.4));
   apres(1.0 / V_, () => bruit(700, 240, 0.13, 2.6, 0.6, 'lowpass'));
   apres((VOL.D * 0.62) / V_, () => bruit(300, 900, 0.1, 2.2, 0.5, 'lowpass'));
-  if (!court && !apresPlongee)
-    apres(1.2, () => {
-      if (scene === 'plongee') dire(ESPRIT.recit[0]);
-    });
 }
 /* on a demandé quelque chose dès l'accueil : sa tête sort de l'eau, la lampe s'allume, et il s'en occupe. La rencontre attendra */
 function surgir() {
@@ -1279,7 +1275,6 @@ function rencontre() {
     null,
     0.75,
   );
-  apres(1.5, () => dire(ESPRIT.recit[1]));
   apres(2.6, () => {
     E.penche = 0.24;
   });
@@ -1445,13 +1440,10 @@ function ouvert() {
   if (court) return devise();
   apres(0.5, () => {
     if (libre()) {
-      dire(ESPRIT.recit[2]);
+      dire(ESPRIT.repos); // jusque-là, il n'a rien dit
       E.agit = Math.max(E.agit, 0.3);
       E.saut.w += 3;
     }
-  });
-  apres(calme ? 4 : 5.0, () => {
-    if (libre()) dire(ESPRIT.recit[3]);
   });
 }
 /* ce qui reste écrit quand personne ne parle */
