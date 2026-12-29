@@ -313,10 +313,11 @@ const PARCOURS = [
     css: '#2a2c31',
   },
 ];
+/* SA MÉTHODE : à chaque étape, un verbe écrit en gros, puis ce qui se passe */
 const METHODE = [
-  'D’abord, il écoute. Sans proposer de solution.',
-  'Il redit le problème avec vos mots, jusqu’à ce que ce soit le bon.',
-  'Il montre vite une première version, puis vous l’améliorez ensemble.',
+  ['Écouter', 'Vous racontez votre métier, et ce qui coince. Pas de solution avant d’avoir compris.'],
+  ['Comprendre', 'Il redit le problème avec vos mots, jusqu’à ce que vous disiez « c’est ça ».'],
+  ['Construire', 'Une première version arrive vite. Vous l’essayez, puis vous l’améliorez ensemble.'],
 ];
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
