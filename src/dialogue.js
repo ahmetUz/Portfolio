@@ -1252,8 +1252,10 @@ function demander(txt, sur = false, de) {
 function repondre(rep) {
   if (rep.fait) return rep.fait();
   if (rep.vue === 'projets') {
-    if (rep.de && !L.id) suivreTete(rep.de);
-    return voirProjets();
+    const suit = rep.de && !L.id;
+    voirProjets(); // d'abord : il arrête tout ce qui était en cours, et la goutte avec
+    if (suit) suivreTete(rep.de);
+    return;
   }
   if (vue !== 'parle') {
     vue = 'parle';
