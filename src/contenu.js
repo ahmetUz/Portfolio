@@ -31,7 +31,7 @@ const SUR_LUI = {
 };
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'Mon métier, c’est de simplifier le vôtre.';
+const DEVISE = 'J’écoute, je comprends, et on crée ensemble.'; // les trois étapes de METHODE, plus bas
 
 /* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
    premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
@@ -317,7 +317,7 @@ const PARCOURS = [
 const METHODE = [
   ['Écouter', 'Vous racontez votre métier, et ce qui coince. Pas de solution avant d’avoir compris.'],
   ['Comprendre', 'Il redit le problème avec vos mots, jusqu’à ce que vous disiez « c’est ça ».'],
-  ['Construire', 'Une première version arrive vite. Vous l’essayez, puis vous l’améliorez ensemble.'],
+  ['Créer', 'Une première version arrive vite. Vous l’essayez, puis vous l’améliorez ensemble.'],
 ];
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
