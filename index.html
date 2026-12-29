@@ -78,7 +78,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .fiche h2{margin:0 0 .42em;font-size:clamp(29px,3.1vw,40px);line-height:1;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
 .fiche p{margin:0 0 14px;text-wrap:pretty}.fiche .dit{font-size:clamp(20px,1.8vw,24px);line-height:1.28;font-weight:700}.fiche .petit{font-size:18px;overflow-wrap:anywhere}
 .fiche label{display:block;margin-bottom:8px}.fiche textarea{display:block;width:100%;resize:none;padding:14px 16px;font-size:19px;line-height:1.4;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche textarea:focus{outline:3px solid var(--noir);outline-offset:0}
-.actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.actes:has(.pas){gap:10px 16px}.pas{display:flex;gap:14px;margin-left:auto}.pas button{gap:7px;text-decoration:none}.pas span{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.pas svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.actes .a:hover{background:var(--noir)}
+.actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.pas{display:flex;gap:18px;margin-left:auto}.actes .a:hover{background:var(--noir)}
 .essais{display:flex;flex-wrap:wrap;gap:8px}.essais button{min-height:44px;padding:0 16px;background:#e4e4e1;font-weight:700;font-size:16px}.essais button:hover{background:var(--noir);color:var(--blanc)}
 .fiche ul,.fiche ol{margin:0;padding:0;list-style:none}.fiche li{margin-bottom:12px;text-wrap:pretty}.fiche ol{counter-reset:n}.fiche ol li{counter-increment:n;padding-left:42px;position:relative}.fiche ol li::before{content:counter(n);position:absolute;left:0;top:-.08em;font-size:30px;line-height:1;font-weight:800;color:#7d4e00}
 /* la carte d'un projet défile ; ses boutons restent en bas */
@@ -117,9 +117,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
 #texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
-@media(max-width:1180px),(max-height:480px){.actes:has(.pas){gap:4px 12px}.pas{gap:8px}.pas span{display:none}.pas button{justify-content:center;width:44px;height:44px;min-height:44px;border-radius:50%;background:#e3e3de}}@media(hover:hover) and (max-width:1180px){.pas button:hover{background:#d3d3cd}}
+@media(max-height:640px){.actes:has(.pas),.pas{gap:4px 10px}.actes:has(.pas){font-size:14px}.actes:has(.pas) .a{padding:0 10px}}@media(max-height:480px) and (max-width:800px){.actes:has(.pas){font-size:12.5px}.actes:has(.pas),.pas{gap:4px 8px}.actes:has(.pas) .a{padding:0 7px}}
 @media(max-aspect-ratio:95/100){:root{--nom:clamp(38px,11.8vw,92px)}#etapes{top:58%}.compo #nav button:not(#son):not(#remonter){opacity:0;visibility:hidden}.compo #nav{pointer-events:none}.compo #nav button{pointer-events:auto}#titre{top:18px;left:20px;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}#titre button{pointer-events:auto}#role{font-size:18px;margin-top:.5em}#nav{left:0;right:0;top:auto;bottom:10px;justify-content:space-between;padding:0 18px;gap:8px}#nav button{font-size:15px}#nav #son{position:fixed;right:18px;top:12px;font-size:15px}#lien{left:auto;right:18px;bottom:auto;top:46px;font-size:14px}#phrase{font-size:15px;max-width:17em}#entrer{margin-top:auto;align-self:stretch;min-height:58px;font-size:18px}[data-s=haut] #nav button:not(#son){display:none}#nav #remonter{position:fixed;right:112px;top:12px}#dire{left:20px;font-size:clamp(18px,4.9vw,25px)}.defile .vue{margin-bottom:15px}.projet .actes{gap:4px 14px}.projet .actes .a{padding:0 17px}#dire.bas{bottom:121px;font-size:16px;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000}#dire .actes{margin-top:10px;font-size:16px}#dire .actes button,#dire .actes a{min-height:44px}#q{font-size:18px;padding-left:22px}.sug{font-size:14px;padding:0 12px}.fiche{font-size:16px;line-height:1.42}.fiche h2{font-size:27px}.fiche .dit{font-size:19px}.actes{gap:6px 20px;margin-top:14px}}
-@media(max-aspect-ratio:95/100) and (max-width:600px){.actes:has(.pas){gap:4px 10px}.actes:has(.pas) .a{padding:0 12px}.pas{gap:6px}.pas button{width:42px}}@media(max-width:380px){.actes:has(.pas){gap:4px 8px;font-size:15px}.actes:has(.pas) .a{padding:0 9px}.pas{gap:4px}.pas button{width:40px}}
 @media(max-height:599px) and (max-aspect-ratio:95/100){.legende span{display:none}}
 @media(max-aspect-ratio:95/100){.outils{display:block}.outils dd{margin-bottom:10px}}
 @media(max-height:700px){#dire.long{font-size:15.5px;line-height:1.22}}
@@ -5890,9 +5889,13 @@ function ouvrir(id) {
   oublier();
   const p = PROJETS[id.slice(1)],
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
+  const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  proposer(suitesDe(...k));
-  return devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+  // un projet : on passe au voisin d'une pastille, sous la barre
+  R.pas = k[0] === 'projet' || (id === 'noir' && (vue === 'projets' || feuillette));
+  proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
+  if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
+  return devenir(R);
 }
 function fermer(suite) {
   if (!L.id || L.sort) return;
@@ -5904,6 +5907,7 @@ function fermer(suite) {
   occuper();
   L.sort = true;
   feuillette = false;
+  sansPas();
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -6551,6 +6555,7 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
+  sansPas();
   oublier();
   AV = [];
   E.bras = null;
@@ -7600,9 +7605,8 @@ function contenu(R) {
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
-    fleche = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,
-    // à droite, toujours au même endroit : on feuillette les projets sans bouger la souris
-    pas = `<div class="pas"><button type="button" data-a="avant" aria-label="Précédent">${fleche('M16 10H4M9.2 4.8 4 10l5.2 5.2')}<span>Précédent</span></button><button type="button" data-a="suite" aria-label="Suivant"><span>Suivant</span>${fleche('M4 10h12M10.8 4.8 16 10l-5.2 5.2')}</button></div>`,
+    // un écran trop bas n'a pas la place des pastilles sous la barre : les mêmes mots, dans la carte
+    pas = R.pas && !enVerre() ? `<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>` : '',
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -7621,7 +7625,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), vue === 'projets' || feuillette ? pas : '')}</form>`
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -7657,7 +7661,7 @@ function mesure(R) {
     entiere = jauge.querySelector('.agenda')
       ? 700
       : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
-    place = (s) => basDe(s) - (p ? H_ * (longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
+    place = (s) => basDe(s) - (p ? H_ * (longue(R) ? (R.pas && s ? 0.225 : 0.3) : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
   if (H_ < 480 || (entiere > place(true) && R.id !== 'rdv' && !(longue(R) && !et.length))) R.dem = false;
@@ -7679,6 +7683,19 @@ function poserFiche() {
 }
 let clavier = false,
   feuillette = false; // on passe d'un projet à l'autre avec « Précédent » et « Suivant »
+/* la carte voisine, dans l'ordre du tunnel, « Votre problème » compris. Au bout, on repart du début.
+   de : la pastille touchée. Elle est devenue la boule du projet, et part vers lui */
+function feuilleter(d, de) {
+  const n = ETAPES.length,
+    g = ETAPES[(ETAPES.findIndex((g) => g.id === L.id) + d + n) % n],
+    rh = g.rh;
+  feuillette = true;
+  if (de) {
+    lancer({ g }, de);
+    g.rh = rh;
+  }
+  ouvrir(g.id);
+}
 function montrer(R) {
   ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
@@ -7791,13 +7808,8 @@ comp.addEventListener('click', (e) => {
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
-  else if (b.dataset.a === 'suite' || b.dataset.a === 'avant') {
-    // dans l'ordre du tunnel, « Votre problème » compris. Au bout, on repart du début
-    const n = ETAPES.length,
-      i = ETAPES.findIndex((g) => g.id === L.id);
-    feuillette = true;
-    ouvrir(ETAPES[(i + (b.dataset.a === 'suite' ? 1 : n - 1)) % n].id);
-  }
+  else if (b.dataset.a === 'suite') feuilleter(1);
+  else if (b.dataset.a === 'avant') feuilleter(-1);
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -10719,10 +10731,17 @@ function proposer(L_) {
     VB.sug = true;
   });
 }
+/* sous la carte d'un projet, deux pastilles à la place des questions. Toujours les mêmes, au même endroit : on feuillette sans bouger la souris */
+const PAS_ = [
+    { t: 'Précédent', d: -1 },
+    { t: 'Suivant', d: 1 },
+  ],
+  enVerre = () => H_ >= (portrait() ? 480 : 640),
+  sansPas = () => VB.suite === PAS_ && proposer(suitesDe('projets'));
 /* une suggestion se resserre en boule et part droit vers lui */
 function bouler(s) {
   if (scene !== 'atelier' || !s.q || s.boule) return;
-  const { t, ia } = s.q,
+  const { t, ia, d } = s.q,
     w = s.w.v,
     h = s.h.v,
     B = VB.g[0],
@@ -10733,7 +10752,7 @@ function bouler(s) {
       Object.assign(s.y, { v: B.y.v, w: 0 });
       s.w.v = s.h.v = 20;
       projeter(de[0], de[1], 3, 0.8);
-      demander(t, ia ? 'ia' : true, de);
+      d ? feuilleter(d, de) : demander(t, ia ? 'ia' : true, de);
     };
   repos = 0;
   VB.sug = false;

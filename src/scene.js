@@ -814,9 +814,13 @@ function ouvrir(id) {
   oublier();
   const p = PROJETS[id.slice(1)],
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
+  const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  proposer(suitesDe(...k));
-  return devenir({ id, genre: 'fiche', g: gde(id), fo: gde(id).fo });
+  // un projet : on passe au voisin d'une pastille, sous la barre
+  R.pas = k[0] === 'projet' || (id === 'noir' && (vue === 'projets' || feuillette));
+  proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
+  if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
+  return devenir(R);
 }
 function fermer(suite) {
   if (!L.id || L.sort) return;
@@ -828,6 +832,7 @@ function fermer(suite) {
   occuper();
   L.sort = true;
   feuillette = false;
+  sansPas();
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -1475,6 +1480,7 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
+  sansPas();
   oublier();
   AV = [];
   E.bras = null;
