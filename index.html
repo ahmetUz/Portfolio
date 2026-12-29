@@ -11872,7 +11872,7 @@ function peindreT(x, J, { haut, menu, sur, k }) {
    3. on le suit dedans : la pierre redevient du code, et les années défilent à l'envers
    4. au bout, le tout premier projet d'Ahmet, sur un écran géant. On y joue, il regarde, puis il en parle
    Rien n'est chargé en plus au départ : la goutte se prépare une fois la page ouverte. Les textes sont dans PREMIER, src/contenu.js */
-const ORI = { P: [-5, 1.8, -4.2], R: 0.34, ou: 0, ag: 0.12, ec: 0, ecC: 0, al: 0, fond: 0, pc: [0, 0], d: 9, pret: false },
+const ORI = { P: [-5, 1.8, -4.2], R: 0.34, ou: 0, tn: 0, ag: 0.12, ec: 0, ecC: 0, al: 0, fond: 0, pc: [0, 0], d: 9, pret: false },
   /* etape : '' (rien), 'main', 'goutte', 'voyage', 'jeu', 'fin' ; n : à quel point tout a viré au vieux papier */
   PS = { etape: '', g: 0, ech: 1, n: 0, soi: null, vit: 0, loin: 0, J: null, menu: 'debut', sur: '', t: 0, neuf: true, dit: false, joue: false, rec: 0, mus: 0, bat: false },
   jeuE = $('jeu'),
@@ -11889,7 +11889,7 @@ in vec2 uv;
 out vec4 o;
 uniform vec2 A, sh, pc;
 uniform vec3 cam;
-uniform float F, mir, time, px, ou, ag, ec, al, fond, dp;
+uniform float F, mir, time, px, ou, tn, ag, ec, al, fond, dp;
 uniform vec4 ori;
 uniform sampler2D TK;
 uniform int zero;
@@ -11899,7 +11899,7 @@ float sm(float a, float b, float k) {
 }
 // un anneau. Fermé, c'est une boule ; on y ajoute des bosses, une goutte qui pend, et de quoi la tordre
 float orig(vec3 p) {
-  float b = 1.-ou, a = (.30*b+ag*.9)*sin(time*1.1+p.y*2.2)+ou*time*.9;
+  float b = 1.-ou, a = (.30*b+ag*.9)*sin(time*1.1+p.y*2.2)+tn; // tn : l'angle de l'anneau, compté image par image. Avec ou*time, il s'emballait en s'ouvrant : d'autant plus qu'on était là depuis longtemps
   p.xy = mat2(cos(a), -sin(a), sin(a), cos(a))*p.xy;
   float an = atan(p.y, p.x), r = mix(.74, .23, ou)*(1.+(.05+.30*ag)*sin(an*3.+time*1.9)+(.07+.12*ou)*sin(an*5.-time*2.6));
   float d = length(vec2(length(p.xy)-1.28*ou, p.z))-r;
@@ -12043,6 +12043,7 @@ function dessinerOri(U0, mir, h) {
     dp: ORI.fond > 0.5 ? 0.5 : dp,
     px: 2 / (h * C.F),
     ou: ORI.ou,
+    tn: ORI.tn,
     ag: ORI.ag,
     ec: ORI.ec,
     al: ORI.al,
@@ -12491,6 +12492,7 @@ function goutte() {
     // ... et s'ouvre
     const R = ORI.R,
       y = ORI.y0;
+    let o = 1;
     anim(
       1.5,
       (u) => {
@@ -12498,7 +12500,11 @@ function goutte() {
         ORI.ag = mix(0.85, 0.16, ss(0.2, 1, u));
         ORI.R = mix(R, R * 1.12, ezi(u));
         ORI.y0 = mix(y, R * 1.02, ezi(u)); // le bas de l'anneau trempe dans l'eau : on peut y entrer en nageant
-        if (rnd() < 0.25) onde(ORI.P[0] + rr(-1, 1), ORI.P[2] + rr(0, 1.4), 0.4, -9);
+        // l'eau se creuse là où il trempe : quelques ondes larges, pas une pluie de petites à chaque image
+        if (u > o * 0.25) {
+          o++;
+          onde(ORI.P[0] + (o % 2 ? 0.7 : -0.7), ORI.P[2] + 0.7, 0.8, -6);
+        }
       },
       () => {
         E.wc = 1.2;
@@ -13224,6 +13230,7 @@ function vivrePasse(dt) {
   } else if (PS.etape === 'main' || PS.etape === 'goutte') ORI.al += (1 - ORI.al) * f(6);
   else if (!auPasse()) ORI.al = 0;
   ORI.ec += (ORI.ecC - ORI.ec) * f(3.4);
+  ORI.tn = (ORI.tn + ORI.ou * 0.9 * dt) % (2 * PI);
   if (ORI.al > 0.01 && !ORI.fond) ORI.P[1] = (ORI.y0 ?? ORI.P[1]) + (calme ? 0 : Math.sin(T * 0.9) * 0.05 * (0.6 + ORI.R));
   pencher();
   vivreBoutons(dt);
