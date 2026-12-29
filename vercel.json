@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "portfolioauzun.vercel.app" }],
+      "destination": "https://www.ahmetuzun.dev/$1",
+      "permanent": true
+    }
+  ]
+}
