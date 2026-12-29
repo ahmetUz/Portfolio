@@ -66,6 +66,7 @@ window.lui = {
   PS,
   ORI,
   versLePasse,
+  annulerPasse,
   choisirT,
   jouerT,
   GLY,

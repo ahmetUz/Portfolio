@@ -54,6 +54,7 @@ const E = {
   bh: [2.6, 2.2, 0.26],
   br: 0.34,
   bras: null,
+  lent: 1,
   paume: null, // [x, y, z, rayon]
   heure: [0, 0],
   saut: nb(),
@@ -75,6 +76,9 @@ const versMonde = (q) => [
   HD[1].v + E.hk * (MR[1] * q[0] + MR[4] * q[1] + MR[7] * q[2]),
   HD[2].v + E.hk * (MR[2] * q[0] + MR[5] * q[1] + MR[8] * q[2]),
 ];
+/* dans le tunnel vers le passé, il est tout petit : l'eau qui l'entoure rapetisse avec lui, sinon elle lui monterait sur la tête.
+   Tout se règle ici. Le programme FETR (shaders.js) est à la limite de ce qu'un iPhone ou un Mac sait préparer : y ajouter une seule variable l'a fait échouer */
+const petit = () => (scene === 'passe' && E.f === 'nage' ? Math.min(1, E.hk / 1.26) : 1);
 /* les états d'une même matière. Tout est relatif à (x,oy,z). */
 function etats(t) {
   const o = calme ? 0 : 1,
@@ -150,13 +154,15 @@ function etats(t) {
     r.k = 74;
     r.d = 9;
   } else if (E.f === 'nage') {
-    const w = Math.sin(t * 1.6) * 0.05 * o,
-      q = E.hk / 1.26;
+    const q = E.hk / 1.26,
+      s = petit(),
+      m = 0.15 * (1 - s), // l'eau remonte autour de lui de 15 cm, quelle que soit sa taille : petit, il lui en faut moins dessous
+      w = Math.sin(t * 1.6) * 0.05 * o * s;
     r.el = [
-      [0, -1.5, 0, 1.4, 0.9, 1.2],
-      [0, (-0.42 + w) * q, 0, 1.15 * q, 0.55 * q, 1.05 * q],
-      [0, -1.2, 0, 0.9, 0.6, 0.8],
-      [0, (-0.12 + w) * q, -0.05, 0.98 * q, 0.42 * q, 0.92 * q],
+      [0, -1.5 - m * 6, 0, 1.4, 0.9, 1.2],
+      [0, (-0.42 + w) * q, 0, 1.15 * q - m, 0.55 * q, 1.05 * q - m],
+      [0, -1.2 - m * 6, 0, 0.9, 0.6, 0.8],
+      [0, (-0.12 + w) * q, -0.05 * s, 0.98 * q - m, 0.42 * q, 0.92 * q - m],
     ];
     r.hd = [0, 0.66 * E.hk + w, 0];
     r.ab = [
@@ -296,8 +302,10 @@ function etats(t) {
   return r;
 }
 function vivre(dt, t) {
-  const r = etats(t),
-    ox = E.x,
+  const r = etats(t);
+  r.k *= E.lent * E.lent; // lent : en dessous de 1, sa matière prend son temps pour changer de forme
+  r.d *= E.lent;
+  const ox = E.x,
     oy = E.oy + E.saut.v,
     oz = E.z,
     O = [ox, oy, oz];
@@ -331,7 +339,7 @@ function vivre(dt, t) {
         if (j > 2) o.v = Math.max(o.v, 0.05);
       }
   for (let j = 0; j < 3; j++) {
-    const c = r.hd[j] + O[j] + ATT.p[j] * (E.f === 'corps' ? 1 : 0.5);
+    const c = r.hd[j] + O[j] + ATT.p[j] * (E.f === 'corps' ? 1 : 0.5 * petit());
     if (neuf) {
       HD[j].v = c;
       HD[j].w = 0;
@@ -531,8 +539,8 @@ function forme_() {
     ...eclats(),
     M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
     tou: E.tou,
-    kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5,
-    amp: 0.014 + E.agit * 0.11,
+    kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5 * petit(),
+    amp: (0.014 + E.agit * 0.11) * petit(),
     hk: E.hk,
     ouv: E.ouv,
     cour: E.cour,
