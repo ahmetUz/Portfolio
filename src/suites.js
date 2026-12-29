@@ -54,7 +54,14 @@ const SUITES = {
   statut: ['rdv', 'cv', 'contact'],
   salaire: ['rdv', 'atout', 'contact'],
   tarif: ['probleme', 'methode', 'rdv'],
-  rdv: ['contact', 'atout', 'cv'],
+  // devant le calendrier, deux façons de lui parler d'une date
+  rdv: () => [
+    ...(RDV.C.some((t) => dansJours(t) === 1) ? ['dit:Demain'] : []),
+    ...(RDV.C.some((t) => dansJours(t) > 7) ? ['dit:La semaine prochaine'] : []),
+    'contact',
+    'atout',
+    'cv',
+  ],
   contact: ['linkedin', 'rdv', 'github'],
   telephone: ['contact', 'rdv', 'linkedin'],
   linkedin: ['github', 'cv', 'contact'],
@@ -108,6 +115,7 @@ const LUES = new Set(), // ce qu'il a déjà raconté : on ne le repropose pas
     id === 'techno' ? 'techno:' + serre(saitFaire(x) || outilDe(x)?.nom || String(x)) : id === 'projet' ? 'projet:' + x : FICHES[id] || id;
 function texteDe(k) {
   const [id, x] = k.split(':');
+  if (id === 'dit') return x; // une phrase, telle quelle
   return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
 }
 /* quatre questions : celles qui suivent la réponse id, puis les plus larges */

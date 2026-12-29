@@ -243,12 +243,34 @@ function ecart(a, b, max) {
   }
   return q[b.length];
 }
-/* le moment demandé : « mardi à 16 h 30 » rend {j: 2, h: 16.5}, « demain » rend {dans: 1} */
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const quand = (t) => {
-  // « dans 2 heures » n'est pas « à 2 heures »
-  const h = /(dans |pendant )?\b(\d{1,2}) ?(?:h|heures?)(?: ?([0-5]\d))?\b/.exec(t),
-    j = JOURS.findIndex((d) => t.includes(d));
+/* le moment demandé. « mardi à 16 h 30 » rend {j: 2, h: 16.5}, « demain matin » {dans: 1, part: [0, 12]}, « le 12 janvier » {le: [12, 0, null]},
+   « la semaine prochaine » {sem: 1}, « fin janvier » {mois: [0, 21, 31]}, « mardi prochain » {j: 2, apres: 1}. null : on n'en a pas parlé */
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
+  MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'],
+  NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 7, 8: 7, dix: 10, quinze: 14, 15: 14 }, // « dans quinze jours » : deux semaines
+  UN_MOIS = '(janv(?:ier)?|fevr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|aout|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|dec(?:embre)?)',
+  LE_JOUR = new RegExp('\\b(\\d{1,2}|1er|premier) ' + UN_MOIS + '\\b(?: (20\\d\\d))?'),
+  DANS_LE_MOIS = new RegExp('\\b(debut|mi|fin|en|courant|mois de|mois d) ' + UN_MOIS + '\\b');
+const quand = (txt) => {
+  const t = txt.replace(/([a-z])-(?=[a-z])/g, '$1 '), // « après-midi », « mi-janvier »
+    // « dans 2 heures » n'est pas « à 2 heures »
+    h = /(dans |pendant )?\b(\d{1,2}) ?(?:h|heures?|:(?=[0-5]\d))(?: ?([0-5]\d))?\b/.exec(t),
+    j = JOURS.findIndex((d) => t.includes(d)),
+    n = (x) => (/^(1er|premier)$/.test(x) ? 1 : +x),
+    m = (x) => MOIS.findIndex((y) => y.startsWith(x)),
+    ecrit = LE_JOUR.exec(t),
+    chiffres = /(?:\b(?:le|du|au) |^)(\d{1,2})[/.-](\d{1,2})(?:[/.-](?:20)?(\d\d))?(?! ?h|[\d/])/.exec(t),
+    nu = /\ble (\d{1,2}|1er|premier)\b(?! ?(?:h\b|heures?|euros?|%|[/.:-]\d))/.exec(t),
+    le = ecrit
+      ? [n(ecrit[1]), m(ecrit[2]), ecrit[3] ? +ecrit[3] : null]
+      : chiffres && +chiffres[2] < 13 && !/24.7/.test(chiffres[0])
+        ? [+chiffres[1], chiffres[2] - 1, chiffres[3] ? 2000 + +chiffres[3] : null]
+        : nu
+          ? [n(nu[1]), null, null]
+          : null,
+    dans = /\bdans (\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|dix|quinze) (jour|semaine)/.exec(t),
+    nb = dans && (NOMBRES[dans[1]] || +dans[1]),
+    mois = !le && DANS_LE_MOIS.exec(t);
   return {
     h:
       h && !h[1] && h[2] < 24
@@ -257,7 +279,20 @@ const quand = (t) => {
           ? 12
           : null,
     j: j < 0 ? null : j,
-    dans: /apres demain/.test(t) ? 2 : /demain/.test(t) ? 1 : /aujourd ?hui|ce (soir|matin|midi)|cet apres midi/.test(t) ? 0 : null,
+    dans: /apres demain/.test(t)
+      ? 2
+      : /demain/.test(t)
+        ? 1
+        : /aujourd ?hui|ce (soir|matin|midi)|cet apres midi/.test(t)
+          ? 0
+          : dans?.[2] === 'jour'
+            ? nb
+            : null,
+    le: le && le[0] > 0 && le[0] < 32 ? le : null,
+    sem: dans?.[2] === 'semaine' ? nb : /\bsemaine (prochaine|pro|suivante|d apres|qui vient)\b/.test(t) ? 1 : /\bcette semaine\b/.test(t) ? 0 : null,
+    mois: mois ? [m(mois[2]), ...({ debut: [1, 10], mi: [11, 20], fin: [21, 31] }[mois[1]] || [1, 31])] : null,
+    part: /\bapres midi\b|\baprem\b/.test(t) ? [12, 18] : /\bmatin(ee)?\b/.test(t) ? [0, 12] : /\bsoir(ee)?\b|\bfin de journee\b/.test(t) ? [16.5, 24] : null,
+    apres: j >= 0 && /\b(prochaine?|pro|suivant)\b/.test(t) && !/semaine/.test(t) ? 1 : null,
   };
 };
 /* « je cherche un dev pour mon site » raconte un besoin, pas une offre d'emploi */
@@ -558,7 +593,7 @@ function regles(t, brut) {
   if (p >= 0) return { id: 'projet', arg: p };
   // « il est dispo mardi pour une mission ? » demande un moment, pas une situation
   const moment = quand(t),
-    date_ = /\b(quand|creneaux?|rendez vous)\b/.test(u) || moment.h != null || moment.j != null || moment.dans != null;
+    date_ = /\b(quand|creneaux?|rendez vous)\b/.test(u) || [moment.h, moment.j, moment.dans, moment.le, moment.sem].some((x) => x != null);
   for (const [id, r] of REGLES)
     if (r.test(u) && !(id === 'situation' && (date_ || SON_PROJET.test(u)))) {
       if (
@@ -571,6 +606,8 @@ function regles(t, brut) {
         break;
       return { id, arg: id === 'rdv' ? quand(t) : null };
     }
+  // « le 12 janvier à 14 h », « la semaine prochaine » : un moment, tout seul, demande un rendez-vous
+  if (!recit && (moment.le || moment.sem != null || (moment.mois && /\blibre\b/.test(u))) && !/\b(nee?|naissance|anniversaire|depuis)\b/.test(u)) return { id: 'rdv', arg: moment };
   const T_ = u.trim().split(' '),
     // « sql server », « power bi » : deux mots collés passent avant un seul
     tk =

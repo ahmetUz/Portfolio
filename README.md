@@ -142,7 +142,9 @@ Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères,
 
 ## Les rendez-vous
 
-Le visiteur touche une heure libre, laisse son mail, et c'est réservé : l'événement se pose dans Google Agenda avec son mot et un lien Meet, il reçoit l'invitation, et Ahmet un mail.
+Le visiteur choisit un jour dans un calendrier, puis une heure, laisse son mail, et c'est réservé : l'événement se pose dans Google Agenda avec son mot et un lien Meet, il reçoit l'invitation, et Ahmet un mail.
+
+Il peut aussi le dire dans le chat : « le 12 janvier à 16 h 30 », « mardi », « la semaine prochaine ». Le géant choisit alors le moment lui-même, ou propose le plus proche. C'est `quand()`, dans `src/cerveau.js`, qui comprend les dates, et `viser()`, dans `src/rdv.js`, qui choisit.
 
 Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine. Il est découpé en demi-heures. Tout autre événement posé par-dessus ferme les créneaux qu'il touche.
 

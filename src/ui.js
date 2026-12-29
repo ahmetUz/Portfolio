@@ -137,6 +137,7 @@ function montrer(R) {
   poserFiche();
   comp.offsetWidth;
   comp.classList.add('in');
+  inviter();
   bords(comp.querySelector('.defile'));
   comp.inert = false;
   if (R.id === 'noir' && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
@@ -233,6 +234,7 @@ comp.addEventListener('click', (e) => {
     });
   } else if (b.dataset.a === 'carte') ouvrir(b.dataset.p);
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
+  else if (b.dataset.j) choisirJour(+b.dataset.j);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
   else if (b.dataset.a === 'suite') feuilleter(1, milieu(b));

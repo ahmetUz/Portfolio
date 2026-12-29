@@ -129,12 +129,12 @@ function barre(m) {
       s.y.v = -80;
       s.y.w = 0;
     }
-  champQ.placeholder =
-    m === 'bas'
-      ? 'Une autre question' + NB + '?'
-      : portrait()
-        ? 'Posez-moi une question'
-        : 'Posez-moi une question';
+  inviter();
+}
+/* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
+function inviter() {
+  const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
+  champQ.placeholder = libre ? 'Dites-moi un jour, une heure' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -1067,9 +1067,11 @@ const TOUJOURS = new Set(
 const FAITS = new Set('age_ahmet langues permis telephone linkedin github salaire statut habite outils'.split(' '));
 /* un ordre ou un mot-clé tout court (« ses projets », « danse », « deviens rouge »), sans faute à deviner */
 function evident(r, q) {
+  if (r.ici) return true; // le calendrier est ouvert : voir suiteRdv(), dans rdv.js
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
+  if (r.id === 'rdv' && r.arg?.le && M.length <= 9 && !/^(pourquoi|comment|que|quoi)$/.test(M[0])) return true; // « dispo le 12 janvier à 14 h ? »
   if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where|et|avec)$/.test(M[0])) return true; // « avec quels outils ? » : l'IA sait de quoi on parlait
   if (r.id === 'techno') {
     if (!saitFaire(r.arg) && !outilDe(r.arg)) return false; // un outil hors de sa liste : l'IA sait en parler
@@ -1219,7 +1221,7 @@ function demander(txt, sur = false, de) {
   oublier();
   Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
   L.parle = true;
-  const r = comprendre(q),
+  const r = (L.id === 'rdv' && suiteRdv(q)) || comprendre(q),
     rep = (REP[r.id] || REP.inconnu)(r.arg, q);
   const ia = IA_ && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q))) ? demanderIA(q, r) : null;
   suiteOui = ia ? null : rep.oui || null;
@@ -1231,7 +1233,7 @@ function demander(txt, sur = false, de) {
       if (moi !== demande) return;
       if (!ia) {
         VB.envoi = false;
-        retenir(q, rep);
+        retenir(r.arg?.mail ? 'Voici mon mail' : q, rep); // son adresse ne part jamais vers l'IA
         proposer(suitesDe(r.id, r.arg));
         return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
       }
@@ -1305,6 +1307,7 @@ function repondre(rep) {
   if (R.genre === 'geste' && L.id) debout();
   if (vise && L.id === 'rdv') {
     L.R.dem = true;
+    if (L.R.g === g) teindre(g, 0.6); // la carte prend la couleur de cette question : lui aussi
     return reformer(); // le panneau est déjà là : il montre ce moment
   }
   if (L.id === R.id && R.id !== 'mot' && R.id !== 'libre') {

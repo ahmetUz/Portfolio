@@ -1,15 +1,19 @@
 /* ================= LE RENDEZ-VOUS =================
    Les moments libres viennent de l'agenda d'Ahmet, par /api/rdv : voir api/rdv.mjs.
-   On touche une heure, on laisse son mail : c'est réservé, et le mot qu'on lui a confié part avec.
+   Un calendrier : on touche un jour, puis une heure, on laisse son mail, et c'est réservé. Le mot qu'on lui a confié part avec.
+   Ou on le lui dit dans le chat, « le 12 janvier à 16 h 30 » : il choisit le moment lui-même. Voir viser(), et quand() dans cerveau.js.
    Sans serveur, ou tant que l'agenda n'est pas branché, le panneau montre la page Google Agenda. */
 const RDV = {
   etat: /^https?:$/.test(location.protocol) ? '' : 'absent', // '' pas encore lu · attend · pret · absent
   C: [], // les débuts libres, en millisecondes
   lu: 0, // quand on les a lus
   t: 0, // celui qu'on a choisi
+  j: 0, // le jour choisi, à minuit : le calendrier montre ses heures
+  dit: false, // ce jour, c'est le visiteur qui l'a choisi : « plutôt 15 h » parle de lui
+  libre: false, // le moment vient du chat : il répond « c'est libre »
+  recu: false, // le mail aussi
   voulu: null, // ce qu'on a demandé dans le chat : « mardi à 14 h »
   h: null, // l'heure à montrer sur son horloge
-  vers: 0, // le jour à montrer d'abord dans la liste
   mail: '',
   sur: '', // une adresse étrange, mais confirmée
   note: '', // ce qui n'a pas marché
@@ -22,6 +26,10 @@ const jourDe = (t) =>
       .replace(/ 1 /, ' 1er '),
   heure_ = (h, m) => `${h}${NB}h${m ? NB + String(m).padStart(2, '0') : ''}`,
   heureDe = (t) => heure_(new Date(t).getHours(), new Date(t).getMinutes()),
+  enHeures = (t) => new Date(t).getHours() + new Date(t).getMinutes() / 60,
+  minuit = (t) => new Date(t).setHours(0, 0, 0, 0),
+  plusTard = (t, n) => new Date(t).setDate(new Date(t).getDate() + n), // n jours plus tard, à la même heure
+  rang = (t) => (new Date(t).getDay() + 6) % 7, // sa place dans la semaine. Lundi : 0
   dansJours = (t) => Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5),
   majuscule = (s) => s[0].toUpperCase() + s.slice(1);
 /* vrai si l'horloge du visiteur n'est pas celle de Paris */
@@ -62,17 +70,46 @@ async function lireCreneaux(frais = false) {
 }
 function dejaPris() {
   RDV.note = `${majuscule(heureDe(RDV.t))} vient d’être pris. Voici ce qu’il reste.`;
-  RDV.vers = RDV.t;
-  RDV.t = 0;
+  Object.assign(RDV, { j: minuit(RDV.t), t: 0, dit: true, libre: false });
 }
-/* « dispo mardi à 14 h ? » : si c'est libre, il ne reste que le mail à laisser. « Dispo quand ? » montre la liste.
-   Rend vrai si le panneau a autre chose à montrer */
+/* de quand à quand : « le 12 », « dans trois jours », « la semaine prochaine », « fin janvier ». null : n'importe quand */
+function entre(a) {
+  const auj = minuit(Date.now()),
+    [an, mo] = [new Date(auj).getFullYear(), new Date(auj).getMonth()];
+  if (a.le) {
+    const [d, m, y] = a.le;
+    // sans le mois, le prochain 12 ; sans l'année, le prochain 12 janvier
+    let t = m == null ? auj : +new Date(y || an, m, d);
+    if (m == null) for (let i = 0; i < 62 && new Date(t).getDate() !== d; i++) t = plusTard(t, 1);
+    else if (!y && t < auj) t = +new Date(an + 1, m, d);
+    return [t, plusTard(t, 1)];
+  }
+  if (a.dans != null) return [plusTard(auj, a.dans), plusTard(auj, a.dans + 1)];
+  if (a.sem != null) {
+    const l = plusTard(auj, 7 * a.sem - rang(auj));
+    return [l, plusTard(l, 7)];
+  }
+  if (a.mois) {
+    const [m, de, au] = a.mois,
+      y = m < mo ? an + 1 : an;
+    return [+new Date(y, m, de), Math.min(+new Date(y, m, au + 1), +new Date(y, m + 1, 1))];
+  }
+  return a.apres ? [plusTard(auj, 2), Infinity] : null; // « mercredi prochain », dit un mardi, n'est pas demain
+}
+/* « dispo mardi à 14 h ? », « le 12 janvier », « plutôt 15 h » : il choisit lui-même. Si c'est libre, il ne reste que le mail à laisser ;
+   un jour sans heure, le calendrier s'y place. « Dispo quand ? » le montre depuis le début. Rend vrai si le panneau a autre chose à montrer */
+const precis = (a) => !!a && Object.values(a).some((x) => x != null);
 function viser(a = RDV.voulu) {
   RDV.voulu = null;
   if (!a) return false;
-  if (a.h == null && a.j == null && a.dans == null) {
-    const change = !!RDV.t;
-    Object.assign(RDV, { t: 0, note: '', ecrire: false });
+  if (a.mail) {
+    Object.assign(RDV, { mail: a.mail, recu: true, note: '' });
+    return !!RDV.t;
+  }
+  RDV.recu = false;
+  if (!precis(a)) {
+    const change = !!RDV.t || RDV.dit;
+    Object.assign(RDV, { t: 0, note: '', ecrire: false, dit: false, libre: false });
     return change;
   }
   RDV.h = a.h;
@@ -80,22 +117,111 @@ function viser(a = RDV.voulu) {
     if (RDV.etat !== 'absent') RDV.voulu = a; // on regardera quand l'agenda sera là
     return true;
   }
-  const jour = a.j != null || a.dans != null,
-    J = RDV.C.filter((t) => !jour || (a.j != null ? new Date(t).getDay() === a.j : dansJours(t) === a.dans)),
-    d = (t) => new Date(t).getHours() + new Date(t).getMinutes() / 60,
-    t = a.h == null ? 0 : J.find((t) => Math.abs(d(t) - a.h) < 0.01),
-    h = a.h == null ? '' : heure_(Math.floor(a.h), Math.round((a.h % 1) * 60));
-  Object.assign(RDV, { t: jour && t ? t : 0, vers: t || J[0] || 0, ecrire: false });
+  if (!RDV.C.length) return true;
+  const [de, au] = entre(a) || [0, Infinity],
+    jour = !!de || a.j != null, // on parle d'un jour
+    ici = !jour && RDV.dit ? RDV.j : 0, // « plutôt 15 h » : le jour déjà choisi
+    seul = !!ici || !!a.le || a.dans != null || a.j != null, // un seul, pas une semaine
+    J = RDV.C.filter((t) => (ici ? minuit(t) === ici : t >= de && t < au && (a.le || a.j == null || new Date(t).getDay() === a.j))),
+    P = a.part ? J.filter((t) => enHeures(t) >= a.part[0] && enHeures(t) < a.part[1]) : J,
+    t = a.h == null ? 0 : J.find((t) => Math.abs(enHeures(t) - a.h) < 0.01) || 0,
+    h = a.h == null ? '' : heure_(Math.floor(a.h), Math.round((a.h % 1) * 60)),
+    fin = RDV.C.at(-1),
+    pris = !!t && (jour || !!ici),
+    proche = t || P[0] || J[0] || RDV.C.reduce((x, y) => (Math.abs(y - de) < Math.abs(x - de) ? y : x));
+  Object.assign(RDV, { t: pris ? t : 0, j: minuit(proche), dit: seul && !!J.length, libre: pris, ecrire: false });
   RDV.note =
-    t || !RDV.C.length || (J.length && a.h == null)
+    t || (P.length && a.h == null)
       ? ''
-      : !jour
-        ? `Rien à ${h} en ce moment. Voici ce qui est libre.`
-        : J.length
-          ? `Ce jour-là, ${h} n’est pas libre. Voici ce qu’il reste.`
-          : 'Ce jour-là, il n’est pas libre. Voici ses autres moments.';
+      : !J.length
+        ? de > fin
+          ? `Son agenda s’arrête au ${jourDe(fin)}. Voici ce qui est libre avant.`
+          : seul
+            ? 'Ce jour-là, il n’est pas libre. Voici le jour le plus proche.'
+            : 'Rien de libre à ce moment-là. Voici le jour le plus proche.'
+        : a.h == null
+          ? 'Pas à ce moment de la journée. Voici ce qu’il reste.'
+          : !jour && !ici
+            ? `Rien à ${h} en ce moment. Voici ce qui est libre.`
+            : seul
+              ? `Ce jour-là, ${h} n’est pas libre. Voici ce qu’il reste.`
+              : `Rien à ${h} à ce moment-là. Voici ce qu’il reste.`;
   return true;
 }
+/* le panneau est ouvert : « mardi », « plutôt 16 h 30 » ou un mail, tapés dans la barre, lui parlent du rendez-vous */
+function suiteRdv(q) {
+  if (RDV.t && ADRESSE.test(q)) return { id: 'rdv', arg: { mail: q }, ici: true };
+  const a = quand(plat(q));
+  return precis(a) && q.split(/\s+/).length < 9 ? { id: 'rdv', arg: a, ici: true } : null;
+}
+
+/* ---- le calendrier ---- */
+const joursLibres = () => {
+  const J = new Map(); // un jour, à minuit : ses heures libres
+  for (const t of RDV.C) J.set(minuit(t), [...(J.get(minuit(t)) || []), t]);
+  return J;
+};
+/* les mois se suivent, de cette semaine à son dernier moment libre */
+function moisDe(J) {
+  const auj = minuit(Date.now()),
+    fin = [...J.keys()].at(-1),
+    bout = new Date(fin),
+    der = Math.min(plusTard(fin, 6 - rang(fin)), +new Date(bout.getFullYear(), bout.getMonth() + 1, 0));
+  let s = '';
+  for (let t = Math.max(plusTard(auj, -rang(auj)), new Date(auj).setDate(1)); t <= der; t = plusTard(t, 1)) {
+    const d = new Date(t),
+      neuf = !s || d.getDate() === 1, // un nouveau mois
+      la = t === RDV.j,
+      ou = (neuf ? ` style="grid-column:${rang(t) + 1}"` : '') + (t === auj ? ' aria-current="date"' : '');
+    if (neuf)
+      s +=
+        (s && '</div>') +
+        `<h3>${majuscule(d.toLocaleDateString('fr-FR', { month: 'long' }))}${d.getFullYear() === new Date(auj).getFullYear() ? '' : ' ' + d.getFullYear()}</h3><div class="jours">`;
+    s += J.has(t)
+      ? `<button type="button" data-j="${t}" aria-pressed="${la}" tabindex="${la ? 0 : -1}" aria-label="${jourDe(t)}"${ou}>${d.getDate()}</button>`
+      : `<span${ou}>${d.getDate()}</span>`;
+  }
+  return s + '</div>';
+}
+/* les heures d'un jour */
+function heuresDe(T) {
+  const j = jourDe(T[0]),
+    n = dansJours(T[0]),
+    bref = j.split(' ').slice(0, 2).join(' '); // « mardi 5 » : demain, le mois va de soi
+  return (
+    `<h3>${n === 0 ? 'Aujourd’hui, ' + bref : n === 1 ? 'Demain, ' + bref : majuscule(j)}</h3><div class="heures">` +
+    T.map((t) => `<button type="button" data-t="${t}" aria-label="${j} à ${heureDe(t)}">${heureDe(t)}</button>`).join('') +
+    '</div>'
+  );
+}
+/* on touche un jour : ses heures arrivent, et la carte ne bouge pas */
+function choisirJour(j) {
+  const z = comp.querySelector('.cal'),
+    b = z?.querySelector(`[data-j="${j}"]`);
+  if (!b || L.occ) return;
+  for (const x of z.querySelectorAll('[data-j]')) {
+    x.setAttribute('aria-pressed', x === b);
+    x.tabIndex = x === b ? 0 : -1;
+  }
+  Object.assign(RDV, { j, dit: true });
+  z.querySelector('.du').innerHTML = heuresDe(joursLibres().get(j));
+  sClic();
+  sNote(rang(j), 0.05);
+}
+/* au clavier : gauche et droite, le jour libre d'à côté ; haut et bas, la semaine d'avant ou d'après */
+comp.addEventListener('keydown', (e) => {
+  const j = +e.target.dataset?.j,
+    n = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+  if (!j || !n) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const K = [...joursLibres().keys()],
+    i = K.indexOf(j),
+    but = Math.abs(n) === 1 ? K[i + n] : n > 0 ? K.find((x) => x >= plusTard(j, 7)) : K.findLast((x) => x <= plusTard(j, -7));
+  if (!but) return;
+  choisirJour(but);
+  comp.querySelector(`[data-j="${but}"]`).focus();
+});
 
 /* ---- le panneau ---- */
 function contenuRdv(co, h, fin) {
@@ -128,49 +254,46 @@ function contenuRdv(co, h, fin) {
     return (
       tete(majuscule(quand)) +
       `<form id="reserver" style="--c:${c}" novalidate>` +
-      `<div><label for="rmail">${VOTRE_MAIL}</label><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"><p class="sr" id="rnote" role="alert"></p></div>` +
+      `<div><label for="rmail">${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</label><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"><p class="sr" id="rnote" role="alert"></p></div>` +
       `<div><label for="rmot">Votre message${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
       note +
       `<div class="actes"><button class="a" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
   }
-  const J = new Map();
-  for (const t of RDV.C) J.set(jourDe(t), [...(J.get(jourDe(t)) || []), t]);
+  const J = joursLibres();
+  if (!J.has(RDV.j)) RDV.j = [...J.keys()][0];
   return (
-    tete('On en parle quand\u00a0?') +
+    tete(RDV.dit ? 'À quelle heure\u00a0?' : 'On en parle quand\u00a0?') +
     note +
     (m ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
     (ailleurs(RDV.C[0]) ? '<p class="secours">Les heures sont celles de chez vous.</p>' : '') +
-    `<div class="defile creneaux" tabindex="0" style="--c:${c}">` +
-    [...J]
-      .map(([j, T]) => {
-        const n = dansJours(T[0]),
-          bref = j.split(' ').slice(0, 2).join(' '); // « mardi 5 » : demain, le mois va de soi
-        return (
-          `<h3>${n === 0 ? 'Aujourd’hui, ' + bref : n === 1 ? 'Demain, ' + bref : majuscule(j)}</h3><div class="heures">` +
-          T.map((t) => `<button type="button" data-t="${t}" aria-label="${j} à ${heureDe(t)}">${heureDe(t)}</button>`).join('') +
-          '</div>'
-        );
-      })
-      .join('') +
-    '</div>'
+    // --l : la place des heures, la même pour tous les jours : la carte ne change pas de taille
+    `<div class="cal" style="--c:${c};--l:${Math.min(2, Math.ceil(Math.max(...[...J.values()].map((T) => T.length)) / 4))}">` +
+    `<div class="sem" aria-hidden="true">${[...'LMMJVSD'].map((x) => `<span>${x}</span>`).join('')}</div>` +
+    `<div class="defile mois" role="group" aria-label="Ses jours libres">${moisDe(J)}</div>` +
+    `<div class="du" aria-live="polite">${heuresDe(J.get(RDV.j))}</div></div>`
   );
 }
-/* une fois le panneau affiché : l'horloge, la liste au bon jour, et le curseur dans le champ */
+/* une fois le panneau affiché : l'horloge, le calendrier sur le bon jour, et le curseur au bon endroit */
 function montrerRdv() {
   const d = RDV.t && new Date(RDV.t),
-    l = comp.querySelector('.creneaux'),
-    v = l?.querySelector(`[data-t="${RDV.vers}"]`),
+    l = comp.querySelector('.mois'),
+    v = l?.querySelector('[aria-pressed=true]'),
     aig = d ? d.getHours() + d.getMinutes() / 60 : RDV.h;
   if (aig != null && aig !== E.heure_) reglerHorloge(Math.floor(aig), Math.round((aig % 1) * 60));
   RDV.h = null;
   if (v) {
-    const titre = v.parentNode.previousElementSibling;
-    l.scrollTop += titre.getBoundingClientRect().top - l.getBoundingClientRect().top - 2;
+    const y = v.getBoundingClientRect(),
+      z = l.getBoundingClientRect(),
+      m = v.parentNode.previousElementSibling.getBoundingClientRect(); // le nom de son mois
+    // on voit son mois et sa semaine, s'ils tiennent ensemble ; sinon, sa semaine au milieu
+    if (y.bottom > z.bottom - 40)
+      l.scrollTop += y.bottom - m.top < z.height - 60 ? m.top - z.top - 16 : y.top - z.top - (z.height - y.height) / 2;
     bords(l);
     if (clavier && document.activeElement !== champQ) v.focus({ preventScroll: true });
   }
-  if (d && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
+  // son mail vient du chat : le curseur reste dans la barre, et c'est à lui de toucher « Réserver »
+  if (d && !RDV.recu && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
   lireCreneaux();
 }
 /* le panneau change de contenu : il se reforme autour */
@@ -195,7 +318,7 @@ async function reformer() {
 function prendreHeure(t) {
   if (L.occ) return;
   const d = new Date(t);
-  Object.assign(RDV, { t, note: '', ecrire: false });
+  Object.assign(RDV, { t, note: '', ecrire: false, libre: false, recu: false });
   reglerHorloge(d.getHours(), d.getMinutes());
   sClic();
   sNote(d.getHours() % 7, 0.06);
@@ -204,7 +327,7 @@ function prendreHeure(t) {
 }
 function changerHeure() {
   if (L.occ) return;
-  Object.assign(RDV, { vers: RDV.t, t: 0, note: '', ecrire: false });
+  Object.assign(RDV, { j: minuit(RDV.t), t: 0, dit: true, note: '', ecrire: false, libre: false, recu: false });
   reformer();
 }
 
@@ -295,7 +418,7 @@ function reserve(t, la) {
   const n = dansJours(t),
     r = comp.getBoundingClientRect();
   RDV.C = RDV.C.filter((x) => x !== t);
-  Object.assign(RDV, { t: 0, vers: 0, note: '', ecrire: false });
+  Object.assign(RDV, { t: 0, j: 0, dit: false, libre: false, recu: false, note: '', ecrire: false });
   R_.mots = '';
   if (scene !== 'atelier') return;
   if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);
