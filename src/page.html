@@ -106,12 +106,12 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #jeu::after{content:'';position:absolute;inset:0;background:#fff1dc;box-shadow:0 0 60vh 30vh #ffd9a866;opacity:var(--jour,0);pointer-events:none}
 #jeu canvas{position:static;display:block;width:100%;height:100%;opacity:1;touch-action:manipulation}
 /* les boutons : le verre est dessiné dessous, voir GV dans src/passe.js. Ici, seulement les mots et les signes */
-#present,#annuler,#pauseT,#manette{position:fixed;z-index:3;opacity:0;visibility:hidden}.enjeu #present,.avant #annuler,.joue #pauseT,.joue:not(.parle) #manette,[data-s=passe]:not(.enjeu,.rentre) #passer{opacity:1;visibility:visible;transition:opacity .25s .16s}
-#present,#annuler,[data-s=passe] #passer{height:44px;min-height:0;padding:0 20px;border-radius:30px;font-size:16px;line-height:1.1;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}#present,#annuler{left:clamp(14px,3.4vw,52px);top:clamp(12px,3.6vh,28px)}
+#present,#annuler,#rejouer,#pauseT,#manette{position:fixed;z-index:3;opacity:0;visibility:hidden}.enjeu #present,.avant #annuler,.rejoue #rejouer,.joue #pauseT,.joue:not(.parle) #manette,[data-s=passe]:not(.enjeu,.rentre) #passer{opacity:1;visibility:visible;transition:opacity .25s .16s}
+#present,#annuler,#rejouer,[data-s=passe] #passer{height:44px;min-height:0;padding:0 20px;border-radius:30px;font-size:16px;line-height:1.1;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000a}#present,#annuler{left:clamp(14px,3.4vw,52px);top:clamp(12px,3.6vh,28px)}#rejouer{left:clamp(20px,3.4vw,52px);bottom:25px}
 #manette{left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 14px;pointer-events:none}#manette div{display:flex;gap:11px;pointer-events:auto}
 #manette button,#pauseT{display:grid;place-items:center;border-radius:50%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#manette button{width:clamp(56px,16.4vw,76px);height:clamp(56px,16.4vw,76px)}
 #manette svg{width:42%;height:42%}#manette svg,#pauseT svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009);transition:transform .18s}#manette .bas svg{transform:scale(.84);transition:none}#pauseT{display:none;right:116px;top:12px;width:44px;height:44px}#pauseT svg{width:20px;height:20px}
-@media(pointer:coarse){#manette{display:flex}#pauseT{display:grid}}@media(max-aspect-ratio:95/100){#present,#annuler,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:12px}}@media(max-width:350px){#present{left:8px;font-size:12.5px;padding:0 9px}#pauseT{right:100px}}
+@media(pointer:coarse){#manette{display:flex}#pauseT{display:grid}}@media(max-aspect-ratio:95/100){#present,#annuler,#rejouer,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:12px}#rejouer{font-size:15px;padding:0 20px;bottom:126px}}@media(max-width:350px){#present{left:8px;font-size:12.5px;padding:0 9px}#pauseT{right:100px}}
 .enjeu #dire{text-shadow:0 1px 3px #000c,0 0 16px #000a;left:var(--dx,26px);font-size:clamp(18px,min(1.8vw,3.2vh),30px)}@media(max-aspect-ratio:95/100){.enjeu #dire{font-size:clamp(17px,2.3vh,25px);line-height:1.2}}
 @media(max-height:480px) and (min-aspect-ratio:95/100){.enjeu #dire{font-size:15px}#present,#annuler,[data-s=passe] #passer{font-size:14px;padding:0 14px}#present,#annuler{top:10px;left:14px}#present{height:52px;width:112px;white-space:normal}#manette{bottom:74px;padding:0 10px}#manette div{gap:10px}#manette button{width:62px;height:62px}#pauseT{top:58px;right:55px}}
 /* la même chose, sans l'animation */
@@ -143,6 +143,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <button id="pauseT" type="button" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11"/></svg></button>
 <button id="present" type="button">Revenir au présent</button>
 <button id="annuler" type="button">Annuler</button>
+<button id="rejouer" type="button">Jouer</button>
 <div id="dire" aria-live="polite" inert></div>
 <form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
 <div id="suggestions"></div>

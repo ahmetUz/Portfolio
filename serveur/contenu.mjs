@@ -309,7 +309,8 @@ const METHODE = [
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
    an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant
-   souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record d'Ahmet ; retour : une fois revenu ; annule : si on renonce avant d'entrer dans le portail
+   souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record d'Ahmet ; retour : une fois revenu ; trouve : la même chose, la première fois, quand il récupère la goutte ;
+   encore : quand on revient jouer par le raccourci ; annule : si on renonce avant d'entrer dans le portail
    code : un vrai morceau de ce Tetris, écrit en C. C'est lui qu'on lit sur les murs du passé */
 const PREMIER = {
   quand: 'Avril 2021',
@@ -323,8 +324,47 @@ const PREMIER = {
     'Depuis, il a fait bien plus grand. Mais c’est celui-là que je viens revoir.',
   ],
   retour: 'Vous êtes l’un des rares à l’avoir vu.',
+  trouve: 'Vous êtes l’un des rares à l’avoir vu. Je le garde avec ses projets.',
+  encore: 'Encore une partie ? Je regarde.',
   annule: 'Une autre fois, alors.',
   code: `int init_nom_hasard(void) { int nom_hasard = 2+ rand()%7; return nom_hasard; } Forme rotation(Forme f, int plateforme[][TAILLE_LIGNE]) { if(verif_forme_vide(f)) { fprintf(stderr,"La rotation ne peut être efféctué il n y a pas de forme !"); exit(EXIT_FAILURE); } f = verif_rotation( f, plateforme); int i; int tabx[3] = {f->x1, f->x2, f->x3}; int taby[3] = {f->y1, f->y2, f->y3}; int tmptabx[3] = {0}; int tmptaby[3] = {0}; if(f->nom_forme != 2 && f->nom_forme != 3) { for(i = 0; i < 3; i++) { if(taby[i] == f->yi + 1) { tmptabx[i] = f->xi + 1; } if(taby[i] == f->yi - 1) { tmptabx[i] = f->xi - 1; } if(tabx[i] == f->xi - 1) { tmptaby[i] = f->yi + 1; } if(tabx[i] == f->xi + 1) { tmptaby[i] = f->yi - 1; } if(tmptabx[i] == 0) { tmptabx[i] = f->xi; } if(tmptaby[i] == 0) { tmptaby[i] = f->yi; } tabx[i] = tmptabx[i]; taby[i] = tmptaby[i]; } f->x1 = tabx[0]; f->x2 = tabx[1]; f->x3 = tabx[2]; f->y1 = taby[0]; f->y2 = taby[1]; f->y3 = taby[2]; } if(f->nom_forme == 3) { if(tabx[2]== f->xi + 1 ) { f->y1 = f->yi - 2; f->y2 = f->yi - 1; f->y3 = f->yi + 1; f->x1 = f->x2 = f->x3 = f->xi; return f; } if(taby[2]== f->yi + 1) { f->x1 = f->xi - 2; f->x2 = f->xi - 1; f->x3 = f->xi + 1; f->y1 = f->y2 = f->y3 = f->yi; } } return f; } Forme verif_tombe(Forme f, int plateforme[][TAILLE_LIGNE]) { if(verif_forme_vide(f)) { return nouvelle_forme(); } if(plateforme[f->yi +1][f->xi] != 0 && plateforme[f->yi +1][f->xi] != f->nom_forme && plateforme[f->yi +1][f->xi] != 10) { f->tombe = false; } else if(plateforme[f->y1 +1][f->x1] != 0 && plateforme[f->y1 +1][f->x1] != f->nom_forme && plateforme[f->y1 +1][f->x1] != 10) { f->tombe = false; } else if(plateforme[f->y2 +1][f->x2] != 0 && plateforme[f->y2 +1][f->x2] != f->nom_forme && plateforme[f->y2 +1][f->x2] != 10) { f->tombe = false; } else if(plateforme[f->y3 +1][f->x3] != 0 && plateforme[f->y3 +1][f->x3] != f->nom_forme && plateforme[f->y3 +1][f->x3] != 10) { f->tombe = false; } return f; } Forme tombe(Forme f) { if(verif_forme_vide(f)) { return nouvelle_forme(); } if(f->tombe == false) { return f; } else { (f->yi)++; (f->y1)++; (f->y2)++; (f->y3)++; return f; } } int supression_ligne_ajout_score(Forme f, int plateforme[][TAILLE_LIGNE], int score) { int i, j; for( i = 1; i < TAILLE_COLONNE - 1; i++) { Bool sup = true; for( j = 1; j < TAILLE_LIGNE - 1; j++) { if(plateforme[i][j] == 0 || plateforme[i][j] == 10) { sup = false; } } if(sup == true) { score = score + 100; int col_sup = i; for( j = 1; j < TAILLE_LIGNE - 1; j++) { plateforme[col_sup][j] = 0; } for(i = col_sup; 1 < i; i--) { for( j = 1; j < TAILLE_LIGNE - 1; j++) { if(plateforme[i-1][j] != f->nom_forme && plateforme[i][j] != f->nom_forme ) { plateforme[i][j] = plateforme[i-1][j]; } } } } } return score; } int lvl(int score_joueur, int lvl_actu) { if(score_joueur > 1000) { lvl_actu = lvl_actu - 500; } if(score_joueur > 2500) { lvl_actu = lvl_actu - 100; } if(score_joueur > 5`,
+};
+
+/* LE MÊME, UNE FOIS TROUVÉ : il rejoint les projets, juste avant la goutte noire (voir src/trouvaille.js). Il s'écrit comme un projet.
+   fo : 15, des pièces empilées. acc et acc2 : les couleurs des pièces unies */
+const TROUVE = {
+  t: 'Tetris',
+  adr: 'Son tout premier projet',
+  img: 'tetris',
+  film: 'films/tetris.mp4',
+  q: 'Par quoi commencer, quand on apprend à programmer ?',
+  d: 'Ahmet, lui, a commencé par un Tetris. C’était en avril 2021, il était au lycée. Vous l’avez retrouvé au fond du tunnel.',
+  chiffres: [
+    ['1 654', 'lignes de C'],
+    ['7 300', 'points, son record'],
+  ],
+  suite: [
+    [
+      'Ce qu’il y a dedans',
+      [
+        'Les sept pièces, celle qui arrive ensuite, et l’ombre qui montre où la pièce va tomber.',
+        'Un score, et des pièces qui tombent de plus en plus vite.',
+        'Un menu, une pause, et le record gardé dans un petit fichier texte.',
+      ],
+    ],
+    [
+      'Et ici',
+      'C’est le même jeu. Son code a été repris fonction par fonction pour tourner dans votre navigateur, avec les mêmes règles et les mêmes petits défauts.',
+    ],
+  ],
+  avec: ['C', 'SDL2'],
+  fo: 15,
+  enc: [0.86, 0.012, 0.2], // les couleurs de la goutte où il attendait
+  enb: [0.95, 0.27, 0.012],
+  acc: [0.95, 0.3, 0.014],
+  acc2: [0.1, 0.014, 0.42],
+  css: '#b0104f',
+  n: 5,
 };
 
 /* vos propres réponses : si la question contient un de ces mots, il devient « v » et dit « d » */
@@ -336,4 +376,4 @@ const REPONSES = [
   },
 ];
 
-export { NOM, METIER, MAIL, AGENDA, AGENDA_CADRE, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, DEVISE, ESPRIT, PROJETS, PARCOURS, METHODE, PREMIER, REPONSES };
+export { NOM, METIER, MAIL, AGENDA, AGENDA_CADRE, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, DEVISE, ESPRIT, PROJETS, PARCOURS, METHODE, PREMIER, TROUVE, REPONSES };

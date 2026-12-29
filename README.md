@@ -44,6 +44,8 @@ Dans le tunnel, une petite goutte sombre se cache à gauche, à moitié dans l'e
 - Au clavier : les flèches, Entrée pour commencer, Échap pour la pause. Au doigt : quatre boutons.
 - Le jeu suit l'original à la lettre, petits défauts compris. Le record à battre est le sien (`RECORD`, dans `src/tetris.js`) ; celui d'un visiteur reste dans son navigateur.
 - Le tunnel de briques est un programme à part (`FVOUTE`, dans `src/passe.js`), préparé après l'ouverture de la page. S'il n'est pas prêt, on garde le tunnel de pierre.
+- Une fois trouvé, il ne se cache plus : au retour, la goutte sort de l'eau et rejoint « Projets », avant-dernière, avec sa fenêtre, sa carte et sa sculpture. Un bouton « Jouer » y ouvre le portail tout de suite, et on revient au même endroit en quittant. Tout est dans `src/trouvaille.js` ; ses textes sont dans `TROUVE`, dans `src/contenu.js`. Son film (`films/tetris.mp4`) vient d'une vraie partie.
+- C'est le navigateur du visiteur qui s'en souvient (`localStorage`, clé `trouve`). Pour le cacher à nouveau, dans la console : `localStorage.removeItem('trouve')`, puis recharger. Une fenêtre privée fait pareil.
 - La musique est écrite note par note dans `VALSE`, dans `src/passe.js`. Aucun fichier son en plus.
 
 ### Ne pas toucher au programme du géant sans essayer sur un iPhone
@@ -92,6 +94,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
 | `src/passe.js` | la cachette : la main, la goutte bizarre, le portail, le tunnel vers le passé, l'écran géant, la petite valse |
+| `src/trouvaille.js` | ce que devient le Tetris une fois trouvé : sa place dans « Projets », sa sculpture, le raccourci pour rejouer |
 | `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
 | `src/feuilleter.js` | d'une carte de projet à l'autre : les pastilles « Précédent » et « Suivant », et le défilement au bout de la carte |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |

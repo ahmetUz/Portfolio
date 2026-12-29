@@ -315,14 +315,16 @@ addEventListener('keydown', (e) => {
 /* ---- les repères, au bord : où l'on en est, et un raccourci vers chaque projet ---- */
 const REPERES = $('etapes');
 REPERES.style.setProperty('--n', ETAPES.length);
-for (const g of ETAPES) {
+/* avant : le repère devant lequel il se place */
+function poserRepere(g, avant = null) {
   const b = document.createElement('button');
   b.type = 'button';
   b.innerHTML = `<span>${ech(g.nom)}</span><i></i>`;
   b.onclick = () => enVoyage() && aller(g.j);
   g.i = b;
-  REPERES.append(b);
+  REPERES.insertBefore(b, avant);
 }
+ETAPES.forEach((g) => poserRepere(g));
 function marquerEtape() {
   for (const g of ETAPES)
     g === etape() ? g.i.setAttribute('aria-current', 'true') : g.i.removeAttribute('aria-current');
