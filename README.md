@@ -25,7 +25,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules.
 
-Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
+Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
 
 ### Ajouter une étape au parcours
 

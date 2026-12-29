@@ -989,6 +989,7 @@ function voirProjets() {
   repos = 0;
   if (vue === 'projets' && !L.id) return;
   if (vue === 'projets' && L.genre !== 'attente') return fermer();
+  const la = vue === 'projets'; // on l'arrête pendant qu'il ouvrait une carte : il revient à ce projet-là
   if (L.id) {
     laisser();
     body.classList.remove('compo');
@@ -998,11 +999,13 @@ function voirProjets() {
   proposer(suitesDe('projets'));
   if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 }); // il rend la couleur de ce qu'il avait bu
   if (LA.ote < 0.5) LA.w += 0.7;
+  if (!la) vitrine = FEN[0]; // on entre toujours par le premier, même si on en a déjà vu d'autres
   reprendre(vitrine.j);
   cadreAtelier();
   barre('bas');
   rangerGouttes();
   plongerNage();
+  VOY.entre = la ? 0 : 4;
   visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);

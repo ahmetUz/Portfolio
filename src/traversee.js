@@ -14,6 +14,7 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     z0: 0, // les mètres parcourus à l'étape 0
     doigt: null, // où le doigt tient la vue pendant qu'il glisse
     attend: 0, // le temps de plonger, avant de partir
+    entre: 0, // il vient d'entrer : tant que la fenêtre du premier projet n'est pas ouverte (4 secondes au plus), un geste le presse, sans la sauter
     route: false,
     n: 0, // de 0, il flotte, à 1, il nage à pleine vitesse
     cap: 0, // vers où il est tourné
@@ -89,6 +90,7 @@ function voyager(dt) {
     au = VOY.doigt != null, // sous le doigt, tout suit de près
     e = au || calme ? 1 : VOY.elan,
     m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6) * e; // d'un bout à l'autre, il file
+  if (VOY.entre > 0) VOY.entre = (!VOY.route && etape().o > 0.9 ? Math.min(VOY.entre, 0.3) : VOY.entre) - dt;
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
     [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6 * e, m * 1.1, dt);
@@ -163,7 +165,7 @@ function aller(j, elan = 1) {
   VOY.vise = b;
   VOY.route = true;
   VOY.elan = elan;
-  VOY.voit = 0;
+  VOY.voit = VOY.entre = 0;
   const g = etape(),
     f = document.activeElement;
   VOY.clavier = clavier && !!f?.closest?.('.site,.goutte,#etapes');
@@ -182,6 +184,12 @@ function aller(j, elan = 1) {
     VOY.v = VOY.vl = 0;
   }
   return true;
+}
+/* un geste, une étape. Pendant qu'il arrive au premier projet, le geste ne fait que le presser : on ne saute pas ce qu'on n'a pas encore vu */
+function unPas(s, elan = 1) {
+  repos = 0;
+  if (VOY.entre > 0) VOY.elan = Math.max(VOY.elan, elan, 1.6);
+  else aller(VOY.vise + s, elan);
 }
 /* les gouttes sont cachées : on se replace une étape avant, sans que le tunnel ne saute, et on n'a plus qu'un pas à faire */
 function reprendre(j, avant = 1) {
@@ -244,7 +252,7 @@ addEventListener(
     ROUE.s += d;
     if (Math.abs(ROUE.s) < 24) return;
     Object.assign(ROUE, { libre: false, fait: t });
-    aller(VOY.vise + Math.sign(ROUE.s), elan);
+    unPas(Math.sign(ROUE.s), elan);
   },
   { passive: true },
 );
@@ -266,13 +274,16 @@ addEventListener('pointermove', (e) => {
   if (!tire.a) {
     if (Math.hypot(x, y) < 9) return;
     tire.a = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+    tire.vain = VOY.entre > 0;
+    if (tire.vain) unPas(0);
   }
+  VOY.bouge = true;
+  if (tire.vain) return;
   if (!enVoyage()) return lacher(0);
   const d = tire.a === 'x' ? x : y,
     dt = Math.max(1, e.timeStamp - tire.t);
   tire.v = mix(tire.v, (d - tire.d) / dt, 0.5);
   Object.assign(tire, { d, t: e.timeStamp });
-  VOY.bouge = true;
   repos = 0;
   VOY.doigt = clamp(tire.j + clamp(d / (H_ * 0.5), -1, 1), -0.16, ETAPES.length - 0.84);
 });
@@ -285,7 +296,7 @@ function lacher(s) {
 for (const t of ['pointerup', 'pointercancel'])
   addEventListener(t, (e) => {
     if (!tire || e.pointerId !== tire.id) return;
-    if (!VOY.bouge) return (tire = null);
+    if (!VOY.bouge || tire.vain) return (tire = null);
     const { d, v } = tire,
       vif = e.timeStamp - tire.t < 80 && Math.abs(v) > 0.3 && v * d > 0;
     lacher(Math.abs(d) > H_ * 0.09 || vif ? Math.sign(d) : 0);
@@ -297,7 +308,8 @@ addEventListener('keydown', (e) => {
   const s = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (!s && e.key !== 'Home' && e.key !== 'End') return;
   e.preventDefault();
-  aller(s ? VOY.vise + s : e.key === 'Home' ? 0 : ETAPES.length - 1);
+  if (s) unPas(s);
+  else aller(e.key === 'Home' ? 0 : ETAPES.length - 1);
 });
 
 /* ---- les repères, au bord : où l'on en est, et un raccourci vers chaque projet ---- */

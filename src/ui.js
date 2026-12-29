@@ -560,7 +560,7 @@ function pressentir(e) {
   if (!b) return;
   const k = b.dataset.k || b.va || VB.g.find((s) => s.e === b)?.q?.k || '',
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
-  amorcer((g || (k === 'projets' && vitrine))?.s);
+  amorcer((g || (k === 'projets' && (vue === 'projets' ? vitrine : FEN[0])))?.s);
 }
 /* un clic pendant qu'il bouge : à côté des boutons, ou encore sur le même, il accélère ; sur un autre bouton, c'est un nouvel ordre */
 let clicDe = null;
