@@ -816,10 +816,8 @@ function ouvrir(id) {
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
   const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  // un projet : on passe au voisin d'une pastille, sous la barre
-  R.pas = k[0] === 'projet' || (id === 'noir' && (vue === 'projets' || feuillette));
-  proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
-  if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
+  R.pas = id === 'noir' && (vue === 'projets' || feuillette); // « Votre problème », à sa place au bout des projets
+  proposer(suitesDe(...k));
   return devenir(R);
 }
 function fermer(suite) {
@@ -832,7 +830,6 @@ function fermer(suite) {
   occuper();
   L.sort = true;
   feuillette = false;
-  sansPas();
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -1480,7 +1477,6 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
-  sansPas();
   oublier();
   AV = [];
   E.bras = null;
@@ -1601,6 +1597,7 @@ function attention(dt) {
       Object.assign(A, { p: [(0.36 * x) / n, Math.max(-0.08, (0.24 * y) / n), 0.12], r: (-0.13 * x) / n, o: 0.35, w: 0.06 });
     }
   }
+  A.o += 0.9 * TIRE.n; // on tire sur sa carte : sa couronne s'ouvre, prête à avaler la suivante
   if (H) {
     A.p[1] += H.y || 0;
     A.p[2] += H.z || 0;
@@ -1743,6 +1740,7 @@ function pas(dt, eauAussi = true) {
   }
   vivrePasse(dt);
   humeur(dt);
+  vider(dt);
   voyager(dt);
   regard(dt);
   const n = dt > 0.02 ? 3 : 2;

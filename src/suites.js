@@ -134,17 +134,10 @@ function proposer(L_) {
     VB.sug = true;
   });
 }
-/* sous la carte d'un projet, deux pastilles à la place des questions. Toujours les mêmes, au même endroit : on feuillette sans bouger la souris */
-const PAS_ = [
-    { t: 'Précédent', d: -1 },
-    { t: 'Suivant', d: 1 },
-  ],
-  enVerre = () => H_ >= (portrait() ? 480 : 640),
-  sansPas = () => VB.suite === PAS_ && proposer(suitesDe('projets'));
 /* une suggestion se resserre en boule et part droit vers lui */
 function bouler(s) {
   if (scene !== 'atelier' || !s.q || s.boule) return;
-  const { t, ia, d } = s.q,
+  const { t, ia } = s.q,
     w = s.w.v,
     h = s.h.v,
     B = VB.g[0],
@@ -155,7 +148,7 @@ function bouler(s) {
       Object.assign(s.y, { v: B.y.v, w: 0 });
       s.w.v = s.h.v = 20;
       projeter(de[0], de[1], 3, 0.8);
-      d ? feuilleter(d, de) : demander(t, ia ? 'ia' : true, de);
+      demander(t, ia ? 'ia' : true, de);
     };
   repos = 0;
   VB.sug = false;

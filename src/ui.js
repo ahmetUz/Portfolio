@@ -32,15 +32,15 @@ function contenu(R) {
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
-    // un écran trop bas n'a pas la place des pastilles sous la barre : les mêmes mots, dans la carte
-    pas = R.pas && !enVerre() ? `<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>` : '',
+    // d'un projet à l'autre : deux mots, toujours à la même place
+    pas = g.q || R.pas ? '<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>' : '',
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}</div>` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         g.lien
@@ -52,7 +52,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>`
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -88,7 +88,7 @@ function mesure(R) {
     entiere = jauge.querySelector('.agenda')
       ? 700
       : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
-    place = (s) => basDe(s) - (p ? H_ * (longue(R) ? (R.pas && s ? 0.225 : 0.3) : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
+    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
   if (H_ < 480 || (entiere > place(true) && R.id !== 'rdv' && !(longue(R) && !et.length))) R.dem = false;
@@ -110,20 +110,8 @@ function poserFiche() {
 }
 let clavier = false,
   feuillette = false; // on passe d'un projet à l'autre avec « Précédent » et « Suivant »
-/* la carte voisine, dans l'ordre du tunnel, « Votre problème » compris. Au bout, on repart du début.
-   de : la pastille touchée. Elle est devenue la boule du projet, et part vers lui */
-function feuilleter(d, de) {
-  const n = ETAPES.length,
-    g = ETAPES[(ETAPES.findIndex((g) => g.id === L.id) + d + n) % n],
-    rh = g.rh;
-  feuillette = true;
-  if (de) {
-    lancer({ g }, de);
-    g.rh = rh;
-  }
-  ouvrir(g.id);
-}
 function montrer(R) {
+  relacher();
   ressentir(R.hum ?? (gde(R.id)?.q && !R.g.triste ? 'fier' : ''));
   if (R.genre === 'mot') {
     dire(
@@ -235,8 +223,8 @@ comp.addEventListener('click', (e) => {
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
-  else if (b.dataset.a === 'suite') feuilleter(1);
-  else if (b.dataset.a === 'avant') feuilleter(-1);
+  else if (b.dataset.a === 'suite') feuilleter(1, b);
+  else if (b.dataset.a === 'avant') feuilleter(-1, b);
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
