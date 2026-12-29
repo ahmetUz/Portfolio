@@ -90,11 +90,11 @@ function mesure(R) {
   jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
   // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
-  // son parcours se lit étape par étape : la carte a la hauteur de la plus longue
+  // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
     entiere = jauge.querySelector('.agenda')
       ? 700
-      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
+      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52),
     place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
@@ -149,9 +149,13 @@ let lue = 0;
 const jalonsDe = (d) => [...(d?.querySelectorAll('.jalon') || [])],
   /* là où faire défiler pour qu'une étape commence en haut de la carte */
   hautDe = (d, e) => e.offsetTop - parseFloat(getComputedStyle(d).paddingTop);
-/* c'est la dernière dont le titre a passé, à peu près, le milieu de la carte */
+/* c'est la dernière dont le titre a passé, à peu près, le milieu de la carte. Tout en haut, la première ; tout en bas, la dernière */
 const jalonLu = (d, e) =>
-  Math.max(1, e.filter((x) => x.offsetTop <= d.scrollTop + d.clientHeight * 0.6).length) - 1;
+  d.scrollTop < 4
+    ? 0
+    : d.scrollHeight - d.clientHeight - d.scrollTop < 4
+      ? e.length - 1
+      : Math.max(1, e.filter((x) => x.offsetTop <= d.scrollTop + d.clientHeight * 0.5).length) - 1;
 function suivreJalons(d) {
   if (!gde(L.id)?.jalons || L.occ) return;
   const i = jalonLu(d, jalonsDe(d));
@@ -222,7 +226,7 @@ comp.addEventListener('click', (e) => {
       y = d.scrollTop,
       v = d.clientHeight,
       n = jalonsDe(d).find((e) => hautDe(d, e) > y + 4),
-      bout = n ? n.offsetTop - v : Infinity; // de là, on voit la fin de l'étape. Si on la voit déjà, à peu près : la suivante
+      bout = n ? n.offsetTop - 30 - v : Infinity; // de là, on voit la fin de l'étape, sans le blanc qui la suit. Si on la voit déjà, à peu près : la suivante
     d.scrollTo({
       top: bout <= y + 20 ? hautDe(d, n) : Math.min(y + v * 0.8, bout),
       behavior: calme ? 'auto' : 'smooth',

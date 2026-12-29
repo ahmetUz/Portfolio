@@ -87,8 +87,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .defile .vue{outline:1px solid #0000001f;outline-offset:-1px;border-radius:8px;margin-bottom:18px}.defile h3{margin:26px 0 6px;font-size:18px;line-height:1.2;font-weight:800;color:var(--c)}.defile li{margin-bottom:9px}
 /* ses outils, par famille */
 .outils{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0}.outils dt{font-weight:800;color:var(--c)}.outils dd{margin:0;text-wrap:pretty}
-/* son parcours : une étape par page */
-.jalon{min-height:calc(100% + 8px);padding-bottom:40px}.jalon:last-child{min-height:100%}.fiche .jalon h2{margin-bottom:.55em}.jalon h3{margin:0 0 .5em;font-size:clamp(25px,2.6vw,34px);line-height:1;letter-spacing:-.025em}.jalon small{display:block;margin-bottom:.45em;font-size:18px;line-height:1.2;font-weight:700;letter-spacing:0}.jalon button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+/* son parcours : les étapes se suivent. mesure() laisse toujours voir le début de la prochaine */
+.jalon{padding-bottom:30px}.jalon:last-child{padding-bottom:6px}.fiche .jalon p{margin-bottom:10px}.fiche .jalon p:last-child{margin:0}.fiche .jalon .dit:has(+button){margin-bottom:2px}.fiche .jalon h2{margin-bottom:.45em}.jalon h3{margin:0 0 .4em;font-size:clamp(25px,2.6vw,34px);line-height:1;letter-spacing:-.025em}.jalon small{display:block;margin-bottom:.35em;font-size:18px;line-height:1.2;font-weight:700;letter-spacing:0}.jalon button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 .bord{flex:none;position:relative;height:0}.lire{position:absolute;right:calc(var(--pad) - 8px);bottom:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 3px 12px #0004;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}.reste .lire{opacity:1;visibility:visible;transition:opacity .25s;animation:descend 1.3s ease-in-out .9s 3}@media(hover:hover){.lire:hover{background:var(--noir)}}.lire svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}@keyframes descend{50%{transform:translateY(6px)}}
 .chiffres{margin:20px 0}.fiche .chiffres p{margin:0;padding:7px 0;border-top:2px solid var(--c)}.chiffres b{font-size:23px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap;margin-right:.25em}
 .fiche.rdv{display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:calc(var(--pad)*.7) calc(var(--pad)*.8)}.rdv>*{flex:none}.rdv .tete{display:flex;align-items:center;justify-content:space-between;gap:16px}.rdv .tete .actes{flex:none;margin:0}.rdv .tete h2{flex:1 1 0;min-width:0}.fiche.rdv h2{margin:0;font-size:24px;line-height:1.05}.fiche.rdv p{margin:0}.rdv .mot{display:flex;gap:16px;align-items:baseline;justify-content:space-between;font-weight:700}.rdv .mot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdv .mot a{flex:none}.rdv a{color:inherit;text-underline-offset:4px}.rdv .agenda{flex:1 1 0;min-height:0;width:100%;border:0;border-radius:10px;background:#fff;color-scheme:light}.fiche.rdv .secours{font-size:15px;line-height:1.2}
@@ -7932,11 +7932,11 @@ function mesure(R) {
   jauge.innerHTML = contenu(R).replace(/ (id|src)="[^"]*"/g, '');
   // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
-  // son parcours se lit étape par étape : la carte a la hauteur de la plus longue
+  // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
     entiere = jauge.querySelector('.agenda')
       ? 700
-      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + Math.max(0, ...et),
+      : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52),
     place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
@@ -7991,9 +7991,13 @@ let lue = 0;
 const jalonsDe = (d) => [...(d?.querySelectorAll('.jalon') || [])],
   /* là où faire défiler pour qu'une étape commence en haut de la carte */
   hautDe = (d, e) => e.offsetTop - parseFloat(getComputedStyle(d).paddingTop);
-/* c'est la dernière dont le titre a passé, à peu près, le milieu de la carte */
+/* c'est la dernière dont le titre a passé, à peu près, le milieu de la carte. Tout en haut, la première ; tout en bas, la dernière */
 const jalonLu = (d, e) =>
-  Math.max(1, e.filter((x) => x.offsetTop <= d.scrollTop + d.clientHeight * 0.6).length) - 1;
+  d.scrollTop < 4
+    ? 0
+    : d.scrollHeight - d.clientHeight - d.scrollTop < 4
+      ? e.length - 1
+      : Math.max(1, e.filter((x) => x.offsetTop <= d.scrollTop + d.clientHeight * 0.5).length) - 1;
 function suivreJalons(d) {
   if (!gde(L.id)?.jalons || L.occ) return;
   const i = jalonLu(d, jalonsDe(d));
@@ -8064,7 +8068,7 @@ comp.addEventListener('click', (e) => {
       y = d.scrollTop,
       v = d.clientHeight,
       n = jalonsDe(d).find((e) => hautDe(d, e) > y + 4),
-      bout = n ? n.offsetTop - v : Infinity; // de là, on voit la fin de l'étape. Si on la voit déjà, à peu près : la suivante
+      bout = n ? n.offsetTop - 30 - v : Infinity; // de là, on voit la fin de l'étape, sans le blanc qui la suit. Si on la voit déjà, à peu près : la suivante
     d.scrollTo({
       top: bout <= y + 20 ? hautDe(d, n) : Math.min(y + v * 0.8, bout),
       behavior: calme ? 'auto' : 'smooth',
