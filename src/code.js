@@ -85,8 +85,7 @@ function alphabet() {
   x.font = '700 54px ' + POLICE;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  SIGNES.slice(0, 63).forEach((c, i) => x.fillText(c, ((i % 8) + 0.5) * 64, (((i / 8) | 0) + 0.5) * 64 + 2));
-  x.fillRect(7 * 64 + 3, 7 * 64 + 13, 58, 38); // le dernier est un carré plein : l'écran du passé se construit avec (voir passe.js)
+  SIGNES.forEach((c, i) => x.fillText(c, ((i % 8) + 0.5) * 64, (((i / 8) | 0) + 0.5) * 64 + 2));
   const t = texCode(k, false);
   gl.bindTexture(gl.TEXTURE_2D, t);
   return t;
@@ -289,7 +288,7 @@ const lettre = (x, y, z, s = 0.42, v = -3, a = 1, sens = 1) => {
       v,
       a,
       sens,
-      c: (Math.random() * 63) | 0,
+      c: (Math.random() * 64) | 0,
       k: [2, 2, 2, 2, 2, 0, 0, 1, 1, 3][(Math.random() * 10) | 0],
       m: 1,
     });
@@ -332,5 +331,5 @@ function lettresQuiTombent(dt) {
     d[o + 7] = g.a;
     n++;
   }
-  V.nL = poserBlocs(d, n);
+  V.nL = n;
 }

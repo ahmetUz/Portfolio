@@ -208,7 +208,7 @@ uniform vec4 ba[6], bb[6], bd[6], be[6], dr[6], tou, eA[4], eB[4];
 uniform mat3 M;
 uniform sampler2D TV;
 uniform vec4 tc, tv;
-uniform float kk, pti, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_, bR[6], rt; // pti : 1, ou moins quand il est tout petit
+uniform float kk, amp, br, gp, fs, fg, ft, hk, ouv, cour, la, lgr, mn_, hr_, bR[6], rt;
 uniform int fo, nbr, ndr;
 float sm(float a, float b, float k) {
   float h = max(k-abs(a-b), 0.)/k;
@@ -418,13 +418,13 @@ float liquide(vec3 p) {
     if(b*fs<d+.4)d = sm(d, b>.5?b*fs:forme(q)*fs, .10+.05*fs);
   }
   if(tc.w>.02)d = sm(d, mot(p), .16);
-  for(int i = 0;i<6;i++)if(i<ndr)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10*pti+dr[i].w*.6);
+  for(int i = 0;i<6;i++)if(i<ndr)d = sm(d, length(p-dr[i].xyz)-dr[i].w, .10+dr[i].w*.6);
   if(amp>.0004)d += amp*sin(p.x*2.6+ft*1.5)*sin(p.y*2.2-ft*1.2)*sin(p.z*2.8+ft*.9);
   if(tou.w>.01) {
     float l = length(p-tou.xyz);
     d += tou.w*(.16*exp(-l*l*2.2)+.028*sin(l*8.-ft*8.)*exp(-l*1.5));
   }
-  if(d<.5)d = sm(d, p.y+.05*pti+2.4*max(d-.15*pti, 0.), .30*pti);
+  if(d<.5)d = sm(d, p.y+.05+2.4*max(d-.15, 0.), .30);
   return d;
 }
 // ---- la tête : coque de porcelaine brisée, éclats en suspension, liquide à l'intérieur

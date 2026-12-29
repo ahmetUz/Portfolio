@@ -2209,5 +2209,4 @@ function dessine() {
   suivreMouvement(f, U0, C0);
   rassembler([jx / iw, jy / ih]);
   dessinerVerre();
-  dessinerBoutons();
 }

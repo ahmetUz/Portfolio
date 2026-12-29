@@ -6,7 +6,7 @@
    Rien n'est chargé en plus au départ : la goutte se prépare une fois la page ouverte. Les textes sont dans PREMIER, src/contenu.js */
 const ORI = { P: [-5, 1.8, -4.2], R: 0.34, ou: 0, ag: 0.12, ec: 0, ecC: 0, al: 0, fond: 0, pc: [0, 0], d: 9, pret: false },
   /* etape : '' (rien), 'main', 'goutte', 'voyage', 'jeu', 'fin' ; n : à quel point tout a viré au vieux papier */
-  PS = { etape: '', g: 0, ech: 1, n: 0, soi: null, vit: 0, loin: 0, J: null, menu: 'debut', sur: '', t: 0, neuf: true, dit: false, joue: false, rec: 0, mus: 0, bat: false },
+  PS = { etape: '', n: 0, soi: null, vit: 0, loin: 0, J: null, menu: 'debut', sur: '', t: 0, neuf: true, dit: false, joue: false, rec: 0, mus: 0, bat: false },
   jeuE = $('jeu'),
   ecrE = $('ecranT'),
   annees = $('annees'),
@@ -193,15 +193,15 @@ const indiceVu = () =>
   !LA.en &&
   Math.abs(C.x - CT.x) + Math.abs(C.shx - CT.shx) < 0.05; // la vue s'est posée : elle ne bouge plus sous le doigt
 function placerIndice() {
-  // au bord de la page, à moitié dans l'eau
-  ORI.P = portrait() ? surLEau(0.1 * W_, 0.815 * H_) : surLEau(Math.max(40, 0.075 * W_), H_ * (H_ < 480 ? 0.86 : 0.845));
+  // contre le mur, à gauche ; sur un téléphone, posée sur l'eau
+  ORI.P = portrait() ? surLEau(0.17 * W_, 0.775 * H_) : mond(...pxp(Math.max(46, 0.1 * W_), H_ * (H_ < 480 ? 0.6 : 0.66)), -2, CT);
   ORI.y0 = ORI.P[1];
-  ORI.R = portrait() ? 0.27 : 0.25;
+  ORI.R = portrait() ? 0.42 : 0.3;
 }
 function surLEau(x, y) {
   const q = pxp(x, y),
     t = CT.y / Math.max(0.05, -(q[1] + CT.sh));
-  return [CT.x + (q[0] + CT.shx) * t, 0.06, CT.z - CT.F * t];
+  return [CT.x + (q[0] + CT.shx) * t, 0.26, CT.z - CT.F * t];
 }
 function poserIndice() {
   const v = indiceVu();
@@ -306,42 +306,40 @@ function suivreMusique() {
 }
 
 /* ---- sa main ----
-   Il attrape notre caméra par le côté droit : la main grandit, sort du cadre, et on ne voit plus que son bras.
-   u : de 0, le long de son corps, à 1, elle nous tient. x, y : où elle est à l'écran ; rho : sa taille (1 : la moitié de la hauteur) */
+   u : de 0, le long de son corps, à 1, contre notre écran. x, y : où elle s'y pose. rho : sa taille à l'écran (1 : la moitié de la hauteur)
+   colle : à 1, elle est posée sur l'image et ne la quitte plus */
 const MAIN = { B: null, u: 0, x: 0, y: 0, rho: 0, colle: 0 },
-  // juste après le bord droit : le bout de la main ne se voit jamais une fois qu'elle nous tient
-  COTE = () => (portrait() ? { x: asp + 0.3, y: -0.13, rho: 0.42 } : { x: asp + 0.86, y: -0.12, rho: 0.8 });
+  // assez grande pour tout cacher, quelle que soit la forme de l'écran
+  toutCacher = () => Math.tan(Math.min(1.25, Math.atan(Math.hypot(asp + 0.12, 1.12) / C.F) + 0.09)) * C.F,
+  // posée sur l'image : où commence et où finit son geste, d'un côté à l'autre
+  GESTE_MAIN = () => (portrait() ? { a: -0.16, b: 0.8, y: 0.08, rho: 0.34 } : { a: -0.34, b: 1.0, y: 0.1, rho: 0.56 });
 function poserMain() {
   const { u, rho } = MAIN,
     nage = E.f === 'nage',
     a = nage ? [HD[0].v + 0.9 * E.hk, 0.1, HD[2].v + 0.6] : [0.75, 0.9, -1.2],
-    r = 0.95,
+    r = 1.15,
     b = mond(MAIN.x, MAIN.y, C.z - r * Math.sqrt(1 + (C.F / rho) ** 2)),
     e = Math.pow(u, 1.7),
     B = (MAIN.B ||= { i: 0, p: [...a], m: 1, r: 0.2, c: -0.5 });
-  B.p = [0, 1, 2].map((i) => mix(a[i], b[i], e) + (i === 1 ? Math.sin(u * PI) * 0.35 : 0));
-  B.r = mix(0.2, 0.62, e);
+  B.p = [0, 1, 2].map((i) => mix(a[i], b[i], e) + (i === 1 ? Math.sin(u * PI) * 0.5 : 0));
+  B.r = mix(0.2, 0.7, e);
   E.bras = [B];
-  // le bras suit avec un peu de retard ; une fois qu'elle nous tient, la main ne nous quitte plus
+  // le bras suit avec un peu de retard ; une fois contre l'écran, la main ne le quitte plus
   const m = AB[0][3],
     t = ss(0.9, 1, u),
-    P = [0, 1, 2].map((i) => mix(m[i].v, B.p[i], t));
-  E.paume = [...P, mix(0.24, r, ss(0.1, 1, e))];
+    P = [0, 1, 2].map((i) => mix(m[i].v, B.p[i], t)),
+    R = mix(0.24, r, ss(0.1, 1, e));
+  E.paume = [...P, R];
+  // le bout du bras reste caché dans la paume
   if (MAIN.colle) P.forEach((v, i) => Object.assign(m[i], { v: v - (i === 2 ? 0.4 * MAIN.colle : 0), w: 0 }));
 }
 const lacherMain = () => {
   E.bras = E.paume = MAIN.B = null;
+  PS.ombre = 0;
 };
-/* le contact : l'image tremble, et un téléphone aussi */
-function choc() {
-  bruit(130, 48, 0.42, 0.24, 0.9, 'lowpass');
-  sGoutte(92, 0.3);
-  navigator.vibrate?.(22);
-  anim(0.42, (u) => (PS.choc = Math.sin(u * PI * 5) * (1 - u) ** 2 * 2.6), () => (PS.choc = 0));
-}
-/* elle vient vers nous en grandissant, passe devant, et nous attrape par la droite */
+/* elle vient jusqu'à nous, et grandit jusqu'à tout cacher */
 function approcher(d, fin) {
-  Object.assign(MAIN, { u: 0, ...COTE(), colle: 0 });
+  Object.assign(MAIN, { u: 0, x: 0, y: 0, rho: toutCacher(), colle: 0 });
   E.wc = 1.12;
   bruit(140, 520, 0.12, d + 0.2, 0.7, 'lowpass');
   anim(
@@ -349,42 +347,52 @@ function approcher(d, fin) {
     (u) => {
       MAIN.u = u;
       poserMain();
+      PS.ombre = 0.9 * ss(0.5, 1, u); // plus elle approche, plus elle fait de l'ombre
     },
     () => {
-      choc();
+      // elle nous touche : l'image tremble, et un téléphone aussi
+      bruit(130, 48, 0.42, 0.24, 0.9, 'lowpass');
+      sGoutte(92, 0.3);
+      navigator.vibrate?.(22);
+      anim(0.4, (u) => (PS.choc = Math.sin(u * PI * 5) * (1 - u) ** 2 * 2.4), () => (PS.choc = 0));
       fin();
     },
   );
 }
-/* il nous tourne : l'image penche, et la vue part avec elle.
-   de, vers : d'où à où va la vue ; s : le sens (1 : vers la gauche) ; milieu() : ce qui change en chemin ; fin() : il nous a lâchés */
+/* posée sur l'image, elle l'entraîne, comme on fait tourner un globe : le décor colle à sa paume et penche avec elle.
+   de, vers : d'où à où va la vue ; s : le sens (1 : vers la gauche) ; milieu() : ce qui change derrière elle ; fin() : elle est repartie */
 function tourner(de, vers, s, milieu, fin) {
-  const G = COTE();
-  Object.assign(MAIN, { u: 1, ...G });
-  bruit(420, 210, 0.08, 0.3, 3); // il serre
-  anim(0.24, (u) => {
-    MAIN.colle = u;
+  const G = GESTE_MAIN(),
+    [xa, xb] = s > 0 ? [G.a, G.b] : [G.b * 0.8, G.a * 2],
+    r0 = MAIN.rho;
+  // elle se recule un peu et prend l'image par un bord
+  bruit(420, 210, 0.08, 0.4, 3);
+  anim(0.46, (u) => {
+    const e = ezi(u);
+    Object.assign(MAIN, { x: xa * e, y: G.y * e, rho: mix(r0, G.rho, e), colle: e });
     poserMain();
+    PS.ombre = mix(0.9, 0.3, u);
   });
-  apres(0.32, () => {
+  apres(0.5, () => {
     bruit(70, 190, 0.3, 1.0, 5);
     bruit(240, 1500, 0.2, 0.9, 0.7, 'bandpass', 0.14);
   });
   let fait = false;
   anim(
-    1.4,
+    1.3,
     (u) => {
       // c'est lourd : ça résiste, ça recule un peu, puis ça part
-      const elan = Math.sin(clamp(u / 0.26) * PI) * -0.06,
+      const elan = Math.sin(clamp(u / 0.26) * PI) * -0.05,
         t = clamp((u - 0.17) / 0.83),
+        e = ezi(t) + elan,
         v = Math.sin(t * PI);
-      C.shx = CT.shx = mix(de, vers, ezi(t) + elan);
+      C.shx = CT.shx = mix(de, vers, e);
       CV.shx = 0;
-      // son bras travaille : il pousse, puis il tire
-      Object.assign(MAIN, { x: G.x + 0.5 * elan - s * 0.07 * v + (portrait() && s > 0 ? 0.2 * t * t : 0), y: G.y - 0.16 * s * v - elan });
+      // sa main fait exactement le même chemin que le décor, en arc de cercle
+      Object.assign(MAIN, { x: mix(xa, xb, e), y: G.y - (portrait() ? 0.1 : 0.2) * v });
       poserMain();
-      PS.roulis = s * (12 * Math.sin(Math.pow(t, 0.8) * PI) + 34 * elan);
-      if (!fait && t > 0.55) {
+      PS.roulis = s * (13 * Math.sin(Math.pow(t, 0.8) * PI) + 26 * elan);
+      if (!fait && t > 0.62) {
         fait = true;
         milieu?.();
       }
@@ -403,22 +411,23 @@ function tourner(de, vers, s, milieu, fin) {
         },
         () => (PS.roulis = 0),
       );
-      // il nous lâche. Sur un téléphone il est déjà hors du cadre : c'est tout de suite fait
+      // elle nous lâche, et s'en retourne près de lui
       anim(
-        portrait() && s > 0 ? 0.35 : 0.8,
+        0.8,
         (u) => {
           Object.assign(MAIN, { u: 1 - ezi(u), colle: 1 - u });
           poserMain();
+          PS.ombre = 0.3 * (1 - u);
         },
         () => {
           lacherMain();
           E.wc = 1;
           fin?.();
         },
-        0.1,
+        0.06,
       );
     },
-    0.2,
+    0.42,
   );
 }
 /* l'image penche avec sa main : on tourne la toile elle-même, juste assez agrandie pour ne pas montrer ses coins */
@@ -427,14 +436,7 @@ function pencher() {
   if (g === PS.g) return;
   PS.g = g;
   const w = (Math.abs(g) * PI) / 180;
-  if (Math.abs(g) < 0.01) {
-    PS.g = 0;
-    PS.ech = 1;
-    cv.style.transform = '';
-    return;
-  }
-  PS.ech = Math.cos(w) + Math.sin(w) * Math.max(asp, 1 / asp) + 0.004;
-  cv.style.transform = `rotate(${g.toFixed(3)}deg) scale(${PS.ech.toFixed(4)})`;
+  cv.style.transform = Math.abs(g) < 0.01 ? '' : `rotate(${g.toFixed(3)}deg) scale(${(Math.cos(w) + Math.sin(w) * Math.max(asp, 1 / asp) + 0.004).toFixed(4)})`;
 }
 
 /* ---- 1. la main, et la vue qui tourne ---- */
@@ -444,8 +446,6 @@ function versLePasse() {
   oublier();
   finConte();
   if (L.id) laisser();
-  feuillette = false;
-  sansPas();
   if (!ORI.pret) installerOri(prog(VETR, FORI));
   if (vue === 'projets') {
     vue = 'parle';
@@ -468,7 +468,6 @@ function versLePasse() {
   Object.assign(PS, { etape: 'main', dit: false, joue: false, bat: false, J: null, menu: 'debut', sur: '', neuf: true });
   montrerLampe(false);
   if (calme) return arriver_(true);
-  body.classList.add('avant'); // tant qu'on n'est pas passé, on peut annuler
   // il la regarde, puis il nous regarde
   ORI.ecC = 1;
   cibleR = () => ORI.P;
@@ -485,62 +484,35 @@ function versLePasse() {
         R = ORI.R,
         but = [-6.1, p ? 3.05 : 2.15, -2.6],
         k = cadreGoutte(but);
-      // pendant que ça tourne, la goutte vient au-devant de nous, et le jour baisse
-      anim(1.4, (u) => {
-        const e = ezi(u);
-        ORI.P = g.map((v, i) => mix(v, but[i], e));
-        ORI.y0 = ORI.P[1];
-        ORI.R = mix(R, p ? 0.86 : 1.18, e);
-        PS.soi = mix(1, 0.16, e);
-        for (const q of ['x', 'y', 'z', 'sh']) C[q] = CT[q] = mix(C[q], k[q], u);
-      }, null, 0.25);
-      tourner(
-        C.shx,
-        k.shx,
-        1,
-        () => {
-          LA.bas = LA.en = false; // la lampe remonte dans l'ombre
-          Object.assign(LT, { lamp: 0, remp: 0.6, ecl: 0, nacre: 0 });
-          cibleR = () => ORI.P;
-        },
-        rejoindre,
-      );
+      apres(0.1, () => {
+        // pendant que ça tourne, la goutte vient au-devant de nous, et le jour s'éteint
+        anim(1.3, (u) => {
+          const e = ezi(u);
+          ORI.P = g.map((v, i) => mix(v, but[i], e));
+          ORI.y0 = ORI.P[1];
+          ORI.R = mix(R, p ? 0.86 : 1.18, e);
+          PS.soi = mix(1, 0.1, e);
+          for (const q of ['x', 'y', 'z', 'sh']) C[q] = CT[q] = mix(C[q], k[q], u);
+        }, null, 0.3);
+        tourner(
+          C.shx,
+          k.shx,
+          1,
+          () => {
+            // derrière sa main, il s'est laissé glisser dans l'eau : il ne reste que sa tête
+            Object.assign(E, { f: 'nage', hk: 0.84, hkc: 0.84, oy: 0, x: p ? but[0] + 0.15 : but[0] + 2.75, z: p ? -2.7 : -2 });
+            neuf = true;
+            LA.bas = LA.en = false;
+            Object.assign(LT, { lamp: 0, remp: 0.55, ecl: 0, nacre: 0 });
+            LUM.lamp = 0;
+            PS.etape = 'goutte';
+            cibleR = () => ORI.P;
+          },
+          goutte,
+        );
+      });
     }),
   );
-}
-/* il se laisse glisser dans l'eau, il ne reste que sa tête, et il nage jusqu'à la goutte */
-function rejoindre() {
-  const p = portrait(),
-    x1 = p ? ORI.P[0] + 0.15 : ORI.P[0] + 2.75,
-    z1 = p ? -2.7 : -2,
-    x0 = p ? -2.5 : 1.7;
-  PS.etape = 'goutte';
-  Object.assign(E, { f: 'nage', x: x0, z: -3, hkc: 0.84, agit: 1, oc: 0.6 });
-  sPlouf(0.34);
-  gouttes(5, [x0 + 0.6, 0.6, -1.8], 1.2);
-  for (let i = 0; i < 4; i++) onde(rr(x0 - 0.6, x0 + 3), rr(-3.6, -1.6), 0.8, 14);
-  teinte(x0 + 1, -2.2, 1.4, 5);
-  cibleR = () => [ORI.P[0], ORI.P[1] - 0.2, ORI.P[2] + 1.6];
-  // on le voit s'enfoncer : son corps met le temps qu'il faut pour rentrer dans l'eau
-  anim(1.5, (u) => (E.lent = p ? 1 : mix(0.4, 1, u * u)), () => (E.lent = 1));
-  let av = x0;
-  anim(
-    p ? 1.5 : 1.9,
-    (u) => {
-      const e = ezi(u);
-      E.x = mix(x0, x1, e);
-      E.z = mix(-3, z1, e);
-      E.penche = 0.13 * Math.sin(u * PI);
-      if (Math.abs(E.x - av) > 0.28) {
-        av = E.x;
-        onde(HD[0].v + 0.5, HD[2].v + 0.5, 0.45, 8);
-        for (const c of [-1, 1]) teinte(HD[0].v + 0.9, HD[2].v + c * 0.4, 0.24, 9);
-      }
-    },
-    () => (E.penche = 0),
-    p ? 0.1 : 0.85,
-  );
-  apres(p ? 1 : 1.9, goutte);
 }
 /* devant la goutte : on regarde le mur de gauche, elle est au milieu, et lui à côté */
 function cadreGoutte(P_ = ORI.P) {
@@ -587,7 +559,6 @@ function goutte() {
 }
 /* il y va le premier, on le suit */
 function plongerPasse() {
-  body.classList.remove('avant');
   taire();
   E.wc = 1;
   sVoix([2, 4, 5], 0.06);
@@ -627,78 +598,6 @@ function plongerPasse() {
   });
 }
 
-/* on a changé d'avis avant d'entrer : la vue revient, il se relève, et la goutte retourne se cacher */
-function annulerPasse() {
-  if (!auPasse() || !body.classList.contains('avant')) return;
-  body.classList.replace('avant', 'rentre');
-  TL = [];
-  fil = 0;
-  vite = 1;
-  taire();
-  cibleR = () => [0, 1.5, 9];
-  PS.etape = 'annule';
-  PS.choc = 0;
-  E.lent = 1;
-  const c = { ...C },
-    o = { ...ORI, P: [...ORI.P] },
-    main = MAIN.B ? MAIN.u : 0,
-    nage = E.f === 'nage',
-    [x, z, soi, pen, rou] = [E.x, E.z, LUM.soi, E.penche, PS.roulis || 0];
-  vue = 'parle';
-  cadreAtelier();
-  placerIndice();
-  const k = { ...CT },
-    b = { P: [...ORI.P], R: ORI.R, y: ORI.y0 },
-    loin = clamp(Math.abs(c.shx - k.shx)); // de combien la vue a déjà tourné
-  bruit(1300, 260, 0.05 + 0.13 * loin, 0.9, 0.7, 'bandpass');
-  sVoix([2, 1], 0.05);
-  Object.assign(LT, { lamp: 1, remp: 1.25 });
-  Object.assign(LA, { bas: true, en: false });
-  ORI.ecC = 0.1;
-  anim(
-    0.45 + 0.65 * loin,
-    (u) => {
-      const e = ezi(u);
-      for (const q of ['x', 'y', 'z', 'F', 'sh', 'shx']) {
-        C[q] = CT[q] = mix(c[q], k[q], e);
-        CV[q] = 0;
-      }
-      PS.roulis = rou * (1 - e) - 9 * loin * Math.sin(u * PI);
-      PS.soi = mix(soi, 1, e);
-      ORI.P = o.P.map((v, i) => mix(v, b.P[i], e));
-      ORI.y0 = ORI.P[1];
-      Object.assign(ORI, { R: mix(o.R, b.R, e), ou: o.ou * (1 - ss(0, 0.6, u)), ag: mix(o.ag, 0.12, e) });
-      if (main) {
-        Object.assign(MAIN, { u: main * (1 - e), colle: 0 });
-        poserMain();
-      }
-      if (nage) Object.assign(E, { x: mix(x, 1.6, e), z: mix(z, -3, e), penche: pen * (1 - e) });
-    },
-    () => {
-      lacherMain();
-      Object.assign(CT, k);
-      Object.assign(PS, { etape: '', soi: null, roulis: 0, cle: '' });
-      Object.assign(LUM, { soi: 1 });
-      Object.assign(ORI, { ou: 0, ag: 0.12 });
-      E.penche = 0;
-      E.wc = 1;
-      cibleR = null;
-      body.classList.remove('rentre');
-      etat('atelier');
-      seRelever();
-      marque();
-      VB.sug = true;
-      barre('centre');
-      repos = 0;
-      dire(PREMIER.annule);
-      apres(3.4, () => {
-        if (!L.id && !L.occ && scene === 'atelier' && !VB.envoi) devise();
-      });
-    },
-  );
-}
-$('annuler').onclick = annulerPasse;
-
 /* ---- 3. le tunnel, à l'envers ---- */
 /* les années de son parcours, de la plus récente à celle du jeu */
 const ANS = (() => {
@@ -727,14 +626,15 @@ function voyage() {
   for (const q in CV) CV[q] = 0;
   const s0 = CT.sh,
     p = portrait();
-  PS.parle = true; // il aura quelque chose à dire en arrivant : il nage droit vers la place où il parle
-  Object.assign(E, { f: 'nage', oy: 0, hk: 0.7, hkc: 0.7, x: 0, z: -3.4 });
+  Object.assign(E, { f: 'nage', oy: 0, hk: 0.8, hkc: 0.8, x: 0, z: -3.4 });
   neuf = true;
   nba = 0;
   PS.soi = 0;
   LT.remp = 0.9;
   LUM.remp = 0.6;
   V.tkp = V.tc;
+  jeuE.classList.add('in');
+  body.classList.add('loin');
   ouvrirJeu();
   peindre();
   const z0 = VOY.z0;
@@ -755,22 +655,21 @@ function voyage() {
       PS.soi = 0.55 * ss(0.6, 1, u); // la seule lumière, au bout, c'est l'écran
       CT.sh = mix(s0, k.sh, ss(0.5, 1, u));
       CT.y = mix(1.55, k.y, ss(0.5, 1, u));
-      // il nage devant nous, au milieu du chenal : les accolades restent de chaque côté
-      const f = ss(0.6, 0.96, u),
+      // il nage devant nous, d'un bord à l'autre, puis il va se mettre à sa place
+      const f = ss(0.66, 0.98, u),
         q = placeSpectateur();
-      E.x = mix(Math.sin(u * 11) * (p ? 0.22 : 0.38), q.x, f);
+      E.x = mix(Math.sin(u * 13) * (p ? 0.35 : 1.1), q.x, f);
       E.z = mix(-3.4, q.z, f);
-      E.hkc = mix(0.7, q.h, f);
-      E.penche = Math.cos(u * 11) * 0.14 * (1 - f);
+      E.hkc = mix(0.8, q.h, f);
+      E.penche = Math.cos(u * 13) * 0.16 * (1 - f);
       if (u > 0.93) cibleR = versPiece;
       // les lettres remontent : tout se défait
-      if (u > 0.08 && u < 0.5 && Math.random() < 0.8) lettre(rr(-5, 5), 0.1, rr(-20, 2), rr(0.26, 0.5), rr(2.5, 6), 1, -1);
+      if (u > 0.08 && u < 0.72 && Math.random() < 0.8) lettre(rr(-5, 5), 0.1, rr(-20, 2), rr(0.26, 0.5), rr(2.5, 6), 1, -1);
     },
     arrivee,
   );
   cibleR = () => [Math.sin(T * 1.3) * 2, 2, -30];
   sillagePasse();
-  apres(0.34 * VOYAGE.d, assembler);
   ANS.forEach((a, i) => {
     let u = 0;
     while (u < 1 && metres(u) < a.s - 3) u += 0.004;
@@ -787,79 +686,6 @@ function sillagePasse() {
   onde(HD[0].v + rr(-0.2, 0.2), HD[2].v + 0.7, 0.42, 7);
   apres(0.07, sillagePasse);
 }
-/* ---- l'écran se construit sous nos yeux ----
-   Des carrés de couleur montent du tunnel et vont s'empiler au loin, rangée par rangée. Une fois complet, il s'allume.
-   n : [colonnes, rangées] ; t : le temps depuis le début ; fin : quand le dernier est posé */
-const BLOCS = { L: [], n: [1, 1], t: 0, fin: 9, al: 0 };
-function assembler() {
-  const n = (BLOCS.n = portrait() ? [7, 14] : [14, 8]),
-    coul = {};
-  Object.assign(BLOCS, { L: [], t: 0, al: 1, fin: 0, pose: 0 });
-  for (let j = 0; j < n[1]; j++)
-    for (let i = 0; i < n[0]; i++) {
-      const c = 2 * rnd() * PI,
-        t0 = (j / n[1]) * 1.75 + rnd() * 0.3, // le bas d'abord
-        f = `${(i + 2 * ((j >> 1) % 2)) >> 2},${j >> 1}`; // par petits groupes d'une même couleur
-      BLOCS.L.push({
-        i,
-        j,
-        t0,
-        k: (coul[f] ??= (rnd() * 5) | 0),
-        // ils partent d'autour de nous, au ras de l'eau ou de la voûte
-        a: [Math.cos(c) * rr(1.7, 3.2), clamp(1.5 + Math.sin(c) * 2.4, 0.1, 4), C.z - rr(1.5, 5)],
-      });
-      BLOCS.fin = Math.max(BLOCS.fin, t0 + 0.85);
-    }
-  bruit(500, 1600, 0.06, 2.2, 1.4);
-}
-/* où est l'écran dans le tunnel, et sa moitié de largeur et de hauteur */
-function ecranMonde() {
-  const a = mond(...pxp(PS.r.x, PS.r.y + PS.r.h), ZE, PS.k),
-    b = mond(...pxp(PS.r.x + PS.r.w, PS.r.y), ZE, PS.k);
-  return { je: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2], jz: ZE - Math.max(0, PS.loin) * 1.15 };
-}
-/* ajoute les carrés aux lettres du tunnel : le signe 63 est un carré plein, voir code.js */
-function poserBlocs(d, n) {
-  if (BLOCS.al < 0.01 || !auPasse() || !PS.r) return n;
-  const { je, jz } = ecranMonde(),
-    [nx, ny] = BLOCS.n,
-    w = (2 * je[2]) / nx,
-    h = (2 * je[3]) / ny;
-  for (const b of BLOCS.L) {
-    const u = clamp((BLOCS.t - b.t0) / 0.85);
-    if (!u || n >= NG) continue;
-    const e = 1 - Math.pow(1 - u, 2.6),
-      B = [je[0] + (b.i + 0.5) * w - je[2], je[1] + (b.j + 0.5) * h - je[3], jz],
-      o = n * 8;
-    for (let i = 0; i < 3; i++) d[o + i] = mix(b.a[i], B[i], e);
-    d[o + 3] = mix(0.16, (w / 1.13) * 0.96, ss(0.2, 1, e));
-    d[o + 4] = 63;
-    d[o + 5] = b.k;
-    d[o + 6] = 1;
-    d[o + 7] = BLOCS.al * ss(0, 0.12, u);
-    n++;
-    if (u >= 1 && !b.la) {
-      b.la = true;
-      if (++BLOCS.pose % 7 === 0) {
-        sNote((b.j * 7) / ny | 0, 0.03, 0, 0.9);
-        bruit(320, 150, 0.05, 0.07, 0.9, 'lowpass');
-      }
-    }
-  }
-  return n;
-}
-/* il est complet : il s'allume, et les carrés deviennent le jeu */
-function allumerEcran() {
-  jeuE.classList.add('in');
-  PS.jour = 1;
-  peindre();
-  sClic();
-  bruit(90, 60, 0.3, 0.5, 0.8, 'lowpass');
-  [0, 2, 4].forEach((k, i) => sNote(k, 0.06, i * 0.07, 2.8));
-  anim(0.5, (u) => (BLOCS.al = 1 - u), () => Object.assign(BLOCS, { al: 0, L: [] }));
-  anim(1.1, (u) => (PS.jour = 1 - ezc(u)));
-}
-
 /* chaque année arrive du fond, grandit, et nous dépasse */
 function poserAnnees() {
   const v = auPasse() && PS.etape === 'voyage';
@@ -887,17 +713,17 @@ function placeEcran() {
   const p = portrait(),
     [L_, H] = TAILLE_T(p),
     bas = H_ < 480,
-    pied = p ? clamp(H_ * 0.2, 128, 210) : bas ? 62 : clamp(H_ * 0.19, 104, 190),
-    tete = p ? 68 : bas ? 12 : clamp(H_ * 0.12, 82, 104);
+    pied = p ? clamp(H_ * 0.2, 128, 210) : bas ? 14 : clamp(H_ * 0.17, 84, 170),
+    tete = p ? 58 : bas ? 12 : clamp(H_ * 0.085, 54, 90);
   let h = H_ - pied - tete,
     w = (h * L_) / H;
-  const max = p ? W_ - 28 : W_ * (bas ? 0.62 : 0.8);
+  const max = p ? W_ - 28 : W_ * (bas ? 0.64 : 0.7);
   if (w > max) {
     w = max;
     h = (w * H) / L_;
   }
-  const x = (W_ - w) / 2,
-    y = p ? tete : tete + Math.max(0, H_ - pied - tete - h) * (bas ? 0.1 : 0.45);
+  const x = p || bas ? (W_ - w) / 2 : Math.max((W_ - w) / 2, Math.min(W_ * 0.245, W_ - w - 40)),
+    y = p ? tete : tete + Math.max(0, H_ - pied - tete - h) * 0.55;
   return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
 }
 const ZE = -7; // l'écran est planté là, dans l'eau
@@ -908,19 +734,17 @@ function cadreEcran() {
   k.sh = -(1 - (2 * (r.y + r.h + H_ * 0.012)) / H_) - (k.y * k.F) / (k.z - ZE);
   return k;
 }
-/* le spectateur : tout petit, au milieu, devant l'écran géant, la tête posée sur l'eau comme dans les projets.
-   sous : ce qui reste de page sous l'écran. R : le rayon de sa tête, en points de page ; h : le même, dans la scène */
-const tailleSpect = (sous) => (portrait() ? clamp(sous * 0.21, 20, 46) : clamp(sous * (H_ < 480 ? 0.27 : 0.33), 18, 60));
+/* le spectateur : tout petit devant l'écran. h : la taille de sa tête */
 function placeSpectateur() {
   const r = PS.r,
     p = portrait(),
-    sous = H_ - r.y - r.h,
-    R = tailleSpect(sous),
-    // quand il parle, il se pousse un peu : ses mots s'écrivent à côté de lui
-    X = PS.parle ? (p ? 18 + R * 1.15 : W_ / 2 - (H_ < 480 ? 110 : 170)) : W_ / 2,
-    Y = r.y + r.h + sous * (p ? 0.72 : 0.8), // la surface de l'eau, à ses pieds
+    bas = H_ < 480,
+    // le milieu de sa tête, et son rayon, en points de page
+    R = p ? clamp(H_ * (PS.parle ? 0.04 : 0.031), 20, PS.parle ? 44 : 36) : bas ? 26 : clamp(H_ * 0.07, 34, 70),
+    X = p ? (PS.parle ? 20 + R * 1.25 : W_ / 2) : bas ? r.x * 0.5 : Math.max(R + 26, r.x * 0.5),
+    Y = p ? r.y + r.h + (H_ - r.y - r.h) * 0.6 : H_ - (bas ? 40 : clamp(H_ * 0.15, 70, 150)),
     // sa taille à l'écran et la hauteur de l'eau donnent sa distance
-    y = -(1 - (2 * Y) / H_) - CT.sh,
+    y = -(1 - (2 * (Y + R * 0.75)) / H_) - CT.sh,
     d = clamp((CT.y * CT.F) / Math.max(0.08, y), 4.6, 15),
     h = clamp((R * 2 * d) / (CT.F * H_) / 1.02, 0.12, 1.3);
   return { x: CT.x + (pxp(X, 0)[0] + CT.shx) * (d / CT.F), z: CT.z - d, h };
@@ -957,8 +781,8 @@ function arriver_(net) {
   PS.n = 1;
   PS.loin = 0;
   V.tkp = V.tc;
-  PS.jour = 0;
   jeuE.classList.add('in');
+  body.classList.add('loin');
   ouvrirJeu();
   peindre();
   arrivee();
@@ -1014,18 +838,16 @@ function recaler() {
   });
 }
 
-/* où s'écrivent ses mots : sous l'écran, à côté de lui */
+/* où s'écrivent ses mots : à gauche de l'écran ; sur un téléphone, dessous, à côté de lui */
 function paroleJeu() {
   const e = $('dire'),
     r = PS.r,
     p = portrait(),
-    bas = H_ < 480,
-    sous = H_ - r.y - r.h,
-    R = tailleSpect(sous),
-    x = p ? 18 + R * 2.6 + 12 : W_ / 2 - (bas ? 110 : 170) + R * 1.5 + 16;
+    R = clamp(H_ * 0.04, 26, 44),
+    x = p ? 20 + R * 2.5 + 12 : clamp(W_ * 0.03, 14, 44);
   e.style.setProperty('--dx', Math.round(x) + 'px');
-  e.style.setProperty('--dt', Math.round(r.y + r.h + (p ? 18 : sous * 0.3)) + 'px');
-  e.style.setProperty('--dl', Math.round(p ? W_ - x - 18 : bas ? 250 : Math.min(400, W_ - x - 20)) + 'px');
+  e.style.setProperty('--dt', Math.round(p ? r.y + r.h + 18 : Math.max(76, r.y + r.h * 0.2)) + 'px');
+  e.style.setProperty('--dl', Math.round(p ? W_ - x - 18 : r.x - x - 22) + 'px');
 }
 
 /* ---- le jeu, dans son écran ---- */
@@ -1086,27 +908,18 @@ function peindre() {
 function poserEcran() {
   const r = PS.r;
   if (!r) return;
-  let x = r.x,
-    y = r.y,
-    s = 1;
-  if (PS.etape === 'voyage') {
-    // exactement là où sont les carrés dont il est fait
-    const { je, jz } = ecranMonde(),
-      a = pj([je[0] - je[2], je[1] + je[3], jz]),
-      b = pj([je[0] + je[2], je[1] - je[3], jz]),
-      X = (v) => ((v / asp + 1) / 2) * W_,
-      Y = (v) => ((1 - v) / 2) * H_;
-    s = (X(b[0]) - X(a[0])) / r.w;
-    x = (X(a[0]) + X(b[0]) - r.w) / 2;
-    y = (Y(a[1]) + Y(b[1]) - r.h) / 2;
-  }
-  const t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` + (Math.abs(s - 1) < 0.0005 ? '' : ` scale(${s.toFixed(4)})`);
-  if (PS.jour !== PS.jourE) jeuE.style.setProperty('--jour', (PS.jourE = PS.jour).toFixed(3)); // il s'allume
+  const D0 = C.z - ZE,
+    s = D0 / (D0 + Math.max(0, PS.loin) * 1.15),
+    // le fond du tunnel, là où tout converge
+    q = [((-C.shx / asp + 1) / 2) * W_, ((1 + C.sh) / 2) * H_],
+    x = mix(q[0], r.x + r.w / 2, s) - r.w / 2,
+    y = mix(q[1], r.y + r.h / 2, s) - r.h / 2,
+    t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` + (s > 0.9995 ? '' : ` scale(${s.toFixed(4)})`);
   if (t === PS.tr && r.w === PS.rw) return;
   PS.tr = t;
   PS.rw = r.w;
   Object.assign(jeuE.style, { width: r.w + 'px', height: r.h + 'px', transform: t });
-
+  jeuE.style.setProperty('--jour', ss(0.24, 0.05, s).toFixed(3)); // de loin, ce n'est qu'une lumière
 }
 function choisirT(id) {
   const J = PS.J;
@@ -1216,7 +1029,8 @@ function revenirAuPresent() {
   body.classList.add('rentre');
   cibleR = () => [0, 1.5, 9];
   const retour = () => {
-    jeuE.classList.remove('in', 'range');
+    jeuE.classList.remove('in');
+    body.classList.remove('loin');
     Object.assign(PS, { n: 0, vit: 0, J: null, etape: '', tr: '' });
     PS.soi = null;
     V.tkp = null;
@@ -1224,8 +1038,7 @@ function revenirAuPresent() {
     LT.lamp = 1;
     LT.remp = 1.25;
     Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0, a: 0, w: 0.5 });
-    // il est encore dans l'eau : il se relèvera quand la vue sera revenue sur lui
-    Object.assign(E, { f: 'nage', x: 1.5, z: -3, oy: 0, hk: 1, hkc: 1, penche: 0, cc: 1 });
+    Object.assign(E, { f: 'corps', x: 0, z: -3, oy: 0, hk: 1.26, hkc: 1.26, penche: 0, cc: 1 });
     neuf = true;
     vue = 'parle';
     reprendre(vitrine.j);
@@ -1240,7 +1053,6 @@ function revenirAuPresent() {
     body.classList.remove('rentre');
     cibleR = null;
     etat('atelier');
-    seRelever();
     marque();
     VB.sug = true;
     barre('centre');
@@ -1256,28 +1068,15 @@ function revenirAuPresent() {
   }
   sVoix([4, 2, 0], 0.05);
   jeuE.classList.add('range');
-  // le tunnel repart en arrière, et la spirale du portail nous reprend
-  bruit(1800, 240, 0.18, 1.3, 0.6, 'bandpass');
-  Object.assign(ORI, { fond: 1, pc: [0, 0], al: 0 });
-  const z0 = VOY.z0;
-  anim(
-    1.15,
-    (u) => {
-      VOY.z0 = z0 - 26 * u * u * u;
-      ORI.al = ss(0.3, 0.95, u);
-    },
-    () => {
-      VOY.z0 = z0;
+  apres(0.35, () =>
+    approcher(1.05, () => {
       retour();
-      nba = 0;
-      C.shx = CT.shx = -1.15;
-      Object.assign(MAIN, { u: 1, ...COTE(), colle: 1 });
+      jeuE.classList.remove('range');
+      // et il nous retourne vers le présent
+      C.shx = CT.shx = -1.25;
       poserMain();
-      neuf = true;
-      anim(0.8, (u) => (ORI.al = 1 - ss(0, 1, u)), () => Object.assign(ORI, { fond: 0, al: 0 }));
-      choc();
-      tourner(-1.15, 0, -1, null, fin);
-    },
+      tourner(-1.25, 0, -1, null, fin);
+    }),
   );
 }
 
@@ -1293,22 +1092,20 @@ function vivrePasse(dt) {
       PS.cle = cle;
       placerIndice();
     }
-    ORI.al += ((v ? 1 : 0) - ORI.al) * f(v ? 0.8 : 7);
-    // presque noire ; toutes les neuf secondes, un éclat de couleur la trahit
-    ORI.ecC = PS.surI ? 0.95 : 0.1 + 0.6 * ss(0.9, 1, Math.sin(T * 0.7));
+    ORI.al += ((v ? 1 : 0) - ORI.al) * f(v ? 1.6 : 7);
+    ORI.ecC = PS.surI ? 0.95 : 0.34 + 0.16 * Math.sin(T * 0.9);
   } else if (PS.etape === 'main' || PS.etape === 'goutte') ORI.al += (1 - ORI.al) * f(6);
   else if (!auPasse()) ORI.al = 0;
-  ORI.ec += (ORI.ecC - ORI.ec) * f(3.4);
+  ORI.ec += (ORI.ecC - ORI.ec) * f(2.6);
   if (ORI.al > 0.01 && !ORI.fond) ORI.P[1] = (ORI.y0 ?? ORI.P[1]) + (calme ? 0 : Math.sin(T * 0.9) * 0.05 * (0.6 + ORI.R));
   pencher();
-  vivreBoutons(dt);
   if (!auPasse()) return;
-  if (BLOCS.L.length && PS.etape === 'voyage') {
-    BLOCS.t += dt;
-    if (BLOCS.t > BLOCS.fin + 0.12 && !jeuE.classList.contains('in')) allumerEcran();
-  }
   // le jour s'éteint quand il nous emmène
   if (PS.soi != null) LUM.soi += (PS.soi - LUM.soi) * f(5);
+  if (PS.ombre) {
+    LUM.remp *= 1 - 0.9 * PS.ombre * f(14);
+    LUM.lamp *= 1 - 0.9 * PS.ombre * f(14);
+  }
   if (PS.lueC) PS.lue = (PS.lue || [0, 0, 0]).map((c, i) => c + (PS.lueC[i] - c) * f(5));
   vivreJeu(dt);
   tenirT(dt);
@@ -1323,98 +1120,18 @@ function dessinerJeu() {
 }
 /* ce que l'eau reflète : voir FLIEU */
 const refletJeu = () => {
-  if (!auPasse() || !PS.J || !PS.r || !V.tj || !jeuE.classList.contains('in')) return { jo: 0 };
+  if (!auPasse() || !PS.J || !PS.r || !V.tj) return { jo: 0 };
+  const z = ZE - Math.max(0, PS.loin) * 1.15,
+    a = mond(...pxp(PS.r.x, PS.r.y + PS.r.h), ZE, PS.k),
+    b = mond(...pxp(PS.r.x + PS.r.w, PS.r.y), ZE, PS.k);
   return {
-    jo: (1 - (PS.jour || 0)) * (PS.etape === 'fin' ? 0.5 : 1),
-    ...ecranMonde(),
+    jo: PS.etape === 'fin' ? 0.5 : 1,
+    jz: z,
+    je: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2],
     jc: PS.lue || [0.3, 0.3, 0.7],
     TJ: V.tj,
   };
 };
-
-/* ---- les boutons d'ici : le même verre que la barre du chat, le même ressort ---- */
-const GV = {
-  ink: 0,
-  b: null, // le dernier bouton touché : l'encre monte en lui
-  // deux groupes, en haut et en bas de la page : le verre ne se calcule que là
-  G: [[$('annuler'), $('present'), $('pauseT')], [$('passer'), ...document.querySelectorAll('#manette button')]].map((l) =>
-    l.map((e) => ({ e, k: nb(0), p: nb(0), x: 0, y: 0, L: 0, H: 0, r: 0, sur: 0, surC: 0, vu: false, cle: '' })),
-  ),
-  // ce qu'on voit, selon le moment
-  vu(e) {
-    const c = (n) => body.classList.contains(n);
-    return e.id === 'annuler'
-      ? c('avant')
-      : e.id === 'present'
-        ? c('enjeu')
-        : e.id === 'passer'
-          ? auPasse() && !c('enjeu') && !c('rentre')
-          : TACTILE && c('joue') && (e.id === 'pauseT' || !c('parle'));
-  },
-};
-for (const s of GV.G.flat()) {
-  s.e.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'mouse' || !s.vu) return;
-    s.surC = 1;
-    s.r = 2;
-  });
-  s.e.addEventListener('pointerleave', () => (s.surC = 0));
-  s.e.addEventListener('pointerdown', () => {
-    if (!s.vu) return;
-    GV.b = s;
-    s.bas = true;
-    s.r = 1.6;
-  });
-}
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => GV.G.flat().forEach((s) => (s.bas = false)));
-function vivreBoutons(dt) {
-  const f = (k) => 1 - Math.exp(-k * dt),
-    cle = W_ + ',' + H_;
-  for (const s of GV.G.flat()) {
-    const v = GV.vu(s.e);
-    if (!v && !s.vu && s.k.v < 0.01) {
-      s.k.v = s.k.w = 0;
-      continue;
-    }
-    if (v && (!s.vu || s.cle !== cle)) {
-      const q = s.e.getBoundingClientRect();
-      Object.assign(s, { x: q.left + q.width / 2, y: q.top + q.height / 2, L: q.width, H: q.height, cle });
-    }
-    s.vu = v;
-    if (!v) s.bas = false;
-    if (calme) s.k.v = +v;
-    else
-      for (let i = 0; i < 2; i++) {
-        res(s.k, +v, v ? 130 : 220, v ? 15 : 26, dt / 2);
-        res(s.p, +!!s.bas, 420, 20, dt / 2);
-      }
-    s.sur += (s.surC - s.sur) * f(12);
-    s.r *= Math.exp(-dt * 4);
-  }
-  GV.ink += (+!!GV.b?.bas - GV.ink) * f(GV.b?.bas ? 16 : 5);
-}
-function dessinerBoutons() {
-  for (const l of GV.G) {
-    const S = l.filter((s) => s.k.v > 0.05 && s.L).sort((a, b) => (b === GV.b) - (a === GV.b));
-    if (!S.length) continue;
-    const V = Array(24).fill(0),
-      R = Array(6).fill(0),
-      b = [1e4, 1e4, -1e4, -1e4],
-      g = S[0] === GV.b ? GV.ink : 0;
-    S.forEach((s, i) => {
-      // il naît d'une goutte, s'étire, et s'enfonce sous le doigt
-      const w = Math.max(3, (mix(14, s.L, s.k.v) + s.sur * 8 - s.p.v * 7) / 2),
-        h = Math.max(3, (mix(10, s.H, s.k.v) + s.sur * 5 - s.p.v * 7) / 2);
-      V.splice(i * 4, 4, s.x, s.y, w, h);
-      R[i] = s.r;
-      b[0] = Math.min(b[0], s.x - w);
-      b[1] = Math.min(b[1], s.y - h);
-      b[2] = Math.max(b[2], s.x + w);
-      b[3] = Math.max(b[3], s.y + h);
-    });
-    verser(V, R, Array(16).fill(0), b, { gi: [S[0].x, S[0].y, 0, 0], fus: 15, encre: g * 0.8, foc: g * 0.7 });
-  }
-}
 
 /* ---- jouer : au clavier, à la souris, et au doigt avec quatre boutons ---- */
 addEventListener('keydown', (e) => {
@@ -1424,7 +1141,6 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     return jouerT(k);
   }
-  if (e.key === 'Escape' && body.classList.contains('avant')) return annulerPasse();
   if (PS.etape !== 'jeu') return;
   if (e.key === 'Escape') return PS.menu ? quitter_() : pauseT();
   // Entrée : le premier bouton du menu, sauf si l'on est sur un vrai bouton de la page
