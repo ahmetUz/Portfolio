@@ -431,7 +431,7 @@ function vol(g, d, e) {
     b = () => versMonde([0, 0.62, 0.05]);
   g.m = 'vol';
   g.rc = Math.min(g.rh, 0.42); // ce qu'il peut avaler
-  anim(
+  g.va = anim(
     d * 0.66,
     (u) => {
       const q = h(),
@@ -444,7 +444,7 @@ function vol(g, d, e) {
     },
     () => {
       const s = [...g.P];
-      anim(
+      g.va = anim(
         d * 0.34,
         (u) => {
           const q = b(),
@@ -1598,6 +1598,8 @@ function vieDesGouttes(dt) {
       g.r = g.o = 0;
       continue;
     }
+    // son vol a été interrompu : elle lui échappe et s'en va, au lieu de rester en l'air
+    if (g.m === 'vol' && !TL.includes(g.va)) Object.assign(g, { m: 'part', V: [0, 2, 0] });
     // o : de 0, une goutte, à 1, une fenêtre. Elle s'ouvre quand la vue arrive devant elle
     const la = g.m === 'libre' && !g.cache && vue === 'projets' && !L.id,
       but = la && g.q && (g === etape() || VOY.doigt != null) ? ss(0.36, 0.12, Math.abs(g.j - VOY.p)) : 0;
