@@ -146,7 +146,7 @@ Le visiteur choisit un jour dans un calendrier, puis une heure, laisse son mail,
 
 Il peut aussi le dire dans le chat : « le 12 janvier à 16 h 30 », « mardi », « la semaine prochaine ». Le géant choisit alors le moment lui-même, ou propose le plus proche. C'est `quand()`, dans `src/cerveau.js`, qui comprend les dates, et `viser()`, dans `src/rdv.js`, qui choisit.
 
-Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`. Le géant crache une boule de peinture pour l'ouvrir (`cracher()`). Une fois l'heure choisie, il recommence, et toute la peinture se rassemble dans le bouton « Réserver ». Le mail et le message, eux, sont sur un fond uni.
+Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`. Le géant crache une boule de peinture pour l'ouvrir (`cracher()`). Une fois l'heure choisie, le calendrier s'abaisse, découvre le mail et le message, et devient le bouton « Réserver » ; « Changer d'heure » le fait remonter (`muer()`). Le mail et le message, eux, sont sur un fond uni.
 
 La taille des jours et la place des heures, dessous ou à côté, se calculent dans la place que laisse la carte : `ajusterCal()`. Rien n'est réglé pour un écran précis, donc rien ne se chevauche. Feuilleter les mois ne choisit jamais un jour : seul le visiteur choisit.
 

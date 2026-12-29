@@ -79,16 +79,14 @@ void main() {
     c = mix(c, ic, va*.80*smoothstep(.0, .35, x));
   }
   // le calendrier : une plaque pleine de l'encre du géant, assez sombre pour qu'on y lise en blanc.
-  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre.
-  // encre : une boule de peinture vient de s'écraser en gi, et ses deux couleurs, échangées, recouvrent tout
+  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre
   if(plaque>.5) {
     vec2 w = (zo-n*of*1.5)*.0085+vec2(-time*.020, time*.013);
-    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-V[0].y)/V[0].w*.5+.5, 0., 1.), m = smoothstep(.30, .76, f)*.80, va = 0.;
-    if(encre>.002)va = 1.-smoothstep(-.05, .05, length(p-gi.xy)/620.+(fb(p*.022+5.)-.5)*.34-encre*1.25+.22);
-    vec3 ic = ton(mix(mix(enc, enb, m), mix(enb, enc, m), va)*1.15);
+    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-V[0].y)/V[0].w*.5+.5, 0., 1.);
+    vec3 ic = ton(mix(enc, enb, smoothstep(.30, .76, f)*.80)*1.15);
     float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .38);
     // on baisse la lumière sans salir la couleur, un peu plus vive en haut, où le jour arrive
-    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h)+va*(1.-va)*.9; // le bord de la peinture fraîche brille
+    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h);
     c = mix(c, clair>.5?mix(ic, vec3(.985), .30+.66*smoothstep(.0, .7, x)):so, smoothstep(.0, .30, x));
   }
   // la goutte qui envoie

@@ -61,7 +61,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Racontez-\u2060moi votre problème') +
-      `<form style="--encre:${co}"><label class="champ" for="mots"><span>Avec vos mots, même si c’est flou.</span><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      `<form style="--encre:${co}"><label class="champ" for="mots"><textarea id="mots" aria-label="Votre problème" placeholder="Avec vos mots, même si c’est flou." rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)

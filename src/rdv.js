@@ -412,8 +412,8 @@ comp.addEventListener('keydown', (e) => {
 /* ---- son verre et sa peinture ----
    Ce qu'on touche est en verre, ce qu'on lit et ce qu'on écrit reste uni. Le calendrier est une plaque pleine de l'encre du géant,
    avec une goutte claire sur ce qu'on a choisi. Le même verre que la barre : voir verser(), dans verre.js.
-   D'une étape à l'autre, la carte reste ouverte : il crache une boule de peinture. En ouvrant, la plaque naît là où elle s'écrase.
-   Une fois l'heure choisie, toute la peinture se rassemble dans « Réserver », et découvre le mail et le message */
+   En ouvrant, il crache une boule de peinture, et la plaque naît là où elle s'écrase. Une fois l'heure choisie, la carte reste ouverte :
+   le calendrier s'abaisse, découvre le mail et le message, et devient le bouton « Réserver ». « Changer d'heure » le fait remonter */
 const CAL = {
   mise: { c: '', r: 34 }, // la disposition et la taille des jours : voir ajusterCal()
   forme: '', // celle du formulaire
@@ -430,7 +430,7 @@ const CAL = {
   h: nb(0),
   r: 0, // la goutte ondule encore un peu en arrivant
   o: 0, // la plaque aussi, après un choc
-  inv: false, // ses deux couleurs sont échangées, une étape sur deux
+  mue: false, // elle passe du calendrier au bouton, ou du bouton au calendrier
   boule: null, // la boule en vol
   choc: null, // elle vient de s'écraser
   N: [], // ce qui gicle
@@ -478,14 +478,28 @@ function cracher(fin) {
       E.saut.w -= 2;
       sPlouf(0.2);
       sGoutte(210, 0.16);
-      const neuf = !CAL.q || CAL.fin;
-      CAL.o = 9;
-      Object.assign(CAL, { de: neuf ? [...B.a, 40, 40] : plaqueLa(), k: nb(0), w: nb(0), h: nb(0), fin: false });
-      CAL.choc = { t: 0, neuf, a: B.a, B: [0, 1, 2, 3, 0].map((c) => [c, rr(0.18, 0.82), Math.random()]) };
+      Object.assign(CAL, { de: [...B.a, 40, 40], k: nb(0), w: nb(0), h: nb(0), o: 9, mue: false, fin: false });
+      CAL.choc = { t: 0, B: [0, 1, 2, 3, 0].map((c) => [c, rr(0.18, 0.82), Math.random()]) };
       gicler(B.a[0], B.a[1], 1);
       fin();
     },
   );
+}
+/* le calendrier devient le bouton, ou l'inverse : le texte s'efface, puis la plaque change de forme. fin : le nouveau contenu */
+function muer(fin) {
+  // la goutte claire a sauté sur l'heure qu'on vient de toucher : on lui laisse le temps d'y arriver
+  const t = comp.querySelector('.cal [data-t][aria-pressed=true]') ? 0.2 : 0;
+  CAL.o = 4;
+  apres(t, () => {
+    comp.classList.add('change');
+    CAL.b = null; // elle se fond dans la peinture
+  });
+  apres(t + 0.13, () => {
+    Object.assign(CAL, { de: plaqueLa(), k: nb(0), w: nb(0), h: nb(0), o: 5, mue: true });
+    sGoutte(330, 0.1);
+    fin();
+    comp.classList.add('mue');
+  });
 }
 /* quelques gouttes partent de tous les côtés, puis retombent */
 const gicler = (x, y, f) => {
@@ -496,22 +510,26 @@ const gicler = (x, y, f) => {
     return { x: x + Math.cos(b) * 60, y: y + Math.sin(b) * 60, vx: Math.cos(b) * v, vy: Math.sin(b) * v - 220 * f, r: rr(5, 11) };
   });
 };
-/* où en est la plaque : elle part de l'impact, ou de sa place d'avant, et en refermant, elle coule vers le bas */
+/* où en est la plaque : elle part de l'impact, ou de sa place d'avant, et en refermant, elle coule vers le bas.
+   Du calendrier au bouton, elle descend d'abord, et se resserre à la fin. Du bouton au calendrier, elle s'élargit, puis monte */
 function plaqueLa() {
   const [x, y, l, h] = CAL.q,
     k = CAL.k.v,
     p = Math.min(1, k),
     d = CAL.de || CAL.q;
   if (CAL.fin) return [x, y + (h / 2) * (1 - p), Math.max(16, l * Math.pow(p, 0.55)), Math.max(12, h * k)];
-  return [mix(d[0], x, k), mix(d[1], y, k), Math.max(14, mix(d[2], l, k)), Math.max(12, mix(d[3], h, k))];
+  const c = !CAL.mue || k <= 0 || k >= 1 ? k : l < d[2] ? Math.pow(k, 2.2) : 1 - Math.pow(1 - k, 2.2);
+  return [mix(d[0], x, c), mix(d[1], y, k), Math.max(14, mix(d[2], l, c)), Math.max(12, mix(d[3], h, k))];
 }
-/* le calendrier ne se voit que dans la plaque qui s'ouvre. Le mail et le message, là où elle vient de partir */
+/* le calendrier ne se voit que dans la plaque qui s'ouvre. Le mail, le message et « Changer d'heure », là où elle vient de partir */
 function decouvrir(z) {
   const c = z.matches('.cal') ? z : comp.querySelector('.champs'),
+    a = z.nextElementSibling,
     q = lieuDe(c),
     [X, Y, w, t] = plaqueLa(),
     b = (n) => Math.max(0, n / q[4]).toFixed(1) + 'px ',
     [haut, bas] = [q[1] - q[3] / 2, q[1] + q[3] / 2];
+  if (c !== z) for (let n = a; n; n = n.nextElementSibling) n.style.opacity = calme || CAL.k.v > 0.985 ? '' : ss(0.9, 0.985, CAL.k.v).toFixed(2);
   c.style.clipPath =
     calme || CAL.k.v > 0.985
       ? ''
@@ -531,7 +549,7 @@ function vivreCalendrier(dt) {
   CAL.N = CAL.N.filter((g) => g.r > 1 && g.y < H_ + 20);
   if (!vu && CAL.k.v < 0.03) {
     if (CAL.q) {
-      Object.assign(CAL, { q: null, de: null, b: null, inv: false, choc: null, fin: false });
+      Object.assign(CAL, { q: null, de: null, b: null, mue: false, choc: null, fin: false });
       Object.assign(RDV, { m: 0, an: 0 }); // en rouvrant, on revient au mois du jour choisi
     }
     CAL.k.v = CAL.k.w = CAL.w.v = CAL.h.v = CAL.w.w = CAL.h.w = 0;
@@ -554,7 +572,7 @@ function vivreCalendrier(dt) {
   if (calme) Object.assign(CAL, { k: nb(+vu), w: nb(b ? b[2] * e : 0), h: nb(b ? b[3] * e : 0) });
   else
     for (let i = 0; i < 2; i++) {
-      res(CAL.k, +vu, vu ? 95 : 130, vu ? 15 : 23, dt / 2);
+      res(CAL.k, +vu, vu ? (CAL.mue ? 62 : 95) : 130, vu ? (CAL.mue ? 13.4 : 15) : 23, dt / 2);
       res(CAL.x, X, 230, 23, dt / 2);
       res(CAL.y, Y, 230, 23, dt / 2);
       res(CAL.w, b ? b[2] * e : 0, 200, 18, dt / 2);
@@ -565,11 +583,7 @@ function vivreCalendrier(dt) {
   if (b) z.classList.toggle('posee', Math.hypot(CAL.x.v - X, CAL.y.v - Y) < 9 && CAL.w.v > b[2] * e * 0.72 && CAL.k.v > 0.6);
   CAL.r *= Math.exp(-dt * 3.4);
   CAL.o *= Math.exp(-dt * 3);
-  const c = CAL.choc;
-  if (c && (c.t += dt) > 0.85) {
-    if (!c.neuf) CAL.inv = !CAL.inv; // la nouvelle encre a tout recouvert
-    CAL.choc = null;
-  }
+  if (CAL.choc && (CAL.choc.t += dt) > 0.85) CAL.choc = null;
 }
 /* V : la plaque ou la goutte, puis ce qui déborde ; D : ce qui ondule ; N : ce qui gicle */
 function poserVerre(V, D, N, o) {
@@ -594,7 +608,7 @@ function poserVerre(V, D, N, o) {
 function dessinerCalendrier() {
   const { q, choc: c, boule: B, N } = CAL,
     k = CAL.k.v,
-    encre = (inv) => (inv ? { enc: E.enb, enb: E.enc } : { enc: E.enc, enb: E.enb });
+    encre = { enc: E.enc, enb: E.enb };
   if (q && k > 0.03) {
     const e = q[4],
       p = Math.min(1, k),
@@ -608,14 +622,14 @@ function dessinerCalendrier() {
           d = r * (1.15 - 1.6 * Math.pow(Math.sin(PI * Math.pow(u, 0.6)), 0.9));
         V.push(cote % 2 ? X + (cote === 1 ? 1 : -1) * (w / 2 - d) : X - w / 2 + f * w, cote % 2 ? Y - t / 2 + f * t : Y + (cote ? 1 : -1) * (t / 2 - d), r, r);
       }
-    poserVerre(V, CAL.o, N, { ...encre(CAL.inv), ray: 26 * e, fus: 1 + 24 * (1 - u) + (CAL.fin ? 14 : 0), ...(c && !c.neuf && { encre: Math.max(0.003, Math.min(1, c.t / 0.62)), gi: [...c.a, 0, 0] }) });
+    poserVerre(V, CAL.o, N, { ...encre, ray: 26 * e, fus: 1 + 24 * (1 - u) + (CAL.fin ? 14 : 0) });
     // la goutte. En glissant, elle s'étire dans le sens où elle va
     const vx = Math.min(16, Math.abs(CAL.x.w) * 0.016),
       vy = Math.min(16, Math.abs(CAL.y.w) * 0.016),
       gw = (CAL.w.v * p + vx - vy * 0.4) / 2,
       gh = (CAL.h.v * p + vy - vx * 0.4) / 2;
-    if (gw > 4 && gh > 4 && k > 0.6 && !CAL.fin) poserVerre([CAL.x.v, CAL.y.v, gw, gh], CAL.r, [], { ...encre(CAL.inv), clair: 1 });
-  } else if (N.length) poserVerre([-999, -999, 1, 1], 0, N, encre(false));
+    if (gw > 4 && gh > 4 && k > 0.6 && !CAL.fin) poserVerre([CAL.x.v, CAL.y.v, gw, gh], CAL.r, [], { ...encre, clair: 1 });
+  } else if (N.length) poserVerre([-999, -999, 1, 1], 0, N, encre);
   if (!B) return;
   // la boule arrive vers nous, sa traîne derrière elle
   const ou = (u) => [mix(B.de[0], B.a[0], u), mix(B.de[1], B.a[1], u) - Math.sin(PI * u) * H_ * 0.07],
@@ -627,7 +641,7 @@ function dessinerCalendrier() {
       const [x, y] = ou(Math.max(0, B.u - r));
       return { x, y, r: g * [0.72, 0.46, 0.24][i] };
     }),
-    { ...encre(q ? !CAL.inv : false), fus: 16 },
+    { ...encre, fus: 16 },
   );
 }
 
@@ -697,7 +711,7 @@ function montrerRdv() {
   lireCreneaux();
 }
 /* le panneau change de contenu. La carte reste ouverte : le calendrier change sur place, et d'une étape à l'autre,
-   il crache sa peinture. Elle ne se referme que si elle doit changer de taille */
+   sa plaque change de forme. Elle ne se referme que si elle doit changer de taille */
 async function reformer() {
   while (L.occ && scene === 'atelier') await souffler(60);
   if (L.id !== 'rdv' || scene !== 'atelier') return;
@@ -718,8 +732,7 @@ async function reformer() {
     }
     occuper();
     if (calme || (!z.matches('.cal') && RDV.t)) return suite();
-    comp.classList.add('change');
-    return cracher(suite);
+    return muer(suite);
   }
   occuper();
   cacher();
@@ -736,7 +749,7 @@ function prendreHeure(t) {
   const b = comp.querySelector(`[data-t="${t}"]`);
   if (b) {
     b.setAttribute('aria-pressed', 'true');
-    viserGoutte(b); // la goutte y saute, avant que la peinture n'arrive
+    viserGoutte(b); // la goutte y saute, puis le calendrier s'abaisse
   }
   reglerHorloge(d.getHours(), d.getMinutes());
   sClic();
