@@ -866,7 +866,8 @@ const MARCHE_DX = `  int ph = 0, m = 0;
     o = vec4(hit?t*.995:1e4, 0., 0., 1.);
     return;
   }
-  if(!hit)discard;
+  // on demande où en est ph, pas « hit » : certaines cartes Intel perdaient cette réponse en route, et il disparaissait en entier
+  if(ph<2&&!uni_)discard;
   so_ = clamp(r, 0., 1.);
   gl_FragDepth = clamp(.5*(1.002-.2/max(cam.z-P.z, .02))+.5, 0., 1.);
   // au milieu, loin de la tête, elle est d'un blanc uni : inutile de l'éclairer point par point
