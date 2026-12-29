@@ -5891,8 +5891,10 @@ function ouvrir(id) {
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
   const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  R.pas = id === 'noir' && (vue === 'projets' || feuillette); // « Votre problème », à sa place au bout des projets
-  proposer(suitesDe(...k));
+  // un projet, ou « Votre problème » à sa place au bout du tunnel : deux pastilles sous la barre mènent aux voisins
+  R.pas = k[0] === 'projet' || (id === 'noir' && (vue === 'projets' || feuillette));
+  proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
+  if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
   return devenir(R);
 }
 function fermer(suite) {
@@ -5905,6 +5907,7 @@ function fermer(suite) {
   occuper();
   L.sort = true;
   feuillette = false;
+  sansPas();
   repos = 0;
   const R = L.R,
     g = R.g;
@@ -6552,6 +6555,7 @@ function sortir() {
     g.r = g.o = 0;
   }
   TL = [];
+  sansPas();
   oublier();
   AV = [];
   E.bras = null;
@@ -7603,8 +7607,8 @@ function contenu(R) {
     co = R.g.css,
     h = (t, c = co) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
     fin = (a = '', b = '') => `<div class="actes">${a}<button type="button" data-a="fermer">Fermer</button>${b}</div>`,
-    // d'un projet à l'autre : deux mots, toujours à la même place
-    pas = g.q || R.pas ? '<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>' : '',
+    // un écran trop bas n'a pas la place des pastilles sous la barre : les mêmes mots, dans la carte
+    pas = R.pas && !enVerre() ? '<div class="pas"><button type="button" data-a="avant">Précédent</button><button type="button" data-a="suite">Suivant</button></div>' : '',
     A = (t, x, c = co) => `<button class="a" style="--c:${c}" ${x}>${t}</button>`,
     lire = (t, x = '') =>
       `<div class="bord"><button type="button" class="lire" data-a="lire" ${x}aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4.8 10.8 10 16l5.2-5.2"/></svg></button></div>`;
@@ -7623,7 +7627,7 @@ function contenu(R) {
   if (id === 'noir')
     return (
       h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="4" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -7794,8 +7798,8 @@ comp.addEventListener('click', (e) => {
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
-  else if (b.dataset.a === 'suite') feuilleter(1, b);
-  else if (b.dataset.a === 'avant') feuilleter(-1, b);
+  else if (b.dataset.a === 'suite') feuilleter(1, milieu(b));
+  else if (b.dataset.a === 'avant') feuilleter(-1, milieu(b));
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -10717,10 +10721,17 @@ function proposer(L_) {
     VB.sug = true;
   });
 }
+/* sous la carte d'un projet, deux pastilles à la place des questions. Toujours les mêmes, au même endroit : on feuillette sans bouger la souris */
+const PAS_ = [
+    { t: 'Précédent', d: -1 },
+    { t: 'Suivant', d: 1 },
+  ],
+  enVerre = () => H_ >= (portrait() ? 480 : 640),
+  sansPas = () => VB.suite === PAS_ && proposer(suitesDe('projets'));
 /* une suggestion se resserre en boule et part droit vers lui */
 function bouler(s) {
   if (scene !== 'atelier' || !s.q || s.boule) return;
-  const { t, ia } = s.q,
+  const { t, ia, d } = s.q,
     w = s.w.v,
     h = s.h.v,
     B = VB.g[0],
@@ -10731,7 +10742,7 @@ function bouler(s) {
       Object.assign(s.y, { v: B.y.v, w: 0 });
       s.w.v = s.h.v = 20;
       projeter(de[0], de[1], 3, 0.8);
-      demander(t, ia ? 'ia' : true, de);
+      d ? feuilleter(d, de) : demander(t, ia ? 'ia' : true, de);
     };
   repos = 0;
   VB.sug = false;
@@ -10772,7 +10783,7 @@ VB.g.slice(1, 5).forEach((s, i) => {
 });
 
 /* ================= D'UN PROJET À L'AUTRE, SANS FERMER LA CARTE =================
-   Deux mots, « Précédent » et « Suivant », et un geste : au bout de la carte, on continue à défiler.
+   Deux pastilles sous la barre, « Précédent » et « Suivant » (voir suites.js), et un geste : au bout de la carte, on continue à défiler.
    Une goutte à la couleur du projet voisin se remplit ; pleine, il l'avale et la carte s'ouvre. On s'arrête avant : elle se vide */
 const TIRE = { n: 0, d: 0, t: 0, libre: false, r: 0, a: 0, y: null }; // n : la goutte, de 0 à 1 ; d : 1 vers le suivant, -1 vers le précédent
 const PLEIN = 300, // pixels de molette
@@ -10790,14 +10801,17 @@ function signe(id, d) {
     ? `<button type="button" class="signe ${d > 0 ? 'bas' : 'haut'}" data-a="${d > 0 ? 'suite' : 'avant'}" ${d < 0 ? 'tabindex="-1" aria-hidden="true" ' : ''}style="--g:${g.css}"><i></i><span>${d > 0 ? 'Continuez jusqu’à' : 'Revenir à'}<b>${ech(g.nom)}</b></span></button>`
     : '';
 }
-/* e : ce qu'on a touché ou rempli. La boule du projet part de là */
-function feuilleter(d, e) {
+const milieu = (e) => {
+  const r = e.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
+};
+/* de : l'endroit de l'écran qu'on a touché ou rempli. La boule du projet part de là */
+function feuilleter(d, de) {
   const g = voisine(L.id, d, true),
-    r = e?.getBoundingClientRect(),
     rh = g.rh;
   feuillette = true;
-  if (r?.width) {
-    lancer({ g }, [r.left + r.width / 2, r.top + r.height / 2]);
+  if (de) {
+    lancer({ g }, de);
     g.rh = rh;
   }
   ouvrir(g.id);
@@ -10822,7 +10836,7 @@ function remplir(n) {
   relacher();
   repos = 0;
   E.nb = Math.min(E.nb, 0.05);
-  feuilleter(d, s.querySelector('i'));
+  feuilleter(d, milieu(s.querySelector('i')));
 }
 /* une carte vient de s'ouvrir, ou on y est : il faut un nouveau geste */
 function relacher() {

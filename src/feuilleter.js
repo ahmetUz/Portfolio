@@ -1,5 +1,5 @@
 /* ================= D'UN PROJET À L'AUTRE, SANS FERMER LA CARTE =================
-   Deux mots, « Précédent » et « Suivant », et un geste : au bout de la carte, on continue à défiler.
+   Deux pastilles sous la barre, « Précédent » et « Suivant » (voir suites.js), et un geste : au bout de la carte, on continue à défiler.
    Une goutte à la couleur du projet voisin se remplit ; pleine, il l'avale et la carte s'ouvre. On s'arrête avant : elle se vide */
 const TIRE = { n: 0, d: 0, t: 0, libre: false, r: 0, a: 0, y: null }; // n : la goutte, de 0 à 1 ; d : 1 vers le suivant, -1 vers le précédent
 const PLEIN = 300, // pixels de molette
@@ -17,14 +17,17 @@ function signe(id, d) {
     ? `<button type="button" class="signe ${d > 0 ? 'bas' : 'haut'}" data-a="${d > 0 ? 'suite' : 'avant'}" ${d < 0 ? 'tabindex="-1" aria-hidden="true" ' : ''}style="--g:${g.css}"><i></i><span>${d > 0 ? 'Continuez jusqu’à' : 'Revenir à'}<b>${ech(g.nom)}</b></span></button>`
     : '';
 }
-/* e : ce qu'on a touché ou rempli. La boule du projet part de là */
-function feuilleter(d, e) {
+const milieu = (e) => {
+  const r = e.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
+};
+/* de : l'endroit de l'écran qu'on a touché ou rempli. La boule du projet part de là */
+function feuilleter(d, de) {
   const g = voisine(L.id, d, true),
-    r = e?.getBoundingClientRect(),
     rh = g.rh;
   feuillette = true;
-  if (r?.width) {
-    lancer({ g }, [r.left + r.width / 2, r.top + r.height / 2]);
+  if (de) {
+    lancer({ g }, de);
     g.rh = rh;
   }
   ouvrir(g.id);
@@ -49,7 +52,7 @@ function remplir(n) {
   relacher();
   repos = 0;
   E.nb = Math.min(E.nb, 0.05);
-  feuilleter(d, s.querySelector('i'));
+  feuilleter(d, milieu(s.querySelector('i')));
 }
 /* une carte vient de s'ouvrir, ou on y est : il faut un nouveau geste */
 function relacher() {
