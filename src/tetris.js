@@ -2,7 +2,7 @@
    Écrit en C, avec la SDL. Ici, le même jeu, traduit fonction par fonction : mêmes règles, mêmes couleurs, mêmes textes,
    mêmes petits défauts (une pièce qui tourne peut effacer ce qu'elle touche). Seul ajout : les murs ne s'effacent jamais.
    P : le plateau, bordures comprises. 0 vide, 1 mur, 2 à 8 la pièce, 9 posé, 10 l'ombre de la pièce au sol */
-const RECORD = 7300; // le sien, celui de son fichier score_max.txt
+const RECORD = 7300; // celui de sa mère, gardé dans son fichier score_max.txt
 function tetris(de = () => (Math.random() * 7) | 0, murs = true) {
   const LI = 12,
     CO = 22,
