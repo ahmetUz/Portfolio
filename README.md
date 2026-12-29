@@ -46,7 +46,7 @@ Dans le tunnel, une petite goutte sombre se cache à gauche, à moitié dans l'e
 - Ses phrases, la date et le code qu'on lit sur les murs sont dans `PREMIER`, dans `src/contenu.js`. La date y est écrite deux fois : `quand` et `arrivee` ; si l'année change, corriger aussi `an`.
 - Tant qu'on n'est pas entré dans le portail, « Annuler » en haut à gauche (ou Échap) ramène au tunnel : `annulerPasse()`, dans `src/passe.js`.
 - Au clavier : les flèches, Entrée pour commencer, Échap pour la pause. Au doigt : quatre boutons.
-- Le jeu suit l'original à la lettre, petits défauts compris. Le record à battre est le sien (`RECORD`, dans `src/tetris.js`) ; celui d'un visiteur reste dans son navigateur.
+- Le jeu suit l'original à la lettre, petits défauts compris. Le record à battre est celui de sa mère (`RECORD`, dans `src/tetris.js`) ; celui d'un visiteur reste dans son navigateur.
 - Le tunnel de briques est un programme à part (`FVOUTE`, dans `src/passe.js`), préparé après l'ouverture de la page. S'il n'est pas prêt, on garde le tunnel de pierre.
 - Une fois trouvé, il ne se cache plus : au retour, la goutte sort de l'eau et rejoint « Projets », avant-dernière, avec sa fenêtre, sa carte et sa sculpture. Un bouton « Jouer » y ouvre le portail tout de suite, et on revient au même endroit en quittant. Tout est dans `src/trouvaille.js` ; ses textes sont dans `TROUVE`, dans `src/contenu.js`. Son film (`films/tetris.mp4`) vient d'une vraie partie.
 - C'est le navigateur du visiteur qui s'en souvient (`localStorage`, clé `trouve`). Pour le cacher à nouveau, dans la console : `localStorage.removeItem('trouve')`, puis recharger. Une fenêtre privée fait pareil.

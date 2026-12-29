@@ -532,15 +532,15 @@ const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis v
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
    an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant
-   souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record d'Ahmet ; retour : une fois revenu ; trouve : la même chose, la première fois, quand il récupère la goutte ;
+   souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record, celui de sa mère ; retour : une fois revenu ; trouve : la même chose, la première fois, quand il récupère la goutte ;
    encore : quand on revient jouer par le raccourci ; annule : si on renonce avant d'entrer dans le portail
    code : un vrai morceau de ce Tetris, écrit en C. C'est lui qu'on lit sur les murs du passé */
 const PREMIER = {
   quand: 'Avril 2021',
   an: 2021,
   goutte: ['Cette goutte, je la connais. Je crois que je suis né dedans.', 'Venez, on va voir.'],
-  arrivee: ['Avril 2021. Son tout premier projet.', 'Un Tetris, écrit en C. Allez-y, moi, je regarde.'],
-  battu: 'Vous avez battu son record. Je ne lui dirai rien.',
+  arrivee: ['Avril 2021. Son tout premier projet, un Tetris.', 'Le score max, c’est sa mère. Elle est trop forte.', 'Allez-y, essayez. Moi, je regarde.'],
+  battu: 'Vous avez battu le record de sa mère. Je ne lui dirai rien.',
   souvenir: [
     'C’est par ces petits carrés que tout a commencé.',
     'Il était encore au lycée.',
@@ -565,7 +565,7 @@ const TROUVE = {
   d: 'Avril 2021, encore au lycée. Vous l’avez retrouvé au fond du tunnel.',
   reperes: [
     ['1 654', 'lignes de C'],
-    ['7 300', 'points, le record à battre'],
+    ['7 300', 'points, par sa mère'],
     ['1', 'PC retourné pour le retrouver'],
   ],
   suite: [
@@ -575,7 +575,7 @@ const TROUVE = {
       [
         'Les sept pièces, la suivante, et l’ombre qui montre où ça va tomber.',
         'Un score, et des pièces qui accélèrent dès qu’on commence à y croire.',
-        'Un menu, une pause, et le record gardé dans un fichier texte. Oui, on pouvait tricher.',
+        'Un menu, une pause, et le record gardé dans un fichier texte. On pouvait tricher, mais sa mère n’en a pas eu besoin.',
       ],
     ],
     ['Et ici', 'Le même jeu, repris fonction par fonction pour votre navigateur. Avec les mêmes bugs, par respect.'],
@@ -12416,7 +12416,7 @@ async function rdvTexte() {
    Écrit en C, avec la SDL. Ici, le même jeu, traduit fonction par fonction : mêmes règles, mêmes couleurs, mêmes textes,
    mêmes petits défauts (une pièce qui tourne peut effacer ce qu'elle touche). Seul ajout : les murs ne s'effacent jamais.
    P : le plateau, bordures comprises. 0 vide, 1 mur, 2 à 8 la pièce, 9 posé, 10 l'ombre de la pièce au sol */
-const RECORD = 7300; // le sien, celui de son fichier score_max.txt
+const RECORD = 7300; // celui de sa mère, gardé dans son fichier score_max.txt
 function tetris(de = () => (Math.random() * 7) | 0, murs = true) {
   const LI = 12,
     CO = 22,
