@@ -365,7 +365,6 @@ function placer(d = 0) {
 
 /* ---- les gouttes d'encre ---- */
 const NOIR = { enc: [0.004, 0.004, 0.006], enb: [0.03, 0.016, 0.05] },
-  OCRE = { enc: [0.62, 0.33, 0.04], enb: [0.05, 0.03, 0.02] },
   NUIT = { enc: [0.1, 0.008, 0.3], enb: [0.95, 0.2, 0.1] };
 /* les étapes de son parcours : celle d'un projet prend sa sculpture et ses couleurs */
 const JALONS = PARCOURS.map((e) => {
@@ -392,7 +391,6 @@ const GT = [
     n: 1,
     jalons: JALONS,
   },
-  { id: 'methode', nom: 'Méthode', ...OCRE, fo: 6, css: '#7d4e00', n: 6 },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
 ];

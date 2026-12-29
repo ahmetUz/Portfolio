@@ -32,7 +32,7 @@ const SUR_LUI = {
 };
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'J’écoute, je comprends, et on crée ensemble.'; // les trois étapes de METHODE, plus bas
+const DEVISE = 'J’écoute, je comprends, et on crée ensemble.';
 
 /* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
    premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
@@ -314,12 +314,8 @@ const PARCOURS = [
     css: '#2a2c31',
   },
 ];
-/* SA MÉTHODE : à chaque étape, un verbe écrit en gros, puis ce qui se passe */
-const METHODE = [
-  ['Écouter', 'Vous racontez votre métier, et ce qui coince. Pas de solution avant d’avoir compris.'],
-  ['Comprendre', 'Il redit le problème avec vos mots, jusqu’à ce que vous disiez « c’est ça ».'],
-  ['Créer', 'Une première version arrive vite. Vous l’essayez, puis vous l’améliorez ensemble.'],
-];
+/* sa façon de travailler : pas de section pour elle, le géant le dit si on le lui demande */
+const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
    an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant

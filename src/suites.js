@@ -8,7 +8,7 @@ const QUESTIONS = {
   projets: 'Ses projets',
   cv: 'Son parcours',
   outils: 'Ses outils ?',
-  methode: 'Sa méthode ?',
+  methode: 'Comment il travaille ?',
   atout: 'Ses points forts ?',
   motif: 'Pourquoi ce métier ?',
   savoir_ia: 'Il fait de l’IA ?',

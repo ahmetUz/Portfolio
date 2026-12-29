@@ -10,7 +10,7 @@ Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance, sauf les c
 
 Avant d'écrire, lire le mot au-dessus d'`ESPRIT`, dans `src/contenu.js` : qui est le géant, comment il parle, et pourquoi aucun texte affiché n'a de deux-points.
 
-Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, parcours, méthode, adresse mail, lien de l'agenda (les créneaux, eux, se règlent dans Google Agenda). Ensuite :
+Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, parcours, adresse mail, lien de l'agenda (les créneaux, eux, se règlent dans Google Agenda). Ensuite :
 
 ```sh
 python3 construire.py

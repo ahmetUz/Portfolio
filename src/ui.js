@@ -29,9 +29,6 @@ const titreDe = (g) => ech(g.t) + (g.etat ? ` <small class="etat">(${ech(g.etat)
 const jalonDe = (e, a) =>
   `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3>` +
   (a && e.accroche ? `<p>${fr_(e.q)}</p><p class="dit">${fr_(e.accroche)}</p>` : `<p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`);
-/* sa méthode, étape par étape : sert au panneau et à la version texte */
-const methodeDe = () =>
-  `<ol>${METHODE.map(([t, x]) => `<li><p class="dit">${ech(t)}</p><p>${fr_(x)}</p></li>`).join('')}</ol>`;
 /* ces cartes se lisent en faisant défiler : un projet, son parcours */
 const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
 function contenu(R) {
@@ -76,7 +73,7 @@ function contenu(R) {
       lire('Étape suivante') +
       fin()
     );
-  return h(g.nom) + methodeDe() + fin();
+  return h(g.nom) + fin();
 }
 const lienMail = (m, sujet) =>
   `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
@@ -498,7 +495,6 @@ function suivreBoule(g) {
 for (const [k, t] of [
   ['projets', 'Projets'],
   ['parcours', 'Parcours'],
-  ['methode', 'Méthode'],
   ['rdv', 'Rendez-vous'],
 ]) {
   const b = document.createElement('button');
@@ -850,7 +846,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<h2>Méthode</h2>${methodeDe()}<div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

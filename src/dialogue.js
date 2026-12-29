@@ -710,7 +710,7 @@ const REP = {
   projets: () => ({ vue: 'projets' }),
   projet: (i) => ({ ouvre: 'p' + i }),
   cv: () => ({ ouvre: 'parcours' }),
-  methode: () => ({ ouvre: 'methode' }),
+  methode: () => ({ v: 'Avec vous', d: METHODE, act: [VOIR.projets] }),
   rdv: (a) => ({ ouvre: 'rdv', quand: a }),
   mission: () => REP.situation(),
   situation: () => ({ v: 'En poste', d: SUR_LUI.situation + ' Choisissez un moment, il vous écoute.', act: [VOIR.rdv] }),
@@ -1090,7 +1090,6 @@ function evident(r, q) {
 let IA_ = /^https?:$/.test(location.protocol);
 const ACTES_IA = {
   projets: () => ['Voir ses projets', 'projets'],
-  methode: () => ['Voir sa méthode', 'methode'],
   rdv: () => VOIR.rdv,
   parcours: () => VOIR.parcours,
   linkedin: () => VOIR.linkedin,
