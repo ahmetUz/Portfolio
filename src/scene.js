@@ -1868,6 +1868,7 @@ function pas(dt, eauAussi = true) {
       fermer();
     }
   }
+  vivreCalendrier(dt);
   vieDuVerre(Math.min(dt, 0.02));
   if (dt > 0.02) vieDuVerre(dt - 0.02);
   for (let i = 0; i < V.nP; i++) {
@@ -2303,6 +2304,7 @@ function dessine() {
   [C.shx, C.sh] = C0;
   suivreMouvement(f, U0, C0);
   rassembler([jx / iw, jy / ih]);
+  dessinerCalendrier();
   dessinerVerre();
   dessinerBoutons();
 }

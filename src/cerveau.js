@@ -478,7 +478,7 @@ const FLOUES = [
     'projets',
     /\b(projets?|realisations?|travaux|boulot|creations?|portfolio|sites?|applis?|applications?|oeuvres?|exemples?|references?|qu as tu (fait|cree)|t as fait quoi|tu as fait quoi|montre)\b/,
   ],
-  ['rdv', /\b(quand|horaires?|appel|appeler|rencontrer|demain|lundi|mardi|mercredi|jeudi|vendredi)\b/],
+  ['rdv', /\b(quand|horaires?|appel|appeler|rencontrer|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/],
   [
     'mission',
     /\b(recrut[a-z]*|embauch[a-z]*|freelance|mission|poste|cdi|cdd|stage|alternance|travailler (avec|ensemble)|collaborer|collaboration|dispo(nible)? pour)\b/,

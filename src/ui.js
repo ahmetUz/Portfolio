@@ -98,7 +98,8 @@ function mesure(R) {
     place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : R.id === 'rdv' ? 0.2 : 118 / H_) : clamp(H_ * 0.19, 46, 140));
   jauge.textContent = '';
   // les suggestions ne coupent jamais un texte qui se lit d'un coup d'oeil : elles attendent alors qu'on referme la carte
-  if (H_ < 480 || (entiere > place(true) && R.id !== 'rdv' && !(longue(R) && !et.length))) R.dem = false;
+  // sur un petit téléphone, le calendrier prend toute la place, et le formulaire après lui : la barre ne saute pas de l'un à l'autre
+  if (H_ < 480 || (R.id === 'rdv' ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
   return [w, Math.round(Math.min(entiere, place(R.dem)))];
 }
 function poserFiche() {
@@ -113,6 +114,7 @@ function poserFiche() {
     e = jalonsDe(d);
   // un téléphone qu'on tourne : on reste sur l'étape qu'on lisait
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
+  if (CAL.z) viserGoutte();
   bords(d);
 }
 let clavier = false,
@@ -235,6 +237,8 @@ comp.addEventListener('click', (e) => {
   } else if (b.dataset.a === 'carte') ouvrir(b.dataset.p);
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
   else if (b.dataset.j) choisirJour(+b.dataset.j);
+  else if (b.dataset.m) tournerPage(+b.dataset.m);
+  else if (b.dataset.mois) choisirMois(+b.dataset.mois);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
   else if (b.dataset.a === 'suite') feuilleter(1, milieu(b));

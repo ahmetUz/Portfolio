@@ -9,6 +9,8 @@ const RDV = {
   lu: 0, // quand on les a lus
   t: 0, // celui qu'on a choisi
   j: 0, // le jour choisi, à minuit : le calendrier montre ses heures
+  m: 0, // le mois affiché : année x 12 + mois
+  an: 0, // l'année affichée, quand on choisit le mois ; 0 : on voit les jours
   dit: false, // ce jour, c'est le visiteur qui l'a choisi : « plutôt 15 h » parle de lui
   libre: false, // le moment vient du chat : il répond « c'est libre »
   recu: false, // le mail aussi
@@ -135,7 +137,7 @@ function viser(a = RDV.voulu) {
       ? ''
       : !J.length
         ? de > fin
-          ? `Son agenda s’arrête au ${jourDe(fin)}. Voici ce qui est libre avant.`
+          ? `Son agenda s’arrête au ${jourDe(fin).replace(/^\S+ /, '')}. Voici ce qui est libre avant.`
           : seul
             ? 'Ce jour-là, il n’est pas libre. Voici le jour le plus proche.'
             : 'Rien de libre à ce moment-là. Voici le jour le plus proche.'
@@ -161,27 +163,48 @@ const joursLibres = () => {
   for (const t of RDV.C) J.set(minuit(t), [...(J.get(minuit(t)) || []), t]);
   return J;
 };
-/* les mois se suivent, de cette semaine à son dernier moment libre */
-function moisDe(J) {
-  const auj = minuit(Date.now()),
-    fin = [...J.keys()].at(-1),
-    bout = new Date(fin),
-    der = Math.min(plusTard(fin, 6 - rang(fin)), +new Date(bout.getFullYear(), bout.getMonth() + 1, 0));
-  let s = '';
-  for (let t = Math.max(plusTard(auj, -rang(auj)), new Date(auj).setDate(1)); t <= der; t = plusTard(t, 1)) {
-    const d = new Date(t),
-      neuf = !s || d.getDate() === 1, // un nouveau mois
-      la = t === RDV.j,
-      ou = (neuf ? ` style="grid-column:${rang(t) + 1}"` : '') + (t === auj ? ' aria-current="date"' : '');
-    if (neuf)
-      s +=
-        (s && '</div>') +
-        `<h3>${majuscule(d.toLocaleDateString('fr-FR', { month: 'long' }))}${d.getFullYear() === new Date(auj).getFullYear() ? '' : ' ' + d.getFullYear()}</h3><div class="jours">`;
-    s += J.has(t)
-      ? `<button type="button" data-j="${t}" aria-pressed="${la}" tabindex="${la ? 0 : -1}" aria-label="${jourDe(t)}"${ou}>${d.getDate()}</button>`
-      : `<span${ou}>${d.getDate()}</span>`;
+const moisDu = (t) => new Date(t).getFullYear() * 12 + new Date(t).getMonth(),
+  nomDuMois = (m, o = 'long') => majuscule(new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString('fr-FR', { month: o })),
+  semainesDe = (m) => Math.ceil((rang(new Date(Math.floor(m / 12), m % 12, 1)) + new Date(Math.floor(m / 12), (m % 12) + 1, 0).getDate()) / 7);
+/* l'en-tête : le mois et l'année, qu'on touche pour choisir, et deux flèches */
+function enTeteCal(J) {
+  const M = [...new Set([...J.keys()].map(moisDu))], // les mois où il reste quelque chose
+    A = M.map((m) => Math.floor(m / 12)),
+    [ici, l] = RDV.an ? [RDV.an, A] : [RDV.m, M],
+    fleche = (n, mot, d) =>
+      `<button type="button" class="perle" data-m="${n}" aria-label="${mot}"${l.some((x) => (x - ici) * n > 0) ? '' : ' disabled'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  return (
+    fleche(-1, RDV.an ? 'Année précédente' : 'Mois précédent', 'M12.4 4.2 6.6 10l5.8 5.8') +
+    `<button type="button" class="date" data-m="0" aria-label="${RDV.an ? RDV.an + ', revenir aux jours' : nomDuMois(RDV.m) + ' ' + Math.floor(RDV.m / 12) + ', choisir le mois'}" aria-expanded="${!!RDV.an}">${RDV.an || nomDuMois(RDV.m) + ' ' + Math.floor(RDV.m / 12)}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${RDV.an ? 'M5 12.6 10 7.6l5 5' : 'M5 7.6l5 5 5-5'}"/></svg></button>` +
+    fleche(1, RDV.an ? 'Année suivante' : 'Mois suivant', 'M7.6 4.2l5.8 5.8-5.8 5.8')
+  );
+}
+/* les jours du mois affiché, ou les douze mois de l'année affichée */
+function grilleCal(J) {
+  if (RDV.an) {
+    const M = new Set([...J.keys()].map(moisDu));
+    return `<div class="douze">${[...Array(12).keys()]
+      .map((i) => RDV.an * 12 + i)
+      .map((m) => (M.has(m) ? `<button type="button" class="perle" data-mois="${m}" aria-pressed="${m === RDV.m}">${nomDuMois(m, 'short')}</button>` : `<span>${nomDuMois(m, 'short')}</span>`))
+      .join('')}</div>`;
   }
-  return s + '</div>';
+  const an = Math.floor(RDV.m / 12),
+    mo = RDV.m % 12,
+    auj = minuit(Date.now());
+  return (
+    `<div class="sem" aria-hidden="true">${[...'LMMJVSD'].map((x) => `<span>${x}</span>`).join('')}</div><div class="jours">` +
+    [...Array(new Date(an, mo + 1, 0).getDate()).keys()]
+      .map((i) => {
+        const t = +new Date(an, mo, i + 1),
+          la = t === RDV.j,
+          ou = (i ? '' : ` style="grid-column:${rang(t) + 1}"`) + (t === auj ? ' aria-current="date"' : '');
+        return J.has(t)
+          ? `<button type="button" class="perle" data-j="${t}" aria-pressed="${la}" tabindex="${la ? 0 : -1}" aria-label="${jourDe(t)}"${ou}>${i + 1}</button>`
+          : `<span${ou}>${i + 1}</span>`;
+      })
+      .join('') +
+    '</div>'
+  );
 }
 /* les heures d'un jour */
 function heuresDe(T) {
@@ -189,25 +212,71 @@ function heuresDe(T) {
     n = dansJours(T[0]),
     bref = j.split(' ').slice(0, 2).join(' '); // « mardi 5 » : demain, le mois va de soi
   return (
-    `<h3>${n === 0 ? 'Aujourd’hui, ' + bref : n === 1 ? 'Demain, ' + bref : majuscule(j)}</h3><div class="heures">` +
-    T.map((t) => `<button type="button" data-t="${t}" aria-label="${j} à ${heureDe(t)}">${heureDe(t)}</button>`).join('') +
+    `<h3>${n === 0 ? 'Aujourd’hui, ' + bref : n === 1 ? 'Demain, ' + bref : majuscule(j)}${ailleurs(T[0]) ? ' <small>à votre heure</small>' : ''}</h3><div class="heures">` +
+    T.map((t) => `<button type="button" class="perle" data-t="${t}" aria-label="${j} à ${heureDe(t)}">${heureDe(t)}</button>`).join('') +
     '</div>'
   );
 }
-/* on touche un jour : ses heures arrivent, et la carte ne bouge pas */
-function choisirJour(j) {
+/* le calendrier change, et la carte ne bouge pas. sens : de quel côté arrivent les jours */
+function refaireCal(sens = 0) {
   const z = comp.querySelector('.cal'),
-    b = z?.querySelector(`[data-j="${j}"]`);
-  if (!b || L.occ) return;
-  for (const x of z.querySelectorAll('[data-j]')) {
-    x.setAttribute('aria-pressed', x === b);
-    x.tabIndex = x === b ? 0 : -1;
-  }
-  Object.assign(RDV, { j, dit: true });
-  z.querySelector('.du').innerHTML = heuresDe(joursLibres().get(j));
+    J = joursLibres(),
+    g = z.querySelector('.grille');
+  z.querySelector('.entete').innerHTML = enTeteCal(J);
+  g.innerHTML = grilleCal(J);
+  z.querySelector('.du').innerHTML = heuresDe(J.get(RDV.j));
+  if (!calme) g.animate([{ opacity: 0, transform: sens ? `translateX(${sens * 26}px)` : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  viserGoutte();
+}
+/* on touche un jour : la goutte y glisse, et ses heures arrivent */
+function choisirJour(j) {
+  if (L.occ || !joursLibres().has(j)) return;
+  const sens = Math.sign(moisDu(j) - RDV.m);
+  Object.assign(RDV, { j, dit: true, m: moisDu(j), an: 0 });
   sClic();
   sNote(rang(j), 0.05);
+  if (sens) return refaireCal(sens);
+  const z = comp.querySelector('.cal');
+  for (const x of z.querySelectorAll('[data-j]')) {
+    x.setAttribute('aria-pressed', +x.dataset.j === j);
+    x.tabIndex = +x.dataset.j === j ? 0 : -1;
+  }
+  z.querySelector('.du').innerHTML = heuresDe(joursLibres().get(j));
+  viserGoutte();
 }
+/* les flèches passent au mois libre d'à côté, ou à l'année ; le titre montre les douze mois. Un mois choisi se place sur son premier jour libre */
+function tournerPage(n) {
+  if (L.occ) return;
+  sClic();
+  if (!n) RDV.an = RDV.an ? 0 : Math.floor(RDV.m / 12);
+  else if (RDV.an) RDV.an += n;
+  else {
+    const M = [...new Set([...joursLibres().keys()].map(moisDu))];
+    return choisirMois(n > 0 ? M.find((m) => m > RDV.m) : M.findLast((m) => m < RDV.m));
+  }
+  refaireCal(n);
+  if (clavier) comp.querySelector('.cal .date').focus({ preventScroll: true });
+}
+function choisirMois(m) {
+  const j = [...joursLibres().keys()].find((t) => moisDu(t) === m);
+  if (!j || L.occ) return;
+  const sens = Math.sign(m - RDV.m);
+  Object.assign(RDV, { m, an: 0, ...(moisDu(RDV.j) === m ? {} : { j }) });
+  sNote(m % 7, 0.05);
+  refaireCal(sens);
+  if (clavier) comp.querySelector('.cal [data-j][aria-pressed=true]')?.focus({ preventScroll: true });
+}
+/* au doigt : on pousse le calendrier de côté, et le mois tourne */
+let pousse = null;
+comp.addEventListener('pointerdown', (e) => (pousse = e.pointerType === 'touch' && e.target.closest('.cal') ? [e.clientX, e.clientY] : null));
+comp.addEventListener('pointerup', (e) => {
+  const [x, y] = pousse || [0, 0],
+    d = e.clientX - x;
+  if (!pousse || Math.abs(d) < 44 || Math.abs(e.clientY - y) > Math.abs(d) * 0.6) return void (pousse = null);
+  pousse = null;
+  const f = comp.querySelector(`.entete .perle[data-m="${d < 0 ? 1 : -1}"]`);
+  if (f && !f.disabled) tournerPage(d < 0 ? 1 : -1);
+});
 /* au clavier : gauche et droite, le jour libre d'à côté ; haut et bas, la semaine d'avant ou d'après */
 comp.addEventListener('keydown', (e) => {
   const j = +e.target.dataset?.j,
@@ -222,6 +291,79 @@ comp.addEventListener('keydown', (e) => {
   choisirJour(but);
   comp.querySelector(`[data-j="${but}"]`).focus();
 });
+
+/* ---- son verre : une plaque pleine de l'encre du géant, et une goutte claire sur le jour choisi. Le même verre que la barre : voir verre.js ---- */
+const CAL = {
+  z: null, // sa place dans la page
+  k: nb(0), // 0 : une goutte, 1 : toute la plaque
+  q: null, // où est la plaque : milieu, largeur, hauteur
+  b: null, // où est la goutte dans la plaque, de 0 à 1, puis sa taille
+  x: nb(0),
+  y: nb(0),
+  w: nb(0),
+  h: nb(0),
+  r: 0, // elle ondule encore un peu en arrivant
+};
+/* la goutte vise le jour choisi, ou le mois affiché. Il n'est pas à l'écran : elle disparaît */
+function viserGoutte() {
+  const z = (CAL.z = comp.querySelector('.cal')),
+    b = z?.querySelector('.grille [aria-pressed=true]');
+  if (!b) return void (CAL.b = null);
+  const Z = z.getBoundingClientRect(),
+    q = b.getBoundingClientRect(),
+    k = z.offsetWidth / Z.width || 1, // la carte grandit encore
+    r = Math.min(b.offsetWidth, b.offsetHeight);
+  CAL.b = [(q.left + q.width / 2 - Z.left) * k, (q.top + q.height / 2 - Z.top) * k, RDV.an ? b.offsetWidth : r + 3, r + 3];
+  CAL.r = 2.4;
+}
+function vivreCalendrier(dt) {
+  const z = CAL.z,
+    vu = !!z && z.isConnected && L.id === 'rdv' && comp.classList.contains('in');
+  if (!vu && CAL.k.v < 0.02) {
+    if (CAL.q) Object.assign(CAL, { q: null, z: null, b: null });
+    CAL.k.v = CAL.k.w = CAL.w.v = CAL.h.v = 0;
+    return;
+  }
+  const ne = !CAL.q || !CAL.w.v; // elle naît sur place
+  if (vu) {
+    const q = z.getBoundingClientRect();
+    CAL.q = [q.left + q.width / 2, q.top + q.height / 2, q.width, q.height, q.width / z.offsetWidth];
+  }
+  const [x, y, , , e] = CAL.q,
+    b = vu && CAL.b,
+    [X, Y] = b ? [x - CAL.q[2] / 2 + b[0] * e, y - CAL.q[3] / 2 + b[1] * e] : [CAL.x.v, CAL.y.v];
+  if (calme || ne) Object.assign(CAL, { x: nb(X), y: nb(Y) });
+  if (calme) Object.assign(CAL, { k: nb(+vu), w: nb(b ? b[2] * e : 0), h: nb(b ? b[3] * e : 0) });
+  else
+    for (let i = 0; i < 2; i++) {
+      res(CAL.k, +vu, vu ? 120 : 240, vu ? 17 : 28, dt / 2);
+      res(CAL.x, X, 190, 19, dt / 2);
+      res(CAL.y, Y, 190, 19, dt / 2);
+      res(CAL.w, b ? b[2] * e : 0, 200, 17, dt / 2);
+      res(CAL.h, b ? b[3] * e : 0, 200, 17, dt / 2);
+    }
+  CAL.r *= Math.exp(-dt * 3.4);
+}
+function dessinerCalendrier() {
+  const k = CAL.k.v;
+  if (!CAL.q || k < 0.03) return;
+  const [x, y, l, h, e] = CAL.q,
+    encre = { enc: E.enc, enb: E.enb, fus: 1, encre: 0, foc: 0, plaque: 1 },
+    poser = (x, y, w, h, r, o) => {
+      const V = Array(24).fill(0),
+        D = Array(6).fill(0);
+      V.splice(0, 4, x, y, w, h);
+      D[0] = r;
+      verser(V, D, Array(16).fill(0), [x - w, y - h, x + w, y + h], { ...encre, gi: [x, y, 0, 0], ...o });
+    };
+  poser(x, y, Math.max(5, mix(18, l, k) / 2), Math.max(5, mix(14, h, k) / 2), 0, { ray: 26 * e });
+  // en glissant, elle s'étire dans le sens où elle va
+  const vx = Math.min(16, Math.abs(CAL.x.w) * 0.016),
+    vy = Math.min(16, Math.abs(CAL.y.w) * 0.016),
+    w = (CAL.w.v * Math.min(1, k) + vx - vy * 0.4) / 2,
+    t = (CAL.h.v * Math.min(1, k) + vy - vx * 0.4) / 2;
+  if (w > 4 && t > 4 && k > 0.6) poser(CAL.x.v, CAL.y.v, w, t, CAL.r, { clair: 1 });
+}
 
 /* ---- le panneau ---- */
 function contenuRdv(co, h, fin) {
@@ -260,38 +402,29 @@ function contenuRdv(co, h, fin) {
       `<div class="actes"><button class="a" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
   }
-  const J = joursLibres();
+  const J = joursLibres(),
+    T = [...J.values()];
   if (!J.has(RDV.j)) RDV.j = [...J.keys()][0];
+  Object.assign(RDV, { m: moisDu(RDV.j), an: 0 });
   return (
-    tete(RDV.dit ? 'À quelle heure\u00a0?' : 'On en parle quand\u00a0?') +
-    note +
-    (m ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
-    (ailleurs(RDV.C[0]) ? '<p class="secours">Les heures sont celles de chez vous.</p>' : '') +
-    // --l : la place des heures, la même pour tous les jours : la carte ne change pas de taille
-    `<div class="cal" style="--c:${c};--l:${Math.min(2, Math.ceil(Math.max(...[...J.values()].map((T) => T.length)) / 4))}">` +
-    `<div class="sem" aria-hidden="true">${[...'LMMJVSD'].map((x) => `<span>${x}</span>`).join('')}</div>` +
-    `<div class="defile mois" role="group" aria-label="Ses jours libres">${moisDe(J)}</div>` +
+    // sa réponse prend la place du titre : la carte garde sa taille
+    (RDV.note ? tete(fr_(RDV.note)).replace('<h2', '<h2 class="reponse"') : tete(RDV.dit ? 'À quelle heure\u00a0?' : 'On en parle quand\u00a0?')) +
+    // sur un petit téléphone, son message attend le formulaire, où il se relit
+    (m && H_ > 759 ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
+    // --n et --l : la place du mois le plus long, et du jour qui a le plus d'heures. La carte ne change donc jamais de taille
+    `<div class="cal" style="--encre:${c};--n:${Math.max(...[...J.keys()].map((t) => semainesDe(moisDu(t))))};--l:${Math.min(2, Math.ceil(Math.max(...T.map((l) => l.length)) / 4))}">` +
+    `<div class="entete">${enTeteCal(J)}</div><div class="grille" role="group" aria-label="Ses jours libres">${grilleCal(J)}</div>` +
     `<div class="du" aria-live="polite">${heuresDe(J.get(RDV.j))}</div></div>`
   );
 }
 /* une fois le panneau affiché : l'horloge, le calendrier sur le bon jour, et le curseur au bon endroit */
 function montrerRdv() {
   const d = RDV.t && new Date(RDV.t),
-    l = comp.querySelector('.mois'),
-    v = l?.querySelector('[aria-pressed=true]'),
     aig = d ? d.getHours() + d.getMinutes() / 60 : RDV.h;
   if (aig != null && aig !== E.heure_) reglerHorloge(Math.floor(aig), Math.round((aig % 1) * 60));
   RDV.h = null;
-  if (v) {
-    const y = v.getBoundingClientRect(),
-      z = l.getBoundingClientRect(),
-      m = v.parentNode.previousElementSibling.getBoundingClientRect(); // le nom de son mois
-    // on voit son mois et sa semaine, s'ils tiennent ensemble ; sinon, sa semaine au milieu
-    if (y.bottom > z.bottom - 40)
-      l.scrollTop += y.bottom - m.top < z.height - 60 ? m.top - z.top - 16 : y.top - z.top - (z.height - y.height) / 2;
-    bords(l);
-    if (clavier && document.activeElement !== champQ) v.focus({ preventScroll: true });
-  }
+  viserGoutte();
+  if (!d && clavier && document.activeElement !== champQ) comp.querySelector('[data-j][aria-pressed=true]')?.focus({ preventScroll: true });
   // son mail vient du chat : le curseur reste dans la barre, et c'est à lui de toucher « Réserver »
   if (d && !RDV.recu && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('rmail').focus({ preventScroll: true });
   lireCreneaux();

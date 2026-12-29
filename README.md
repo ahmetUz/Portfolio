@@ -146,6 +146,8 @@ Le visiteur choisit un jour dans un calendrier, puis une heure, laisse son mail,
 
 Il peut aussi le dire dans le chat : « le 12 janvier à 16 h 30 », « mardi », « la semaine prochaine ». Le géant choisit alors le moment lui-même, ou propose le plus proche. C'est `quand()`, dans `src/cerveau.js`, qui comprend les dates, et `viser()`, dans `src/rdv.js`, qui choisit.
 
+Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`.
+
 Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine. Il est découpé en demi-heures. Tout autre événement posé par-dessus ferme les créneaux qu'il touche.
 
 Trois morceaux : `src/rdv.js` (le panneau), `api/rdv.mjs` (le serveur), `agenda/Code.gs` (le script, dans le compte Google).
