@@ -1257,12 +1257,7 @@ function demander(txt, sur = false, de) {
 }
 function repondre(rep) {
   if (rep.fait) return rep.fait();
-  if (rep.vue === 'projets') {
-    const suit = rep.de && !L.id;
-    voirProjets(); // d'abord : il arrête tout ce qui était en cours, et la goutte avec
-    if (suit) suivreTete(rep.de);
-    return;
-  }
+  if (rep.vue === 'projets') return rep.bu || calme || vue === 'projets' ? voirProjets() : atteindre(rep.de);
   if (vue !== 'parle') {
     vue = 'parle';
     if (!L.id) {
@@ -1345,15 +1340,38 @@ function gober(de) {
     apres(av || calme ? 0.02 : 0.42, () => patienter(g));
   });
 }
-/* vers les projets, il ne s'arrête pas pour boire : la goutte le rattrape pendant qu'il plonge */
-function suivreTete(de) {
+/* vers les projets : la goutte l'atteint, l'éclabousse, et c'est ce choc qui le fait plonger. L'eau rince la couleur */
+function atteindre(de) {
   const g = gde('question');
-  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0 });
+  Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0, n: (Math.random() * 7) | 0, plis: 0.38, q: null });
+  apres(0.5, () => (ENC = encreAuHasard()));
+  occuper();
+  taire();
+  if (L.id) cacher();
+  rangerGouttes();
   lancer({ g }, de);
-  vol(g, 0.6, () => {
-    g.m = 'absent';
-    gouttes(3, versMonde([0, 0.9, 0]), 0.7);
-    sGoutte(420, 0.16);
+  const plonger = () => {
+    L.occ = false;
+    voirProjets();
+  };
+  if (g.m !== 'lancee') return plonger();
+  barre('bas');
+  E.oc = 1.5;
+  cibleR = () => g.P;
+  sNote(g.n, 0.06);
+  vol(g, 0.54, () => {
+    cibleR = null;
+    E.oc = 0.6;
+    if (L.id) {
+      teindre(g, 0.2);
+      E.saut.w -= 2.5;
+      sGoutte(420, 0.18);
+    } else {
+      boire(g);
+      E.qv = 3.2; // la couleur gicle sur lui d'un coup
+      E.saut.w -= 3;
+    }
+    apres(0.16, plonger);
   });
 }
 function agir(k, b) {
