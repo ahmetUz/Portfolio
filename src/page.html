@@ -30,7 +30,7 @@
 @font-face{font-family:Syne;font-weight:800;src:url(data:font/woff2;base64,@@F8@@) format("woff2")}
 :root{color-scheme:only light;--noir:#0c0d10;--blanc:#f4f4f2;--pad:40px}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:#0b0a0a;color:var(--blanc);font:500 17px/1.5 Syne,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .9s}.pret canvas{opacity:1}.sans canvas{display:none}
 button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
@@ -101,7 +101,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .fiche ul{margin:0;padding:0;list-style:none}.fiche li{margin-bottom:12px;text-wrap:pretty}
 /* la carte d'un projet défile ; ses boutons restent en bas */
 .fiche.projet{padding:0;overflow:hidden;display:flex;flex-direction:column}.projet>.actes{flex:none;margin:0;padding:12px var(--pad) var(--pad)}
-.defile{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:var(--pad) var(--pad) 8px;outline-offset:-4px;--h:0px;--b:0px;-webkit-mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000);mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000)}
+.defile{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;scrollbar-width:thin;padding:var(--pad) var(--pad) 8px;outline-offset:-4px;--h:0px;--b:0px;-webkit-mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000);mask-image:linear-gradient(#0000 calc(var(--h)*.4),#000 var(--h),#000 calc(100% - var(--b)),#0000)}
 .defile .vue{width:100%;max-height:var(--vue,none);outline:1px solid #0000001f;outline-offset:-1px;border-radius:8px;margin-bottom:18px}.defile h3{margin:26px 0 6px;font-size:18px;line-height:1.2;font-weight:800;color:var(--c)}.defile li{margin-bottom:9px}
 @media(min-aspect-ratio:95/100) and (min-height:481px){.fiche.projet .vue{aspect-ratio:16/9}}
 /* ses outils, par famille */

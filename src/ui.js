@@ -221,7 +221,7 @@ addEventListener(
   'wheel',
   (e) => {
     const d = comp.classList.contains('in') && $('texte').hidden && comp.querySelector('.defile');
-    if (d && !e.ctrlKey && !d.contains(e.target)) d.scrollTop += e.deltaY * (e.deltaMode ? 30 : 1);
+    if (d && !e.ctrlKey && !d.contains(e.target) && !surElan()) d.scrollTop += e.deltaY * (e.deltaMode ? 30 : 1);
   },
   { passive: true },
 );

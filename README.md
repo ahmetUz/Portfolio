@@ -96,6 +96,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/dialogue.js` | les réponses et les gestes du géant |
 | `src/suites.js` | les questions proposées sous la barre, après chaque réponse, et l'humeur du géant |
 | `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
+| `src/molette.js` | la molette et le pavé tactile : il regroupe leurs mouvements en gestes, et reconnaît l'élan qui continue une fois les doigts levés. Un geste, une étape |
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
 | `src/passe.js` | la cachette : la main, la goutte bizarre, le portail, le tunnel vers le passé, l'écran géant, la petite valse |
 | `src/trouvaille.js` | ce que devient le Tetris une fois trouvé : sa place dans « Projets », sa sculpture, le raccourci pour rejouer |

@@ -27,6 +27,8 @@ const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor
     hk: 1.26,
     elan: 1, // la vitesse du geste : une molette lancée le fait filer, jusqu'à deux fois plus vite
     voit: 0, // combien de temps il regarde encore ce qui vient de s'ouvrir
+    geste: 0, // le geste de défilement en cours, et s'il a commencé ici : l'élan d'un geste fait dans une carte ne compte pas
+    ici: false,
     y: 1.3,
   };
 ETAPES.forEach((g, j) => (g.j = j));
@@ -228,34 +230,26 @@ function seRelever() {
 }
 
 /* ---- la molette, le doigt, les flèches ---- */
-const ROUE = { t: 0, s: 0, a: 0, fait: 0, libre: true, v: 0 }; // v : la vitesse du geste, en pixels par milliseconde
-/* un cran de molette, ou un geste sur le pavé tactile, fait une étape. L'élan du pavé continue bien après le geste :
-   tant qu'il retombe, il ne compte pas */
+/* un cran de molette, ou un geste sur le pavé tactile, fait une étape. Voir molette.js */
+function pasRoue(seuil) {
+  const elan = clamp(0.9 + 0.35 * ROUE.v, 1, 2); // un cran tranquille : son allure habituelle
+  if (VOY.route) VOY.elan = Math.max(VOY.elan, elan); // on relance pendant qu'il nage : il accélère
+  if (ROUE.pris || Math.abs(ROUE.s) < seuil || !(VOY.ici || VOY.entre > 0)) return;
+  prendre();
+  unPas(Math.sign(ROUE.s), elan);
+}
 addEventListener(
   'wheel',
-  (e) => {
-    if (!enVoyage()) return;
-    const k = e.deltaMode ? 30 : 1,
-      d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * k,
-      a = Math.abs(d),
-      t = e.timeStamp;
-    if (!a || e.ctrlKey) return;
-    ROUE.v = t - ROUE.t > 400 ? 0.3 : mix(ROUE.v, a / clamp(t - ROUE.t, 8, 400), 0.35);
-    const elan = clamp(0.9 + 0.35 * ROUE.v, 1, 2); // un cran tranquille : son allure habituelle
-    if (VOY.route) VOY.elan = Math.max(VOY.elan, elan); // on relance pendant qu'il nage : il accélère
-    if (t - ROUE.t > 150) Object.assign(ROUE, { s: 0, a: 0, libre: true });
-    else if (!ROUE.libre && t - ROUE.fait > 260 && (a > ROUE.a * 1.4 + 3 || (a > 60 && a >= ROUE.a * 0.97 && t - ROUE.fait > 430 / elan)))
-      Object.assign(ROUE, { s: 0, libre: true });
-    ROUE.t = t;
-    ROUE.a = mix(ROUE.a, a, 0.6);
-    if (!ROUE.libre) return;
-    ROUE.s += d;
-    if (Math.abs(ROUE.s) < 24) return;
-    Object.assign(ROUE, { libre: false, fait: t });
-    unPas(Math.sign(ROUE.s), elan);
+  () => {
+    if (!ROUE.d) return;
+    const ici = enVoyage();
+    if (VOY.geste !== ROUE.n) Object.assign(VOY, { geste: ROUE.n, ici });
+    if (ici) pasRoue(20);
   },
   { passive: true },
 );
+/* un petit cran de souris, sur un Mac, ne fait que quatre pixels : il compte aussi. Deux doigts posés qui bougent à peine, non */
+ROUE.fini = () => enVoyage() && pasRoue(3.5 * ROUE.H.length);
 let tire = null;
 /* a : l'axe du geste, choisi au premier mouvement. Vers le haut ou vers la gauche, on avance */
 addEventListener(
