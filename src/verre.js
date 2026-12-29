@@ -5,7 +5,7 @@ const FVER =
   `
 in vec2 uv;
 out vec4 o;
-uniform vec4 zone, V[6], N[4], gi;
+uniform vec4 zone, V[6], N[4], gi, pen;
 uniform vec2 ecr_;
 uniform sampler2D TF;
 uniform vec3 enc, enb, sol;
@@ -27,8 +27,9 @@ float champ(vec2 p) {
   for(int i = 0;i<4;i++)if(N[i].z>.6)d = sm(d, length(p-N[i].xy)-N[i].z, fus*1.5);
   return d;
 }
+// pen : la vue penche quand sa main la tourne. Le verre, lui, reste droit : on relit l'image à l'endroit où elle a glissé
 vec3 fond(vec2 p) {
-  vec2 u = p/ecr_;
+  vec2 q = p-pen.zw, u = (vec2(dot(pen.xy, q), pen.x*q.y-pen.y*q.x)/dot(pen.xy, pen.xy)+pen.zw)/ecr_;
   u.y = 1.-u.y;
   return textureLod(TF, clamp(u, .001, .999), 0.).rgb;
 }
@@ -43,7 +44,7 @@ vec3 flou(vec2 p, vec2 n, float r) {
   return s/3.;
 }
 void main() {
-  vec2 p = zone.xy+vec2(uv.x, 1.-uv.y)*zone.zw;
+  vec2 p = mat2(pen.x, pen.y, -pen.y, pen.x)*(zone.xy+vec2(uv.x, 1.-uv.y)*zone.zw-pen.zw)+pen.zw;
   float d = champ(p), om = .38*exp(-max(d, 0.)/10.)*smoothstep(-1., 1., d);
   if(d>1.) {
     o = vec4(0., 0., 0., om*smoothstep(38., 20., d));
@@ -294,33 +295,47 @@ function dessinerVerre() {
     NN.push(n.x, n.y, n.r, 0);
     if (n.r > 0.6) g(n.x, n.y, n.r, n.r);
   }
+  const q = VB.q;
+  verser(VV, RD, NN, [x0, y0, x1, y1], { gi: [q.x, q.y, q.r, 1], fus: VB.fus, encre: VB.ink, foc: VB.foc });
+}
+/* V : jusqu'à six gélules (milieu, demi-largeur, demi-hauteur) ; la première est celle où monte l'encre. b : ce qu'elles couvrent, en points de page */
+function verser(V, rid, N, b, o) {
   const M = 44,
     dx = cw / W_,
     Q = 32,
-    X = Math.max(0, Math.floor(((x0 - M) * dx) / Q) * Q),
-    Y = Math.max(0, Math.floor(((y0 - M) * dx) / Q) * Q),
-    w = Math.min(cw, Math.ceil(((x1 + M) * dx) / Q) * Q) - X,
-    h = Math.min(ch, Math.ceil(((y1 + M) * dx) / Q) * Q) - Y;
+    [px, py] = [W_ / 2, H_ / 2],
+    g = ((PS.g || 0) * PI) / 180,
+    [a, c] = [Math.cos(g) * PS.ech, Math.sin(g) * PS.ech],
+    // les coins, là où ils se trouvent dans l'image penchée
+    P = [0, 1, 2, 3].map((i) => {
+      const x = (i & 1 ? b[2] + M : b[0] - M) - px,
+        y = (i & 2 ? b[3] + M : b[1] - M) - py,
+        k = a * a + c * c;
+      return [(a * x + c * y) / k + px, (a * y - c * x) / k + py];
+    }),
+    xs = P.map((p) => p[0]),
+    ys = P.map((p) => p[1]),
+    X = Math.max(0, Math.floor((Math.min(...xs) * dx) / Q) * Q),
+    Y = Math.max(0, Math.floor((Math.min(...ys) * dx) / Q) * Q),
+    w = Math.min(cw, Math.ceil((Math.max(...xs) * dx) / Q) * Q) - X,
+    h = Math.min(ch, Math.ceil((Math.max(...ys) * dx) / Q) * Q) - Y;
   if (w < 8 || h < 8) return;
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const q = VB.q;
   uni('ver', {
     zone: [X / dx, Y / dx, w / dx, h / dx],
     cad: [(X / cw) * 2 - 1, 1 - ((Y + h) / ch) * 2, ((X + w) / cw) * 2 - 1, 1 - (Y / ch) * 2],
-    V: VV,
-    N: NN,
-    rid: RD,
-    gi: [q.x, q.y, q.r, 1],
+    pen: [a, c, px, py],
+    V,
+    N,
+    rid,
     TF: T_.h0.t,
     ecr_: [W_, H_],
     enc: ENC.enc,
     enb: ENC.enb,
-    fus: VB.fus,
-    encre: VB.ink,
     time: T % 200,
-    foc: VB.foc,
+    ...o,
   });
   carre('ver');
 }
