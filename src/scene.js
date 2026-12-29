@@ -2024,7 +2024,7 @@ function dessine() {
       mir: 0,
       time: T,
       A: [asp, 1],
-      sol: PS.n && PS.lue ? LUM.sol.map((v, i) => mix(v, PS.lue[i] * 1.5, PS.n)) : LUM.sol,
+      sol: PS.n && PS.lue ? LUM.sol.map((v, i) => mix(v, PS.lue[i] * 0.42 + [0.95, 0.47, 0.17][i], PS.n)) : LUM.sol, // un soleil couchant, teinté par la pièce qui tombe
       bru: PS.n ? LUM.bru.map((v, i) => mix(v, [0.078, 0.052, 0.04][i], PS.n)) : LUM.bru,
       lpo,
       ldi,
@@ -2156,7 +2156,8 @@ function dessine() {
   gl.disable(gl.DEPTH_TEST);
   const q = pj([lpo[0] - LA.at[0] + lx0, lpo[1], lpo[2]]),
     le = [q[0], q[1]];
-  uni('lieu', U0, {
+  const tunnel = PS.n > 0 && P.voute ? 'voute' : 'lieu'; // dans le passé, un autre tunnel : voir passe.js
+  uni(tunnel, U0, {
     tw_: TX,
     enc: E.enc,
     enb: E.enb,
@@ -2174,7 +2175,7 @@ function dessine() {
     TJ: V.vide,
     ...refletJeu(),
   });
-  plein('lieu');
+  plein(tunnel);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

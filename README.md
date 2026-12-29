@@ -37,13 +37,18 @@ Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se me
 
 ### Le premier Tetris, caché
 
-Dans le tunnel, une petite goutte sombre se cache à gauche, à moitié dans l'eau ; un éclat de couleur la trahit de temps en temps. On la touche (ou on écrit « tetris », « on joue ? », « un secret » dans le chat) : le géant attrape le bord droit de l'écran et tourne la vue, plonge, nage jusqu'à la goutte, qui devient un portail. On remonte alors jusqu'au tout premier projet d'Ahmet : des carrés de couleur s'empilent, forment un écran géant, et il est jouable.
+Dans le tunnel, une petite goutte sombre se cache à gauche, à moitié dans l'eau ; un éclat de couleur la trahit de temps en temps. On la touche (ou on écrit « tetris », « on joue ? », « un secret » dans le chat) : le géant attrape le bord droit de l'écran et tourne la vue, plonge, nage jusqu'à la goutte, qui devient un portail. On remonte alors jusqu'au tout premier projet d'Ahmet : des carrés de couleur s'empilent, forment un écran géant, et il est jouable. Autour, un vieux tunnel de briques, où le code de son jeu est gravé.
 
 - Ses phrases, la date et le code qu'on lit sur les murs sont dans `PREMIER`, dans `src/contenu.js`. La date y est écrite deux fois : `quand` et `arrivee` ; si l'année change, corriger aussi `an`.
 - Tant qu'on n'est pas entré dans le portail, « Annuler » en haut à gauche (ou Échap) ramène au tunnel : `annulerPasse()`, dans `src/passe.js`.
 - Au clavier : les flèches, Entrée pour commencer, Échap pour la pause. Au doigt : quatre boutons.
 - Le jeu suit l'original à la lettre, petits défauts compris. Le record à battre est le sien (`RECORD`, dans `src/tetris.js`) ; celui d'un visiteur reste dans son navigateur.
+- Le tunnel de briques est un programme à part (`FVOUTE`, dans `src/passe.js`), préparé après l'ouverture de la page. S'il n'est pas prêt, on garde le tunnel de pierre.
 - La musique est écrite note par note dans `VALSE`, dans `src/passe.js`. Aucun fichier son en plus.
+
+### Ne pas toucher au programme du géant sans essayer sur un iPhone
+
+Le programme qui dessine le géant (`FETR`, dans `src/shaders.js`) est à la limite de ce qu'un iPhone ou un Mac sait préparer. Une seule variable ajoutée l'a fait disparaître : on ne voyait plus que son reflet, et Chrome coupait la 3D. Les cartes graphiques simulées ne le montrent pas. Pour changer sa forme, passer par `etats()` dans `src/corps.js`.
 
 ### Garder un chargement rapide sous Windows
 

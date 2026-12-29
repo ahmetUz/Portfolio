@@ -142,10 +142,15 @@ void main() {
 /* elle se prépare une fois tout le reste prêt, sans rien ralentir */
 async function preparerPasse() {
   const K = gl.getExtension('KHR_parallel_shader_compile'),
-    p = prog(VETR, FORI);
-  if (K) while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(120);
-  if (ORI.pret) return;
-  installerOri(p);
+    fini = async (p) => {
+      if (K) while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(120);
+      return p;
+    },
+    p = await fini(prog(VETR, FORI));
+  if (!ORI.pret) installerOri(p);
+  // le tunnel de briques ensuite, sans se presser
+  P.voute = finir(await fini(prog(VS, FVOUTE)));
+  V.voute = vao('voute', [['q', tri, 2]]);
 }
 function installerOri(p) {
   P.ori = finir(p);
@@ -180,6 +185,50 @@ function dessinerOri(U0, mir, h) {
   });
   carre('ori');
 }
+
+/* ---- le tunnel du passé : une vieille voûte de briques ----
+   Le même tunnel que FLIEU, avec d'autres arches et une autre matière. C'est un programme à part, préparé après l'ouverture de la page :
+   le reste du site n'en dépend pas, et s'il n'est pas prêt, on garde le tunnel de pierre */
+const FVOUTE = (() => {
+  let L = LIEU;
+  const r = (a, b) => {
+    if (!L.includes(a)) throw Error('voûte : ' + a);
+    L = L.replace(a, () => b);
+  };
+  // l'ouverture : un arc régulier, sans crans, posé sur deux murs droits ; une arche sur deux est plus épaisse
+  r(
+    '  if(code>.001) {\n    float c = abs(cos(a))',
+    '  float hs = 1.5, sa = sin(a), Rb = RA-.30-.34*mod(k, 2.);\n  R = mix(R, hs*sa*.5+sqrt(Rb*Rb-hs*hs*(1.-sa*sa)), vieux);\n  if(code>.001) {\n    float c = abs(cos(a))',
+  );
+  r(
+    'vec3 lignes(vec2 u, float l) {',
+    `// des rangées de briques qui suivent l'arc ; la première est en pierre claire, taillée en coins. t : de loin, les joints s'effacent
+vec3 brique(float a, float e, float k, float t, float gg) {
+  float h = .44, j = floor(e/h), pi_ = step(e, h), n = floor(6.28318*(RA+j*h)/mix(.98, .80, pi_)), u = a/6.28318*n+.5*mod(j, 2.)+floor(k*7.)*.31;
+  vec2 c = vec2(fract(u), fract(e/h));
+  float id = h1(vec2(mod(floor(u), n)+j*13.7, k*1.7+j)), ib = h1(vec2(j*5.1+k, mod(floor(u), n)*2.3));
+  float jo_ = min(min(c.x, 1.-c.x)*.9, min(c.y, 1.-c.y)*h), l = .018+t*.0016, m = smoothstep(l*.5, l*1.7, jo_)*mix(1., .55, smoothstep(14., 34., t));
+  vec3 b = mix(vec3(.200, .062, .032), vec3(.400, .165, .078), id);
+  b *= mix(.42, 1., smoothstep(.10, .24, ib));
+  b = mix(b, vec3(.36, .285, .205)*(.70+.55*id), pi_);
+  return mix(vec3(.052, .042, .034), b*(.50+.80*gg), m);
+}
+vec3 lignes(vec2 u, float l) {`,
+  );
+  r(
+    '    vec3 c = al*(1.-.65*ra)*(bru*2.2+.05)+al*bo*bru*3.;\n',
+    `    // l'arche est vue de face (lev 0) ou par-dessous (lev 1) : là, une seule rangée, qui s'enfonce
+    al = mix(al, brique(a, lev>.5?.22:e, k, t, gg), vieux);
+    ra *= 1.-vieux;
+    bo *= 1.-vieux;
+    vec3 c = al*(1.-.65*ra)*(bru*2.2+.05)+al*bo*bru*3.;
+    // la lumière du bout du tunnel glisse sur les briques, et se perd en remontant
+    c += al*sol*soi*vieux*(lev>.5?3.2:1.7*exp(-e*.5)+.22);
+`,
+  );
+  r('c += sol*soi*(lev>.5?', 'c += sol*soi*(1.-.62*vieux)*(lev>.5?');
+  return FLIEU.replace(LIEU, () => L);
+})();
 
 /* ---- l'indice : dans l'atelier, elle flotte à l'écart, à peine éclairée ---- */
 const indiceVu = () =>
@@ -748,14 +797,16 @@ function voyage() {
       PS.vit = m - avant_;
       avant_ = m;
       PS.loin = VOYAGE.L - m;
-      LUM.code = ss(0.05, 0.42, u);
-      LUM.eauC = 0.9 * ss(0.12, 0.5, u);
-      LUM.gra = 0.13 * (1 - ss(0.1, 0.4, u));
-      PS.n = ss(0.42, 0.95, u);
-      PS.soi = 0.55 * ss(0.6, 1, u); // la seule lumière, au bout, c'est l'écran
+      // la pierre redevient du code ; puis ce code se referme en un autre tunnel, plus vieux, tout en briques
+      const vieux = ss(0.5, 0.8, u);
+      LUM.code = ss(0.05, 0.34, u) * (1 - vieux);
+      LUM.eauC = 0.9 * ss(0.12, 0.36, u) * (1 - ss(0.5, 0.74, u));
+      LUM.gra = 0.13 * (1 - ss(0.1, 0.4, u)) + 0.34 * ss(0.66, 0.95, u); // le code de son jeu reste gravé dans les briques
+      PS.n = ss(0.42, 0.72, u);
+      PS.soi = 0.3 * ss(0.6, 1, u); // au bout, un soleil qui se couche derrière l'écran
       CT.sh = mix(s0, k.sh, ss(0.5, 1, u));
       CT.y = mix(1.55, k.y, ss(0.5, 1, u));
-      // il nage devant nous, au milieu du chenal : les accolades restent de chaque côté
+      // il nage devant nous, au milieu du chenal
       const f = ss(0.6, 0.96, u),
         q = placeSpectateur();
       E.x = mix(Math.sin(u * 11) * (p ? 0.22 : 0.38), q.x, f);
@@ -951,9 +1002,9 @@ function arriver_(net) {
   LA.bas = LA.en = false;
   Object.assign(LA, { l: -1.8, vl: 0 });
   Object.assign(LT, { lamp: 0, remp: 0.9, ecl: 0, nacre: 0 });
-  Object.assign(LUM, { lamp: 0, remp: 0.9, code: 1, eauC: 0.9, gra: 0 });
+  Object.assign(LUM, { lamp: 0, remp: 0.9, code: 0, eauC: 0, gra: 0.34 });
   Object.assign(ORI, { al: 0, ec: 0, ecC: 0 });
-  PS.soi = 0.55;
+  PS.soi = 0.3;
   PS.n = 1;
   PS.loin = 0;
   V.tkp = V.tc;
