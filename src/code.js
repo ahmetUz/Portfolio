@@ -20,7 +20,7 @@ const texCode = (k, rep) => {
 };
 /* chaque mot prend sa couleur, comme dans un éditeur */
 const mots_ =
-  /(\/\*.*?\*\/|'[^']*'|\b(?:const|let|function|return|if|else|for|of|new)\b|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*(?=\()|[{}()[\]]|[^\s\w])/g;
+  /(\/\*.*?\*\/|'[^']*'|\b(?:const|let|function|return|if|else|for|of|new|int|Forme|Bool|while)\b|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*(?=\()|[{}()[\]]|[^\s\w])/g;
 function ligne(x, t, X, Y) {
   let i = 0;
   const px = x.measureText('m').width;
@@ -36,7 +36,7 @@ function ligne(x, t, X, Y) {
         ? TINT[5]
         : /^\d/.test(s)
           ? TINT[4]
-          : /^(const|let|function|return|if|else|for|of|new)$/.test(s)
+          : /^(const|let|function|return|if|else|for|of|new|int|Forme|Bool|while)$/.test(s)
             ? TINT[1]
             : /^[{}()[\]]$/.test(s)
               ? TINT[0]
@@ -52,8 +52,8 @@ function ligne(x, t, X, Y) {
   }
 }
 const POLICE = 'ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace';
-/* les murs : 26 lignes, 1024 pixels de large, qui se répètent */
-function texteMurs() {
+/* les murs : 26 lignes, 1024 pixels de large, qui se répètent. texte : un autre code que celui de la page, pour le passé */
+function texteMurs(texte) {
   const k = document.createElement('canvas');
   k.width = k.height = 1024;
   const x = k.getContext('2d');
@@ -63,7 +63,8 @@ function texteMurs() {
   x.textBaseline = 'middle';
   const px = x.measureText('m').width,
     n = Math.floor(1024 / px),
-    s = (vivre + '' + boire + distances + comprendre + pas + calcul + dire).replace(/\s+/g, ' ');
+    t = texte || vivre + '' + boire + distances + comprendre + pas + calcul + dire,
+    s = (t + (texte ? ' ' + t : '')).replace(/\s+/g, ' ');
   for (let i = 0, o = 0; i < 26; i++) {
     const l = Math.round(n * (0.45 + 0.55 * (((i * 37) % 17) / 17))),
       r = ((i * 5) % 4) * 3;

@@ -68,7 +68,7 @@ const BRUME = `vec3 brume(vec3 rd) {
 const LIEU = `
 uniform vec3 sol, bru, lpo, ldi;
 // avz : les mètres parcourus dans le tunnel, d'un projet à l'autre. Lui et la caméra ne bougent pas : c'est le lieu qui défile
-uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz;
+uniform float soi, ecl, meca, lamp, time, large, code, gra, eauC, avz, vieux;
 uniform sampler2D TK;
 uniform vec4 pt;
 const float RA = 7.2;
@@ -95,8 +95,12 @@ float trait(float a) {
   float q = abs(sin(a)), g = smoothstep(.08, .85, code);
   return (.13+.27*smoothstep(.0, .40, q)*smoothstep(1., .60, q))+pow(1.-g, 2.2)*26.;
 }
+// vieux : dans le passé, le code prend la couleur d'une vieille photo
+vec3 jaunir(vec3 c) {
+  return mix(c, vec3(1.12, .70, .36)*dot(c, vec3(.38, .44, .18)), vieux);
+}
 vec3 lignes(vec2 u, float l) {
-  return textureLod(TK, u, l).rgb;
+  return jaunir(textureLod(TK, u, l).rgb);
 }
 // renvoie la couleur, et la distance (-1 : on a touché l'eau avant)
 vec4 decor(vec3 ro, vec3 rd, float tm) {
@@ -160,7 +164,7 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     }
     if(code>.001) {
       float bd = lev>.5?.55:.45+.55*smoothstep(0., .10, min(e, tr-e));
-      vec3 em = encre_(k)*bd*1.15;
+      vec3 em = jaunir(encre_(k))*bd*mix(1.15, .46, vieux);
       c = mix(c, em, smoothstep(.12, .70, code));
     }
     float f = 1.-exp(-t*.031);
@@ -179,8 +183,8 @@ vec4 decor(vec3 ro, vec3 rd, float tm) {
     if(tm<min(tc, (-28.62/max(leve*leve, .01)-ro.z)*iz))return vec4(0., 0., 0., -1.);
     vec3 w = ro+rd*tc;
     float an = atan(w.y, w.x);
-    vec3 tx = lignes(vec2(-w.z*.060*sign(w.x+1e-4), an*8.7*.105), clamp(log2(tc*.075), 0., 5.5));
-    vec3 c = tx*1.05*smoothstep(0., .5, code)*exp(-tc*.020)+vec3(.006, .006, .010);
+    vec3 tx = lignes(vec2(-(w.z-avz)*.060*sign(w.x+1e-4), an*8.7*.105), clamp(log2(tc*.075), 0., 5.5));
+    vec3 c = tx*mix(1.05, .40, vieux)*smoothstep(0., .5, code)*exp(-tc*.020)+vec3(.006, .006, .010);
     mur = mix(c, brume(rd), 1.-exp(-tc*.012));
     if(leve<.002)return vec4(mur, tc);
   }
@@ -1105,9 +1109,11 @@ uniform vec3 cam, enc, enb;
 uniform vec2 sh;
 uniform float F, amb, sepa, voile;
 uniform vec4 dom;
-uniform sampler2D TW, TR, TS;
+uniform sampler2D TW, TR, TS, TJ;
 uniform vec2 lec, ldc, dr_, trs;
-uniform float lk;
+uniform float lk, jo, jz;
+uniform vec4 je;
+uniform vec3 jc;
 void main() {
   vec2 p = (uv*2.-1.)*A;
   vec3 rd = normalize(vec3(p+sh, -F));
@@ -1145,13 +1151,23 @@ void main() {
     if(eauC>.001) {
       vec2 fo = vec2(fb(w.xz*.55+time*.35), fb(w.xz*.55+9.-time*.3))-.5;
       float fl = smoothstep(.0, .85, eauC);
-      vec2 u = vec2(w.x*.078, -w.z*.078+time*.10)+fo*(1.-fl)*1.1+n.xz*(.04+.5*(1.-fl));
+      vec2 u = vec2(w.x*.078, -(w.z-avz)*.078+time*.10)+fo*(1.-fl)*1.1+n.xz*(.04+.5*(1.-fl));
       vec3 tx = lignes(u, clamp(log2(tw*.085), 0., 5.5)+(1.-fl)*2.2);
-      c = mix(c, mix(c*.65, ton(tx*1.25+vec3(.004, .004, .008)), smoothstep(0., .5, fl)), smoothstep(0., .35, eauC));
+      c = mix(c, mix(c*.65, ton(tx*mix(1.25, .34, vieux)+vec3(.004, .004, .008)), smoothstep(0., .5, fl)), smoothstep(0., .35, eauC));
       c += ton(tx*.9*(1.-fl)*smoothstep(0., .25, eauC))*.55;
     }
+    // l'écran géant du passé : son image, et sa lueur, se reflètent dans l'eau (voir passe.js)
+    if(jo>.01) {
+      float t = (jz-w.z)/r.z;
+      if(t>0.) {
+        vec2 q = w.xy+r.xy*t-je.xy, b = abs(q)-je.zw;
+        float de_ = length(max(b, 0.));
+        vec3 im = textureLod(TJ, clamp(q/je.zw*.5+.5, 0., 1.), 1.2).rgb;
+        c += jo*(.25+.75*fr)*(im*smoothstep(.12, 0., de_)*.8+jc*.16*exp(-de_*.75));
+      }
+    }
     float br_ = 1.-exp(-tw*.021);
-    c = mix(c, ton(brume(rd)), br_*.82);
+    c = mix(c, ton(brume(rd)), br_*.82*(1.-.6*jo));
   }  else c = ton(de.rgb);
   if(pt.z>.001) {
     float D = cam.z-pt.x;

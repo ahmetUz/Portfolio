@@ -306,6 +306,25 @@ const METHODE = [
   'Il montre vite une première version, puis vous l’améliorez ensemble.',
 ];
 
+/* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
+   an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant
+   souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record d'Ahmet ; retour : une fois revenu
+   code : un vrai morceau de ce Tetris, écrit en C. C'est lui qu'on lit sur les murs du passé */
+const PREMIER = {
+  quand: 'Avril 2021',
+  an: 2021,
+  goutte: ['La toute première goutte. Je suis né dedans.', 'Elle se souvient de tout. Venez.'],
+  arrivee: ['Avril 2021. Son tout premier projet.', 'Un Tetris, écrit en C. Allez-y, moi, je regarde.'],
+  battu: 'Vous avez battu son record. Je ne lui dirai rien.',
+  souvenir: [
+    'C’est par ces petits carrés que tout a commencé.',
+    'Il était encore au lycée. Moi, je n’existais pas.',
+    'Depuis, il a fait bien plus grand. Mais c’est celui-là que je viens revoir.',
+  ],
+  retour: 'Vous êtes l’un des rares à l’avoir vu.',
+  code: `int init_nom_hasard(void) { int nom_hasard = 2+ rand()%7; return nom_hasard; } Forme rotation(Forme f, int plateforme[][TAILLE_LIGNE]) { if(verif_forme_vide(f)) { fprintf(stderr,"La rotation ne peut être efféctué il n y a pas de forme !"); exit(EXIT_FAILURE); } f = verif_rotation( f, plateforme); int i; int tabx[3] = {f->x1, f->x2, f->x3}; int taby[3] = {f->y1, f->y2, f->y3}; int tmptabx[3] = {0}; int tmptaby[3] = {0}; if(f->nom_forme != 2 && f->nom_forme != 3) { for(i = 0; i < 3; i++) { if(taby[i] == f->yi + 1) { tmptabx[i] = f->xi + 1; } if(taby[i] == f->yi - 1) { tmptabx[i] = f->xi - 1; } if(tabx[i] == f->xi - 1) { tmptaby[i] = f->yi + 1; } if(tabx[i] == f->xi + 1) { tmptaby[i] = f->yi - 1; } if(tmptabx[i] == 0) { tmptabx[i] = f->xi; } if(tmptaby[i] == 0) { tmptaby[i] = f->yi; } tabx[i] = tmptabx[i]; taby[i] = tmptaby[i]; } f->x1 = tabx[0]; f->x2 = tabx[1]; f->x3 = tabx[2]; f->y1 = taby[0]; f->y2 = taby[1]; f->y3 = taby[2]; } if(f->nom_forme == 3) { if(tabx[2]== f->xi + 1 ) { f->y1 = f->yi - 2; f->y2 = f->yi - 1; f->y3 = f->yi + 1; f->x1 = f->x2 = f->x3 = f->xi; return f; } if(taby[2]== f->yi + 1) { f->x1 = f->xi - 2; f->x2 = f->xi - 1; f->x3 = f->xi + 1; f->y1 = f->y2 = f->y3 = f->yi; } } return f; } Forme verif_tombe(Forme f, int plateforme[][TAILLE_LIGNE]) { if(verif_forme_vide(f)) { return nouvelle_forme(); } if(plateforme[f->yi +1][f->xi] != 0 && plateforme[f->yi +1][f->xi] != f->nom_forme && plateforme[f->yi +1][f->xi] != 10) { f->tombe = false; } else if(plateforme[f->y1 +1][f->x1] != 0 && plateforme[f->y1 +1][f->x1] != f->nom_forme && plateforme[f->y1 +1][f->x1] != 10) { f->tombe = false; } else if(plateforme[f->y2 +1][f->x2] != 0 && plateforme[f->y2 +1][f->x2] != f->nom_forme && plateforme[f->y2 +1][f->x2] != 10) { f->tombe = false; } else if(plateforme[f->y3 +1][f->x3] != 0 && plateforme[f->y3 +1][f->x3] != f->nom_forme && plateforme[f->y3 +1][f->x3] != 10) { f->tombe = false; } return f; } Forme tombe(Forme f) { if(verif_forme_vide(f)) { return nouvelle_forme(); } if(f->tombe == false) { return f; } else { (f->yi)++; (f->y1)++; (f->y2)++; (f->y3)++; return f; } } int supression_ligne_ajout_score(Forme f, int plateforme[][TAILLE_LIGNE], int score) { int i, j; for( i = 1; i < TAILLE_COLONNE - 1; i++) { Bool sup = true; for( j = 1; j < TAILLE_LIGNE - 1; j++) { if(plateforme[i][j] == 0 || plateforme[i][j] == 10) { sup = false; } } if(sup == true) { score = score + 100; int col_sup = i; for( j = 1; j < TAILLE_LIGNE - 1; j++) { plateforme[col_sup][j] = 0; } for(i = col_sup; 1 < i; i--) { for( j = 1; j < TAILLE_LIGNE - 1; j++) { if(plateforme[i-1][j] != f->nom_forme && plateforme[i][j] != f->nom_forme ) { plateforme[i][j] = plateforme[i-1][j]; } } } } } return score; } int lvl(int score_joueur, int lvl_actu) { if(score_joueur > 1000) { lvl_actu = lvl_actu - 500; } if(score_joueur > 2500) { lvl_actu = lvl_actu - 100; } if(score_joueur > 5`,
+};
+
 /* vos propres réponses : si la question contient un de ces mots, il devient « v » et dit « d » */
 const REPONSES = [
   {

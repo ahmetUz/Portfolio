@@ -1612,6 +1612,7 @@ const HUMEURS = {
   fier: { joie: 0.5, o: 0.5, y: 0.12, menton: 0.2, saut: 1.2, n: [0, 2, 4], d: 5 },
   curieux: { w: 0.12, o: 0.3, r: 0.2, z: 0.25, n: [1, 3], d: 3.5 },
   triste: { peine: 1, r: -0.1, y: -0.1, n: [2, 0], d: 5 },
+  emu: { peine: 0.42, r: 0.1, y: -0.05, n: [4, 2, 0], d: 24 }, // devant le premier projet d'Ahmet : voir passe.js
 };
 const HUM = { n: '', t: 0 };
 function ressentir(n) {
@@ -1625,7 +1626,7 @@ function humeur(dt) {
   HUM.t -= dt;
   const h = HUM.t > 0 ? HUMEURS[HUM.n] : {};
   E.joieC = h.joie || 0;
-  E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) || h.peine ? 1 : 0;
+  E.peineC = (L.id && E.f === 'panneau' && L.R?.g.triste) ? 1 : h.peine || 0;
 }
 /* on clique, on lui parle : il a entendu. Un battement de paupières et une onde sur l'eau, rien de brusque */
 let compris = -9;
@@ -1708,7 +1709,7 @@ function pas(dt, eauAussi = true) {
     RM.lampe = (RM.lampe ?? 1) + (RM.lamp - (RM.lampe ?? 1)) * (1 - Math.exp(-dt * 9));
     return;
   }
-  if (scene === 'plongee' || scene === 'eau' || scene === 'atelier' || scene === 'remonte')
+  if (scene !== 'haut' && scene !== 'chambre')
     lettresQuiTombent(dt);
   for (const k in CT) suivre(C, CT, CV, k, CK, dt);
   const f = (k) => 1 - Math.exp(-k * dt);
@@ -1734,6 +1735,7 @@ function pas(dt, eauAussi = true) {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
   }
+  vivrePasse(dt);
   humeur(dt);
   voyager(dt);
   regard(dt);
@@ -2014,8 +2016,8 @@ function dessine() {
       mir: 0,
       time: T,
       A: [asp, 1],
-      sol: LUM.sol,
-      bru: LUM.bru,
+      sol: PS.n && PS.lue ? LUM.sol.map((v, i) => mix(v, PS.lue[i] * 1.5, PS.n)) : LUM.sol,
+      bru: PS.n ? LUM.bru.map((v, i) => mix(v, [0.078, 0.052, 0.04][i], PS.n)) : LUM.bru,
       lpo,
       ldi,
       soi: LUM.soi,
@@ -2028,7 +2030,8 @@ function dessine() {
       gra: LUM.gra * (1 - 0.55 * LUM.ecl),
       eauC: LUM.eauC,
       avz,
-      TK: V.tk,
+      TK: V.tkp || V.tk, // dans le passé, les murs portent un autre code (voir passe.js)
+      vieux: PS.n,
       TS: ECR.t || V.tk,
       pt: LUM.pt,
     },
@@ -2115,6 +2118,7 @@ function dessine() {
   dessinerSculptures(U0, UE, 1, rh, true);
   encres(1, rh);
   gl.depthMask(false);
+  dessinerOri(U0, 1, rh);
   lettres(1);
   gl.depthMask(true);
   U0.sh = [C.shx, C.sh];
@@ -2159,6 +2163,8 @@ function dessine() {
     lec: le,
     ldc: [ldi[0], ldi[1]],
     lk: C.F / q[2],
+    TJ: V.vide,
+    ...refletJeu(),
   });
   plein('lieu');
   gl.enable(gl.DEPTH_TEST);
@@ -2171,6 +2177,11 @@ function dessine() {
   gl.depthMask(false);
   encres(0, ih);
   lettres(0);
+  if (ORI.al > 0.004) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    dessinerOri(U0, 0, ih);
+  }
   // 4. poussière et halo
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);

@@ -538,6 +538,7 @@ function etiquettes() {
   coller();
   collerVerre();
   for (const g of visibles) suivreBoule(g);
+  dessinerJeu(); // le passé : voir passe.js
   const v = enVoyage();
   if (v !== REPERES.v) {
     REPERES.classList.toggle('in', (REPERES.v = v));
@@ -882,6 +883,7 @@ function cadrerTout() {
     Object.assign(C, CT);
     for (const k in CV) CV[k] = 0;
   } else if (scene === 'eau') cadreEau();
+  else cadrerPasse();
 }
 function maisonsSur() {
   const s = { ...CT },
@@ -945,7 +947,10 @@ function demarrer(d) {
       cadrerTout();
       if (calme) body.classList.add('monde');
       plaques();
-      completer().catch((e) => console.error(e)); // au pire, il reste sans ses sculptures
+      completer()
+        .catch((e) => console.error(e)) // au pire, il reste sans ses sculptures
+        .then(preparerPasse)
+        .catch((e) => console.error(e)); // au pire, la goutte du passé ne se montre pas
       if (d?.s === 'atelier') {
         SON.muet = true;
         court = true;

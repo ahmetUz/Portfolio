@@ -98,6 +98,22 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .heures{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}.heures button{min-height:48px;background:#e4e4e1;font-weight:700;font-size:17px;white-space:nowrap}.heures button:focus-visible{background:var(--c);color:#fff}@media(hover:hover){.heures button:hover{background:var(--c);color:#fff}}.heures button:active{background:var(--c);color:#fff}
 .rdv form{display:grid;gap:14px}.rdv form>*{min-width:0}.fiche.rdv label{margin-bottom:6px}.fiche input{display:block;width:100%;height:52px;padding:0 16px;font:inherit;font-size:19px;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche input:focus{outline:3px solid var(--noir);outline-offset:0}.fiche input[aria-invalid]{outline:3px solid #9c1c12}.fiche.rdv form .actes{margin-top:0}.fiche .a:disabled{opacity:.7;cursor:default}
 
+/* le passé, caché : une goutte bizarre, un tunnel à l'envers, et un écran géant. Voir src/passe.js */
+#indice{position:fixed;left:0;top:0;z-index:2;width:76px;height:76px;border-radius:50%;visibility:hidden}#indice.in{visibility:visible}
+[data-s=passe] #titre{opacity:0;visibility:hidden}[data-s=passe] #nav button:not(#son){display:none}
+[data-s=passe]:not(.enjeu,.rentre) #passer{opacity:1;visibility:visible}
+#annees{position:fixed;inset:0;z-index:2;pointer-events:none;visibility:hidden;overflow:hidden}#annees>div{position:absolute;left:0;top:0;visibility:hidden;text-align:center;color:#ffe3c2;text-shadow:0 0 30px #ff8a3c88;will-change:transform}#annees b{display:block;font-size:100px;line-height:.9;font-weight:800;letter-spacing:-.04em}#annees span{display:block;margin-top:10px;font-size:26px;line-height:1.1;font-weight:700;white-space:nowrap}
+#jeu{--lue:90,80,200;position:fixed;left:0;top:0;z-index:2;visibility:hidden;opacity:0;transform-origin:50% 50%;will-change:transform;background:#0b0818;box-shadow:0 0 0 clamp(5px,.9vh,10px) #0b0a0d,0 0 0 calc(clamp(5px,.9vh,10px) + 1.5px) #4a3a2c,0 0 13vh 1vh rgba(var(--lue),.42)}#jeu.in{visibility:visible;opacity:1;transition:opacity .5s}#jeu.range{opacity:0;transition:opacity .35s}
+#jeu::after{content:'';position:absolute;inset:0;background:#fff1dc;box-shadow:0 0 60vh 30vh #ffd9a866;opacity:var(--jour,0);pointer-events:none}
+#jeu canvas{position:static;display:block;width:100%;height:100%;opacity:1;touch-action:manipulation}
+#present,#pauseT,#manette{position:fixed;z-index:3;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}.enjeu #present,.joue #pauseT,.joue:not(.parle) #manette{opacity:1;visibility:visible;transition:opacity .4s}
+#present{left:clamp(20px,3.4vw,52px);top:clamp(6px,1.4vw,22px);min-height:44px;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:6px;text-shadow:0 1px 10px #000}
+#manette{left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 14px;pointer-events:none}#manette div{display:flex;gap:8px;pointer-events:auto}
+#manette button,#pauseT{display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#manette button{width:clamp(56px,17vw,78px);height:clamp(56px,17vw,78px);border-radius:20px;background:#1d1712e6;box-shadow:inset 0 0 0 2px #ffb87a88,0 5px 0 #0009;color:#ffd9b0}#manette button.bas{transform:translateY(4px);background:#4a3322;box-shadow:inset 0 0 0 2px #ffcf9c,0 1px 0 #0009}
+#manette svg{width:46%;height:46%}#manette svg,#pauseT svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#pauseT{display:none;right:calc(clamp(20px,3.4vw,52px) + 96px);top:clamp(14px,2.2vw,30px);width:44px;height:44px}#pauseT svg{width:20px;height:20px}
+@media(pointer:coarse){#manette{display:flex}#pauseT{display:grid}}
+.enjeu #dire{left:var(--dx,26px);font-size:clamp(18px,min(1.8vw,3.2vh),30px)}@media(max-aspect-ratio:95/100){.enjeu #dire{font-size:clamp(17px,2.3vh,25px);line-height:1.2}}
+@media(max-height:480px) and (min-aspect-ratio:95/100){.enjeu #dire{font-size:15px}#present{top:0;font-size:14px;left:14px}#manette{bottom:74px;padding:0 10px}#manette button{width:62px;height:62px}#pauseT{top:0}}
 /* la même chose, sans l'animation */
 #texte{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--blanc);color:var(--noir);padding:clamp(20px,3.4vw,52px)}#texte>div{max-width:62ch}#texte h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:1.4em 0 .5em}#texte h2:first-child{margin-top:.6em}#texte h3{font-size:20px;margin:1.1em 0 .1em}#texte p{margin:0 0 .6em}#texteFermer{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:5px}.sans #texteFermer{display:none}
 #texteRdv label{display:block;margin:1em 0 .3em}#texteRdv :is(select,input,textarea){display:block;width:100%;max-width:26em;min-height:48px;padding:10px 12px;font:inherit;color:var(--noir);background:#fff;border:2px solid var(--noir);border-radius:0}#texteRdv [role=alert]{min-height:1.5em;margin:.6em 0;font-weight:700;color:#9c1c12}#texteRdv button{min-height:48px;padding:0 22px;background:#3b1596;color:#fff;font-weight:700}#texteRdv button:disabled{opacity:.7}
@@ -121,6 +137,12 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <div id="sites" role="group" aria-label="Ses projets"></div>
 <div id="gouttes"></div>
 <div id="etapes" role="group" aria-label="Aller à un projet" inert></div>
+<button id="indice" type="button" tabindex="-1" aria-label="Une goutte bizarre flotte dans le noir"></button>
+<div id="annees" aria-hidden="true"></div>
+<section id="jeu" aria-label="Le premier Tetris d’Ahmet"><canvas id="ecranT" aria-label="Le jeu. Les flèches pour jouer, Entrée pour commencer, Échap pour la pause."></canvas></section>
+<div id="manette" role="group" aria-label="Jouer"><div><button type="button" data-t="gauche" aria-label="À gauche"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><button type="button" data-t="droite" aria-label="À droite"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button></div><div><button type="button" data-t="bas" aria-label="Descendre"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5l6 6 6-6"/></svg></button><button type="button" data-t="tourne" aria-label="Tourner"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 6.2A6.6 6.6 0 1 0 16.6 11M16.2 2.6v4h-4"/></svg></button></div></div>
+<button id="pauseT" type="button" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11"/></svg></button>
+<button id="present" type="button">Revenir au présent</button>
 <div id="dire" aria-live="polite" inert></div>
 <form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
 <div id="suggestions"></div>

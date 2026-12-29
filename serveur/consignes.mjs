@@ -1,6 +1,6 @@
 /* ================= CE QUE L'IA A LE DROIT DE DIRE =================
    Les faits viennent de src/contenu.js, recopié ici par construire.py. */
-import { NOM, METIER, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, ESPRIT, PROJETS, PARCOURS, METHODE } from './contenu.mjs';
+import { NOM, METIER, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, ESPRIT, PROJETS, PARCOURS, METHODE, PREMIER } from './contenu.mjs';
 
 /* ---- les réponses toutes faites du site, parmi lesquelles l'IA choisit ----
    nom : le même que dans REP (src/dialogue.js), suivi de ':' et d'une précision s'il en faut une */
@@ -67,6 +67,7 @@ const TOUTES_FAITES = {
       `lui demande de devenir ${c}`,
     ]),
   ),
+  tetris: 'jouer, un jeu, Tetris, son tout premier projet ou programme, remonter dans le passé',
   // l'heure et la date d'ici
   heure: 'l’heure qu’il est chez le visiteur',
   date: 'la date du jour',
@@ -125,6 +126,7 @@ Ses projets :
 ${PROJETS.map((p, i) => faitsDe(p, i)).join('\n')}
 Son parcours, du début à aujourd'hui :
 ${PARCOURS.map((e) => `- ${e.quand}, ${e.t}. ${e.q} ${e.d}`).join('\n')}
+Son tout premier projet : un Tetris écrit en C, avec la bibliothèque SDL, en ${PREMIER.quand.toLowerCase()}, quand il était au lycée. On peut y jouer ici : réponse toute faite « tetris ».
 Sa méthode : ${METHODE.join(' ')}
 Rendez-vous : le panneau montre l'agenda d'Ahmet, et le visiteur y réserve parmi les moments libres. Tu ne connais pas ces créneaux : n'annonce jamais un jour ni une heure.
 Où est qui : ${NOM} est un humain, en haut, dans sa chambre, devant son écran. Toi, tu es en bas, dans l'ordinateur, dans un tunnel fait de code. Vous êtes deux êtres différents : ne parle jamais comme si tu étais lui, et ne te présente jamais comme son âme ni comme une partie de lui.

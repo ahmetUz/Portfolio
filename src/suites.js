@@ -32,6 +32,7 @@ const QUESTIONS = {
   pluie: 'Il pleut',
   fete: 'Fais la fête',
   blague: 'Une blague ?',
+  tetris: 'On joue ?',
 };
 /* après telle réponse, telles questions : la plus naturelle d'abord. « projet:2 » et « techno:Git » précisent de quoi l'on parle ;
    après un « ? », la question part à l'IA, qui sait de quoi on vient de parler */
@@ -76,6 +77,7 @@ const SUITES = {
   pluie: ['danse', 'fete', 'lieu'],
   fete: ['danse', 'chante', 'ahmet'],
   blague: ['danse', 'chante', 'ahmet'],
+  secret: ['tetris', 'pluie', 'danse'],
 };
 /* ce qu'il ressent en répondant : voir HUMEURS, dans scene.js. Quand l'IA répond, c'est elle qui choisit */
 const HUMEUR_DE = {};

@@ -305,6 +305,11 @@ const REGLES = [
     'atout',
     /\b(pourquoi (le |l |vous )?(choisir|prendre|embaucher|recruter|lui|engager|travailler avec)|(ses|quels? sont ses|quelles? sont ses|son|quel est son|vos) (points? forts?|qualites?|forces?|atouts?|valeur ajoutee|specialites?|principale? (force|qualite))|(il est|est il) (bon|fort|doue|competent|serieux|fiable|autonome)|qu est ce qui le (differencie|distingue)|il apporte quoi|que (peut|sait) il (faire|apporter))\b/,
   ],
+  // son tout premier projet, caché : voir passe.js
+  [
+    'tetris',
+    /\b(tetris|(un|le|ton|son|au|aux|des|les|ses) (mini )?jeux?|jouer|jouons|on joue|(son|le|ton|tout) premier (projet|jeu|programme|code|truc)|(remonter?|voyager?|voyage|retour) (le temps|dans le (temps|passe))|dans le passe|la goutte bizarre|goutte (originelle|d origine)|machine a remonter)\b/,
+  ],
   ['bouh', /^ (bou+h*|boo+|surprise) $/],
   ['atchoum', /\b(atchou+m|atchoo+|eternue[rsz]?|enrhumee?)\b/],
   ['pluie', /\b(pleut|pleuvoir|pluie|averse|orage|meteo|quel temps)\b/],

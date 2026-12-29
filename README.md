@@ -35,6 +35,15 @@ Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes s
 
 Lancer ensuite `python3 construire.py`. La version texte et l’IA du chat se mettent à jour toutes seules.
 
+### Le premier Tetris, caché
+
+Dans le tunnel, une goutte bizarre flotte à l'écart. On la touche (ou on écrit « tetris », « on joue ? », « un secret » dans le chat) : le géant tend la main, la vue tourne, la goutte devient un portail, et on remonte jusqu'au tout premier projet d'Ahmet, jouable sur un écran géant.
+
+- Ses phrases, la date et le code qu'on lit sur les murs sont dans `PREMIER`, dans `src/contenu.js`. La date y est écrite deux fois : `quand` et `arrivee` ; si l'année change, corriger aussi `an`.
+- Au clavier : les flèches, Entrée pour commencer, Échap pour la pause. Au doigt : quatre boutons.
+- Le jeu suit l'original à la lettre, petits défauts compris. Le record à battre est le sien (`RECORD`, dans `src/tetris.js`) ; celui d'un visiteur reste dans son navigateur.
+- La musique est écrite note par note dans `VALSE`, dans `src/passe.js`. Aucun fichier son en plus.
+
 ### Garder un chargement rapide sous Windows
 
 Windows traduit chaque programme graphique pour DirectX, et recopie une forme à chaque endroit du code qui la mesure. Avec plusieurs endroits, un vieux portable mettait trois minutes à charger. Sous Windows, le géant et les sculptures ont donc leur propre boucle, où tout se mesure au même endroit : `MARCHE_DX` dans `src/shaders.js`, `SCU_MARCHE_DX` dans `src/sculptures.js`.
@@ -66,6 +75,8 @@ Ses expressions sont dans `HUMEURS`, toujours dans `src/scene.js`.
 | `src/suites.js` | les questions proposées sous la barre, après chaque réponse, et l'humeur du géant |
 | `src/scene.js` | la mise en scène : chambre, plongée, tunnel |
 | `src/traversee.js` | les projets l'un derrière l'autre dans le tunnel, et le défilement |
+| `src/passe.js` | la cachette : la main, la goutte bizarre, le portail, le tunnel vers le passé, l'écran géant, la petite valse |
+| `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |

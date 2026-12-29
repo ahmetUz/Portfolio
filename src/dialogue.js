@@ -78,6 +78,7 @@ const taire = () => {
 };
 /* sous son nom à l'accueil ; tout en haut quand il montre quelque chose */
 function placerParole() {
+  if (auPasse() && PS.etape === 'jeu') return paroleJeu(); // voir passe.js
   const e = $('dire'),
     p = portrait(),
     t = $('titre'),
@@ -894,8 +895,11 @@ const REP = {
   coeur: () => ({ v: '♥', ink: PAL[2], d: 'Attention, je fonds facilement.' }),
   secret: () => ({
     v: 'Chut',
-    d: 'Il y en a quelques-uns. Essayez «\u00a0bouh\u00a0», «\u00a0il pleut\u00a0» ou «\u00a0fais la nuit\u00a0».',
+    d: 'Il y en a quelques-uns. Essayez «\u00a0bouh\u00a0», «\u00a0il pleut\u00a0» ou «\u00a0fais la nuit\u00a0». Et il y a cette goutte bizarre, dans le noir.',
+    act: [['Aller la voir', 'passe']],
   }),
+  // son tout premier projet : voir passe.js
+  tetris: () => ({ fait: versLePasse }),
   reponse42: () => ({ v: '42', d: 'C’est la réponse. Il manque toujours la question.' }),
   page404: () => ({ v: '404', d: `Introuvable${NB}? Ici, on cherche jusqu’à ce qu’on trouve.` }),
   sudo: () => ({ v: 'Refusé', d: 'Même ici, il faut dire s’il vous plaît.' }),
@@ -1300,6 +1304,7 @@ function agir(k, b) {
     return voirProjets();
   }
   if (k === 'sortir') return sortir();
+  if (k === 'passe') return versLePasse();
   if (k === 'fermer') {
     if (L.id) fermer();
     else {

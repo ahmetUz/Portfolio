@@ -54,6 +54,7 @@ const E = {
   bh: [2.6, 2.2, 0.26],
   br: 0.34,
   bras: null,
+  paume: null, // [x, y, z, rayon]
   heure: [0, 0],
   saut: nb(),
   resp: 1,
@@ -480,8 +481,13 @@ function forme_() {
     for (const q of p) g(q[0], q[1], q[2], q[3] + 0.25);
     nbr++;
   }
+  // sa main, une boule au bout de son bras, quand il tend la main vers nous : voir passe.js
+  if (E.paume) {
+    dr.push(...E.paume);
+    g(...E.paume.slice(0, 3), E.paume[3] + 0.1);
+  }
   for (const d of GO)
-    if (d.r > 0.004) {
+    if (d.r > 0.004 && dr.length < 24) {
       dr.push(...d.p, d.r);
       g(...d.p, d.r + 0.1);
     }
