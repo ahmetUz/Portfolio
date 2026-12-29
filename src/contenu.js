@@ -64,7 +64,8 @@ const ESPRIT = {
    La carte suit la méthode STAR : la situation, l'objectif, les actions, le résultat. Pas de phrase en « Ahmet a fait » : on va droit au fait
    q : la situation, en une phrase, qu'on lit aussi sous la fenêtre ; d : la suite de la situation, si elle en a besoin
    suite : les parties d'après, dans l'ordre : [titre, texte] ou [titre, [liste]]
-   chiffres : [le nombre, ce qu'il compte]. Ils se lisent sous « Résultat »
+   chiffres : [le nombre, ce qu'il compte]. Ils se lisent sous « Résultat » : seulement ce qui a changé grâce au projet
+   reperes : pareil, mais pour les chiffres d'avant le projet. Ils se lisent sous « Situation »
    aussi : ce que le chat sait en plus, et que la carte ne montre pas : son poste, l'accès, les détails
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
    mots : les autres noms sous lesquels on peut le demander
@@ -79,27 +80,29 @@ const PROJETS = [
     lien: 'https://www.uni-cse.fr',
     img: 'unicse',
     film: 'films/unicse.mp4',
-    q: 'Les avantages et les chèques cadeaux des CSE, réunis sur une même plateforme.',
-    suite: [
-      ['Objectif', 'Refonte de la plateforme, application mobile, compréhension des besoins clients.'],
-      [
-        'Actions',
-        [
-          'Application mobile en Flutter et API en NestJS, hébergées sur AWS.',
-          'Back-office des parties sensibles, comme les chèques cadeaux, les réductions et la comptabilité.',
-          'Rendez-vous avec les clients, pour comprendre leurs besoins.',
-          'Revues de code, dans une équipe de six.',
-        ],
-      ],
-      ['Résultat', 'De grands comptes s’en servent, comme Amazon, SwissLife et l’IGESA.'],
-    ],
-    chiffres: [
+    q: 'UniCSE n’avait pas la main sur son ancienne plateforme.',
+    d: 'Elle avait pourtant déjà ses clients, dont de grands comptes comme Amazon, SwissLife et l’IGESA.',
+    reperes: [
       ['+1 000 000', 'de salariés'],
       ['+1 500', 'CSE, PME et collectivités'],
       ['+500 000', 'offres'],
     ],
+    suite: [
+      ['Objectif', 'Une plateforme qui lui appartient, une application mobile, et un back-office plus simple à gérer.'],
+      [
+        'Actions',
+        [
+          'Refonte de la plateforme, avec une API en NestJS hébergée sur AWS.',
+          'Application mobile en Flutter.',
+          'Back-office des parties sensibles, comme les chèques cadeaux, les réductions et la comptabilité.',
+          'Rendez-vous avec les clients, pour comprendre leurs besoins.',
+        ],
+      ],
+      ['Résultat', 'UniCSE a sa propre plateforme, son application mobile et un back-office refait.'],
+    ],
     aussi: [
-      'Il y était développeur full-stack, chez Goodwave, de septembre 2024 à avril 2026.',
+      'UniCSE réunit les avantages et les chèques cadeaux des CSE. Elle a fait appel à Goodwave pour cette refonte.',
+      'Il y était développeur full-stack, chez Goodwave, de septembre 2024 à avril 2026, dans une équipe de six, avec des revues de code.',
       'Le back-office, en Next.js, gère aussi les comptes boutique et les rayons produits.',
     ],
     avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
@@ -208,23 +211,23 @@ const PROJETS = [
     lien: 'https://www.esterfinance.com',
     img: 'ester',
     film: 'films/ester.mp4',
-    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger\u00a0?',
-    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques.',
+    q: 'Des outils internes déjà là, à optimiser et à réunir.',
+    d: 'ESTER conseille les entreprises et les investisseurs sur les taux et les devises.',
     suite: [
-      ['Objectif', 'Donner aux équipes leurs propres outils, pour les données de marché, le calcul des prix et les tâches du quotidien.'],
+      ['Objectif', 'Comprendre le métier, améliorer chaque processus, et garder les données en interne.'],
       [
         'Actions',
         [
-          'Données de marché et calcul des prix, pour les swaps, les caps, les swaptions et le change.',
-          'IA qui transcrit et résume les appels, sur une machine de l’entreprise.',
-          'Compléments pour Excel, Outlook et PowerPoint.',
-          'Rapports, mails et mise à jour du site automatisés.',
+          'Échanges avec les consultants, pour comprendre leur métier.',
+          'Amélioration des outils de données de marché et de calcul des prix, pour les swaps, les caps, les swaptions et le change.',
+          'Modèles d’IA installés en interne, pour transcrire et résumer les appels en limitant les sorties de données.',
+          'Compléments pour Excel, Outlook et PowerPoint, et tâches automatisées comme les rapports et les mails.',
         ],
       ],
-      ['Résultat', 'Des outils utilisés en interne, directement là où les équipes travaillent.'],
+      ['Résultat', 'Toujours en cours. Prochaine étape, réunir tous les outils autour d’une base de données repensée, pour plus de solidité et de sécurité.'],
     ],
     aussi: [
-      'Il y est ingénieur informatique full-stack .NET.',
+      'Il y est ingénieur informatique full-stack .NET. La plupart des outils existaient déjà : il les fait évoluer.',
       'L’historique des données de marché, les courbes de taux, et les termsheets.',
       'Les outils du quotidien, pour la relation client, les congés et le suivi des temps.',
       'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.',
@@ -304,7 +307,7 @@ const PARCOURS = [
     quand: 'Aujourd’hui',
     t: 'ESTER',
     q: 'Ingénieur informatique full-stack .NET.',
-    d: 'Il crée les outils internes des équipes, des données de marché au calcul des prix.',
+    d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
     projet: 'ESTER',
   },
 ];

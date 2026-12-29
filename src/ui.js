@@ -10,16 +10,17 @@ const indice = () => {};
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
 const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/full-stack/g, 'full-\u2060stack'); // ni coupé en deux
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
-const chiffresDe = (g) =>
-  g.chiffres ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>` : '';
+const chiffresDe = (l) =>
+  l ? `<div class="chiffres">${l.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>` : '';
 /* une carte se lit comme on raconte un projet : la situation, l'objectif, les actions, le résultat et ses chiffres */
 const suiteDe = (g) =>
   `<h3>Situation</h3><p class="dit">${fr_(g.q)}</p>` +
   (g.d ? `<p>${fr_(g.d)}</p>` : '') +
+  chiffresDe(g.reperes) +
   [...(g.suite || []), ...(g.avec ? [['Outils', g.avec.join(', ') + '.']] : [])]
     .map(
       ([t, x]) =>
-        `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
+        `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g.chiffres) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
 /* une étape de son parcours */

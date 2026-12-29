@@ -101,7 +101,8 @@ export const SCHEMA = {
 const faitsDe = (p, i) =>
   [
     `- projet:${i}, ${p.t} (${p.adr}). Situation : ${[p.q, p.d].filter(Boolean).join(' ')}`,
-    p.chiffres && `Chiffres : ${p.chiffres.map((c) => c.join(' ')).join(', ')}.`,
+    p.reperes && `Chiffres d'avant son travail, à ne pas lui attribuer : ${p.reperes.map((c) => c.join(' ')).join(', ')}.`,
+    p.chiffres && `Chiffres du résultat : ${p.chiffres.map((c) => c.join(' ')).join(', ')}.`,
     ...(p.suite || []).map(([t, x]) => `${t} : ${[x].flat().join(' ')}`),
     p.aussi && `Aussi, que la carte ne montre pas : ${p.aussi.join(' ')}`,
     p.avec && `Outils : ${p.avec.join(', ')}.`,
