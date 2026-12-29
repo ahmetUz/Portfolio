@@ -812,7 +812,9 @@ function lever(R, d) {
     });
     apres(d ? 0.12 : 0.44, () => {
       sNote(R.g.n + 2, 0.05);
-      if (gde(R.id)?.q) return void (VOY.carte = R.id); // sa sculpture à lui : voir sculptures.js
+      const de = gde(R.id),
+        carte = de?.q ? R.id : de?.jalons?.[0].carte; // un projet, ou un parcours qui commence par un projet
+      if (carte) return void (VOY.carte = carte); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
       if (E.fo === 7) reglerHorloge(10, 10);

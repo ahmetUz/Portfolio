@@ -767,7 +767,7 @@ $('annuler').onclick = annulerPasse;
 const ANS = (() => {
   const an = new Date().getFullYear(),
     v = PARCOURS.map((e) => [+(/\d{4}/.exec(e.quand)?.[0] || an), e.t]).filter(([a]) => a > PREMIER.an);
-  return [...v.reverse(), [PREMIER.an, '']].map(([a, t], i, L_) => {
+  return [...v.sort((a, b) => b[0] - a[0]), [PREMIER.an, '']].map(([a, t], i, L_) => {
     const e = document.createElement('div');
     e.innerHTML = `<b>${a}</b><span>${ech(t)}</span>`;
     annees.append(e);

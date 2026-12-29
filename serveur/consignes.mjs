@@ -100,7 +100,7 @@ export const SCHEMA = {
 /* un projet, tel qu'on le lit sur sa carte */
 const faitsDe = (p, i) =>
   [
-    `- projet:${i}, ${p.t} (${p.adr}). Situation : ${[p.q, p.d].filter(Boolean).join(' ')}`,
+    `- projet:${i}, ${p.t} (${[p.adr, p.etat].filter(Boolean).join(', ')}). Situation : ${[p.q, p.d].filter(Boolean).join(' ')}`,
     p.reperes && `Chiffres d'avant son travail, à ne pas lui attribuer : ${p.reperes.map((c) => c.join(' ')).join(', ')}.`,
     p.chiffres && `Chiffres du résultat : ${p.chiffres.map((c) => c.join(' ')).join(', ')}.`,
     ...(p.suite || []).map(([t, x]) => `${t} : ${[x].flat().join(' ')}`),
@@ -126,7 +126,7 @@ Ce site : JavaScript et WebGL écrits à la main, sans framework, dans un seul f
 Tarif : ${TARIF ? `${TARIF} ${TARIF_NOTE}` : 'non affiché. Il dépend du problème, et il se discute avec Ahmet'}.
 Ses projets, une sélection. Il en a fait d'autres, dont certains sont sur son GitHub : ne dis jamais que ce sont les seuls.
 ${PROJETS.map((p, i) => faitsDe(p, i)).join('\n')}
-Son parcours, du début à aujourd'hui :
+Son parcours, du plus récent au plus ancien :
 ${PARCOURS.map((e) => `- ${[e.quand + ', ' + e.t + '.', e.q, e.d, e.aussi].filter(Boolean).join(' ')}`).join('\n')}
 Son tout premier projet : un Tetris écrit en C, avec la bibliothèque SDL, en ${PREMIER.quand.toLowerCase()}, quand il était au lycée. On peut y jouer ici : réponse toute faite « tetris ».
 Sa méthode : ${METHODE.join(' ')}

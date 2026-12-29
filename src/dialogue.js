@@ -721,7 +721,7 @@ const REP = {
   }),
   salaire: () => ({ v: 'À discuter', d: 'Ça dépend du poste et de ce qu’il y a à résoudre. Il en parle directement avec vous.', act: [VOIR.rdv] }),
   poste: () => {
-    const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)).reverse();
+    const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)); // le plus récent d'abord
     return {
       v: 'Son métier',
       d: `${METIER.split(',')[0]}. En ce moment, ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),

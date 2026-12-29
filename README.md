@@ -31,7 +31,9 @@ Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte no
 
 ### Ajouter une étape au parcours
 
-Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes se suivent du début à aujourd'hui.
+Dans `src/contenu.js`, copier un bloc de `PARCOURS` et le remplir. Les étapes se suivent de la plus récente à la plus ancienne.
+
+Quand une étape a son projet, son `accroche` s'écrit en gros au-dessus du bouton « Voir … », comme un titre de vidéo : elle doit donner envie de cliquer. La version texte et le chat gardent la phrase simple, dans `d`.
 
 À gauche, la sculpture change à chaque étape. Si l'étape correspond à un projet, écrire son nom dans `projet` : elle prend sa sculpture et ses couleurs, et un bouton ouvre sa carte. Sinon, choisir une sculpture dans la liste écrite au-dessus de `PARCOURS`. Pour en modeler une nouvelle, l'ajouter dans `forme()`, dans `src/shaders.js`.
 

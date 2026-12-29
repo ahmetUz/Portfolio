@@ -75,7 +75,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 .fiche{position:fixed;padding:var(--pad);color:var(--noir);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #mesure{left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1}
 #comp{z-index:2;transform-origin:0 0;opacity:0;visibility:hidden;transition:opacity .14s,visibility 0s .14s}#comp.in{opacity:1;visibility:visible;transition:opacity .4s,visibility 0s}
-.fiche h2{margin:0 0 .42em;font-size:clamp(29px,3.1vw,40px);line-height:1;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.etat{font-size:.62em;font-weight:700;letter-spacing:0;white-space:nowrap}.fiche h2{margin:0 0 .42em;font-size:clamp(29px,3.1vw,40px);line-height:1;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
 .fiche p{margin:0 0 14px;text-wrap:pretty}.fiche .dit{font-size:clamp(20px,1.8vw,24px);line-height:1.28;font-weight:700}.fiche .petit{font-size:18px;overflow-wrap:anywhere}
 .fiche label{display:block;margin-bottom:8px}.fiche textarea{display:block;width:100%;resize:none;padding:14px 16px;font-size:19px;line-height:1.4;background:#e7e7e4;border:0;border-radius:0;color:var(--noir)}.fiche textarea:focus{outline:3px solid var(--noir);outline-offset:0}
 .actes{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:20px}.actes button,.actes a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.actes .a{padding:0 22px;background:var(--c);color:#fff;text-decoration:none}.actes .a[hidden]{display:none}.pas{display:flex;gap:18px;margin-left:auto}.signe{--n:0;display:flex;align-items:center;gap:14px;text-align:left;font-size:15px;line-height:1.25}.signe b{display:block;font-size:20px;font-weight:800;color:var(--g)}.signe i{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:#e3e3de;overflow:hidden}.signe i::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--g);transform:scale(calc(.24 + .76*var(--n)))}.signe.bas{width:100%;margin-top:30px;padding:16px 0 12px;border-top:2px solid #0000001a}.signe.haut{position:absolute;z-index:2;left:calc(var(--pad) - 8px);top:calc(var(--pad) - 8px);padding:10px 22px 10px 10px;border-radius:40px;background:#fff;box-shadow:0 4px 18px #0004;opacity:min(1,4*var(--n));transform:translateY(calc(-16px*(1 - min(1,4*var(--n)))));visibility:hidden}.signe.haut.tire{visibility:visible}.actes .a:hover{background:var(--noir)}
@@ -210,7 +210,8 @@ const ESPRIT = {
 };
 
 /* UN PROJET se montre deux fois : d'abord une fenêtre avec son site, puis la carte qu'on fait défiler.
-   t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
+   t : son nom ; etat : s'il ne continue pas (« arrêté »), écrit entre parenthèses à côté du nom
+   adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
    img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
    film : une courte vidéo muette de la page, en boucle, dans films/. Elle recouvre la capture quand la fenêtre est ouverte
    La carte suit la méthode STAR : la situation, l'objectif, les actions, le résultat. Pas de phrase en « Ahmet a fait » : on va droit au fait
@@ -319,8 +320,9 @@ const PROJETS = [
   },
   {
     t: 'Lignum',
+    etat: 'arrêté', // entre parenthèses, à côté du titre
     triste: true, // il ne s'est pas terminé : quand on l'ouvre, le géant a le regard triste
-    adr: 'Projet personnel, arrêté',
+    adr: 'Projet personnel',
     img: 'lignum',
     film: 'films/lignum.mp4',
     q: 'Un client décrit son meuble avec ses mots. Combien va-\u2060t-\u2060il coûter\u00a0?',
@@ -413,7 +415,9 @@ const PROJETS = [
   },
 ];
 
-/* SON PARCOURS se lit en faisant défiler, du début à aujourd'hui. À chaque étape, la sculpture d'à côté change.
+/* SON PARCOURS se lit en faisant défiler, du plus récent au plus ancien. À chaque étape, la sculpture d'à côté change.
+   accroche : pour une étape qui a son projet. Comme un titre de vidéo, elle donne envie de cliquer sur « Voir … ».
+              Elle s'écrit en gros dans la carte, à la place de d ; la version texte et le chat, eux, gardent d
    aussi : ce que le chat sait en plus, et qui ne s'affiche pas
    quand : les dates ; t : le lieu ; q : ce qu'il y a été, ou ce qu'il en a rapporté ; d : ce qu'il y a fait, en deux ou trois phrases
    projet : le nom d'un projet de la liste au-dessus. L'étape prend alors sa sculpture et ses couleurs, et un bouton l'ouvre
@@ -421,15 +425,28 @@ const PROJETS = [
    1 maison, 2 oiseau, 3 arbre, 4 planète, 5 barres qui montent, 6 galets, 7 horloge, 8 matière qui bouge, 9 livre et jeune pousse, 10 le nombre 42 */
 const PARCOURS = [
   {
-    quand: '2018 – 2021',
-    t: 'Le lycée',
-    q: 'Tout commence par un bac général, maths et informatique.',
-    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
-    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
-    fo: 9,
-    enc: [0.03, 0.032, 0.04],
-    enb: [0.35, 0.36, 0.38],
-    css: '#2a2c31',
+    quand: 'Aujourd’hui',
+    t: 'ESTER',
+    q: 'Ingénieur informatique full-stack .NET.',
+    accroche: 'Peut-on utiliser l’IA sans laisser sortir ses données ?',
+    d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
+    projet: 'ESTER',
+  },
+  {
+    quand: 'Depuis 2025',
+    t: 'Nesil France',
+    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
+    accroche: 'Comment deux heures de travail sont devenues 10\u00a0à\u00a020\u00a0minutes.',
+    d: 'Deux heures de travail sont devenues 10 à 20 minutes.',
+    projet: 'Nesil France',
+  },
+  {
+    quand: 'Sept. 2024 – avril 2026',
+    t: 'Goodwave',
+    q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
+    accroche: 'Un million de salariés, une équipe de six, une plateforme à refaire.',
+    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
+    projet: 'UniCSE',
   },
   {
     quand: '2022 – 2026',
@@ -443,25 +460,15 @@ const PARCOURS = [
     css: '#b44300',
   },
   {
-    quand: 'Sept. 2024 – avril 2026',
-    t: 'Goodwave',
-    q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
-    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
-    projet: 'UniCSE',
-  },
-  {
-    quand: 'Depuis 2025',
-    t: 'Nesil France',
-    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
-    d: 'Il a construit leur application en autonomie. Deux heures de travail sont devenues 10 à 20 minutes.',
-    projet: 'Nesil France',
-  },
-  {
-    quand: 'Aujourd’hui',
-    t: 'ESTER',
-    q: 'Ingénieur informatique full-stack .NET.',
-    d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
-    projet: 'ESTER',
+    quand: '2018 – 2021',
+    t: 'Le lycée',
+    q: 'Tout a commencé par un bac général, maths et informatique.',
+    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
+    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
+    fo: 9,
+    enc: [0.03, 0.032, 0.04],
+    enb: [0.35, 0.36, 0.38],
+    css: '#2a2c31',
   },
 ];
 const METHODE = [
@@ -6056,7 +6063,9 @@ function lever(R, d) {
     });
     apres(d ? 0.12 : 0.44, () => {
       sNote(R.g.n + 2, 0.05);
-      if (gde(R.id)?.q) return void (VOY.carte = R.id); // sa sculpture à lui : voir sculptures.js
+      const de = gde(R.id),
+        carte = de?.q ? R.id : de?.jalons?.[0].carte; // un projet, ou un parcours qui commence par un projet
+      if (carte) return void (VOY.carte = carte); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
       if (E.fo === 7) reglerHorloge(10, 10);
@@ -7861,9 +7870,12 @@ const suiteDe = (g) =>
         `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g.chiffres) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
-/* une étape de son parcours */
-const jalonDe = (e) =>
-  `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3><p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`;
+/* le titre d'un projet, et entre parenthèses ce qu'il est devenu s'il ne continue pas */
+const titreDe = (g) => ech(g.t) + (g.etat ? ` <small class="etat">(${ech(g.etat)})</small>` : '');
+/* une étape de son parcours. a : avec son accroche, en gros, juste au-dessus du bouton qui ouvre le projet */
+const jalonDe = (e, a) =>
+  `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3>` +
+  (a && e.accroche ? `<p>${fr_(e.q)}</p><p class="dit">${fr_(e.accroche)}</p>` : `<p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`);
 /* ces cartes se lisent en faisant défiler : un projet, son parcours */
 const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
 function contenu(R) {
@@ -7880,7 +7892,7 @@ function contenu(R) {
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(titreDe(g))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         g.lien
@@ -7902,7 +7914,7 @@ function contenu(R) {
       `<div class="defile" tabindex="0">${g.jalons
         .map(
           (e, i) =>
-            `<section class="jalon" style="--c:${e.css}">${i ? '' : h(g.nom, e.css)}${jalonDe(e)}${e.carte ? `<button type="button" data-a="carte" data-p="${e.carte}">Voir ${ech(e.projet)}</button>` : ''}</section>`,
+            `<section class="jalon" style="--c:${e.css}">${i ? '' : h(g.nom, e.css)}${jalonDe(e, true)}${e.carte ? `<button type="button" data-a="carte" data-p="${e.carte}">Voir ${ech(e.projet)}</button>` : ''}</section>`,
         )
         .join('')}</div>` +
       lire('Étape suivante') +
@@ -8235,7 +8247,7 @@ function poserSite(g) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
-  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${ech(g.t)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
+  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${titreDe(g)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
   g.s = b;
   SITES.append(b);
   poignee(b, g, () => {
@@ -8682,7 +8694,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,
@@ -10219,7 +10231,7 @@ const REP = {
   }),
   salaire: () => ({ v: 'À discuter', d: 'Ça dépend du poste et de ce qu’il y a à résoudre. Il en parle directement avec vous.', act: [VOIR.rdv] }),
   poste: () => {
-    const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)).reverse();
+    const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)); // le plus récent d'abord
     return {
       v: 'Son métier',
       d: `${METIER.split(',')[0]}. En ce moment, ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
@@ -12708,7 +12720,7 @@ $('annuler').onclick = annulerPasse;
 const ANS = (() => {
   const an = new Date().getFullYear(),
     v = PARCOURS.map((e) => [+(/\d{4}/.exec(e.quand)?.[0] || an), e.t]).filter(([a]) => a > PREMIER.an);
-  return [...v.reverse(), [PREMIER.an, '']].map(([a, t], i, L_) => {
+  return [...v.sort((a, b) => b[0] - a[0]), [PREMIER.an, '']].map(([a, t], i, L_) => {
     const e = document.createElement('div');
     e.innerHTML = `<b>${a}</b><span>${ech(t)}</span>`;
     annees.append(e);

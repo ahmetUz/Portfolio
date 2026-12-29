@@ -23,9 +23,12 @@ const suiteDe = (g) =>
         `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g.chiffres) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
-/* une étape de son parcours */
-const jalonDe = (e) =>
-  `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3><p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`;
+/* le titre d'un projet, et entre parenthèses ce qu'il est devenu s'il ne continue pas */
+const titreDe = (g) => ech(g.t) + (g.etat ? ` <small class="etat">(${ech(g.etat)})</small>` : '');
+/* une étape de son parcours. a : avec son accroche, en gros, juste au-dessus du bouton qui ouvre le projet */
+const jalonDe = (e, a) =>
+  `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3>` +
+  (a && e.accroche ? `<p>${fr_(e.q)}</p><p class="dit">${fr_(e.accroche)}</p>` : `<p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`);
 /* ces cartes se lisent en faisant défiler : un projet, son parcours */
 const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
 function contenu(R) {
@@ -42,7 +45,7 @@ function contenu(R) {
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(titreDe(g))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         g.lien
@@ -64,7 +67,7 @@ function contenu(R) {
       `<div class="defile" tabindex="0">${g.jalons
         .map(
           (e, i) =>
-            `<section class="jalon" style="--c:${e.css}">${i ? '' : h(g.nom, e.css)}${jalonDe(e)}${e.carte ? `<button type="button" data-a="carte" data-p="${e.carte}">Voir ${ech(e.projet)}</button>` : ''}</section>`,
+            `<section class="jalon" style="--c:${e.css}">${i ? '' : h(g.nom, e.css)}${jalonDe(e, true)}${e.carte ? `<button type="button" data-a="carte" data-p="${e.carte}">Voir ${ech(e.projet)}</button>` : ''}</section>`,
         )
         .join('')}</div>` +
       lire('Étape suivante') +
@@ -397,7 +400,7 @@ function poserSite(g) {
   const b = document.createElement('button');
   b.className = 'site';
   b.style.setProperty('--c', g.css);
-  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${ech(g.t)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
+  b.innerHTML = `<span class="fenetre"><small>${ech(g.adr)}</small>${vueDe(g)}</span><span class="legende"><b>${titreDe(g)}</b><u>Ouvrir</u><span>${fr_(g.q)}</span></span>`;
   g.s = b;
   SITES.append(b);
   poignee(b, g, () => {
@@ -844,7 +847,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${titreDe(p)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map((e) => jalonDe(e)).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

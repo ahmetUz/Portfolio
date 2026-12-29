@@ -53,7 +53,8 @@ const ESPRIT = {
 };
 
 /* UN PROJET se montre deux fois : d'abord une fenêtre avec son site, puis la carte qu'on fait défiler.
-   t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
+   t : son nom ; etat : s'il ne continue pas (« arrêté »), écrit entre parenthèses à côté du nom
+   adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
    img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
    film : une courte vidéo muette de la page, en boucle, dans films/. Elle recouvre la capture quand la fenêtre est ouverte
    La carte suit la méthode STAR : la situation, l'objectif, les actions, le résultat. Pas de phrase en « Ahmet a fait » : on va droit au fait
@@ -162,8 +163,9 @@ const PROJETS = [
   },
   {
     t: 'Lignum',
+    etat: 'arrêté', // entre parenthèses, à côté du titre
     triste: true, // il ne s'est pas terminé : quand on l'ouvre, le géant a le regard triste
-    adr: 'Projet personnel, arrêté',
+    adr: 'Projet personnel',
     img: 'lignum',
     film: 'films/lignum.mp4',
     q: 'Un client décrit son meuble avec ses mots. Combien va-\u2060t-\u2060il coûter\u00a0?',
@@ -256,7 +258,9 @@ const PROJETS = [
   },
 ];
 
-/* SON PARCOURS se lit en faisant défiler, du début à aujourd'hui. À chaque étape, la sculpture d'à côté change.
+/* SON PARCOURS se lit en faisant défiler, du plus récent au plus ancien. À chaque étape, la sculpture d'à côté change.
+   accroche : pour une étape qui a son projet. Comme un titre de vidéo, elle donne envie de cliquer sur « Voir … ».
+              Elle s'écrit en gros dans la carte, à la place de d ; la version texte et le chat, eux, gardent d
    aussi : ce que le chat sait en plus, et qui ne s'affiche pas
    quand : les dates ; t : le lieu ; q : ce qu'il y a été, ou ce qu'il en a rapporté ; d : ce qu'il y a fait, en deux ou trois phrases
    projet : le nom d'un projet de la liste au-dessus. L'étape prend alors sa sculpture et ses couleurs, et un bouton l'ouvre
@@ -264,15 +268,28 @@ const PROJETS = [
    1 maison, 2 oiseau, 3 arbre, 4 planète, 5 barres qui montent, 6 galets, 7 horloge, 8 matière qui bouge, 9 livre et jeune pousse, 10 le nombre 42 */
 const PARCOURS = [
   {
-    quand: '2018 – 2021',
-    t: 'Le lycée',
-    q: 'Tout commence par un bac général, maths et informatique.',
-    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
-    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
-    fo: 9,
-    enc: [0.03, 0.032, 0.04],
-    enb: [0.35, 0.36, 0.38],
-    css: '#2a2c31',
+    quand: 'Aujourd’hui',
+    t: 'ESTER',
+    q: 'Ingénieur informatique full-stack .NET.',
+    accroche: 'Peut-on utiliser l’IA sans laisser sortir ses données ?',
+    d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
+    projet: 'ESTER',
+  },
+  {
+    quand: 'Depuis 2025',
+    t: 'Nesil France',
+    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
+    accroche: 'Comment deux heures de travail sont devenues 10\u00a0à\u00a020\u00a0minutes.',
+    d: 'Deux heures de travail sont devenues 10 à 20 minutes.',
+    projet: 'Nesil France',
+  },
+  {
+    quand: 'Sept. 2024 – avril 2026',
+    t: 'Goodwave',
+    q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
+    accroche: 'Un million de salariés, une équipe de six, une plateforme à refaire.',
+    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
+    projet: 'UniCSE',
   },
   {
     quand: '2022 – 2026',
@@ -286,25 +303,15 @@ const PARCOURS = [
     css: '#b44300',
   },
   {
-    quand: 'Sept. 2024 – avril 2026',
-    t: 'Goodwave',
-    q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
-    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
-    projet: 'UniCSE',
-  },
-  {
-    quand: 'Depuis 2025',
-    t: 'Nesil France',
-    q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
-    d: 'Il a construit leur application en autonomie. Deux heures de travail sont devenues 10 à 20 minutes.',
-    projet: 'Nesil France',
-  },
-  {
-    quand: 'Aujourd’hui',
-    t: 'ESTER',
-    q: 'Ingénieur informatique full-stack .NET.',
-    d: 'Il fait évoluer les outils internes des équipes, des données de marché au calcul des prix.',
-    projet: 'ESTER',
+    quand: '2018 – 2021',
+    t: 'Le lycée',
+    q: 'Tout a commencé par un bac général, maths et informatique.',
+    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
+    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
+    fo: 9,
+    enc: [0.03, 0.032, 0.04],
+    enb: [0.35, 0.36, 0.38],
+    css: '#2a2c31',
   },
 ];
 const METHODE = [
