@@ -97,7 +97,7 @@ const PROG = [
   '',
   'const ahmet = {',
   "  metier: 'ingénieur informatique',",
-  "  aime: ['les gens', 'les problèmes'],",
+  "  aime: ['écouter', 'construire'],",
   '};',
   '',
   'function aider(personne) {',

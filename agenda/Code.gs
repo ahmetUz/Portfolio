@@ -83,7 +83,7 @@ function poser(t, mail, mot) {
     a = new Date(t + DUREE * MIN),
     meet = typeof Calendar !== 'undefined', // le service « Google Calendar API » est ajouté
     texte = [
-      mot && 'Ce qui bloque :\n« ' + mot + ' »',
+      mot && 'Votre message\n« ' + mot + ' »',
       !meet && 'Ahmet enverra le lien de l’appel avant le rendez-vous.',
       'Un empêchement ? Il suffit de répondre à cette invitation.',
     ]
@@ -119,8 +119,8 @@ function prevenir(t, mail, mot) {
   try {
     MailApp.sendEmail(
       Session.getEffectiveUser().getEmail(),
-      'Nouveau rendez-vous : ' + quand(t),
-      mail + ' a réservé ' + quand(t) + '.\n\n' + (mot ? 'Son mot :\n« ' + mot + ' »' : 'Pas de mot.'),
+      'Nouveau rendez-vous ' + quand(t),
+      mail + ' a réservé ' + quand(t) + '.\n\n' + (mot ? 'Son message\n« ' + mot + ' »' : 'Pas de message.'),
       { replyTo: mail },
     );
   } catch (e) {

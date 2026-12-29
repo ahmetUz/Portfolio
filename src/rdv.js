@@ -110,7 +110,7 @@ function contenuRdv(co, h, fin) {
     return (
       tete('On en parle quand\u00a0?') +
       (m
-        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon mot</a></p>`
+        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon message</a></p>`
         : '') +
       `<iframe class="agenda" title="Choisir un créneau dans l’agenda d’Ahmet" src="${ech(AGENDA_CADRE)}"></iframe>` +
       `<p class="secours">Rien ne s’affiche\u00a0? <a href="${ech(AGENDA)}" target="_blank" rel="noopener">Ouvrir l’agenda à part</a></p>`
@@ -129,7 +129,7 @@ function contenuRdv(co, h, fin) {
       tete(majuscule(quand)) +
       `<form id="reserver" style="--c:${c}" novalidate>` +
       `<div><label for="rmail">${VOTRE_MAIL}</label><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"><p class="sr" id="rnote" role="alert"></p></div>` +
-      `<div><label for="rmot">Ce qui vous bloque${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
+      `<div><label for="rmot">Votre message${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
       note +
       `<div class="actes"><button class="a" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
@@ -139,7 +139,7 @@ function contenuRdv(co, h, fin) {
   return (
     tete('On en parle quand\u00a0?') +
     note +
-    (m ? `<p class="mot"><span>Je joins votre mot\u00a0: <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
+    (m ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
     (ailleurs(RDV.C[0]) ? '<p class="secours">Les heures sont celles de chez vous.</p>' : '') +
     `<div class="defile creneaux" tabindex="0" style="--c:${c}">` +
     [...J]
@@ -335,7 +335,7 @@ async function rdvTexte() {
       )
       .join('') +
     `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
-    `<label for="tmot">Ce qui vous bloque (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
+    `<label for="tmot">Votre message (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
     '<p id="tnote" role="alert"></p><button type="submit">Réserver</button></form>';
   z.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();

@@ -32,25 +32,29 @@ const SUR_LUI = {
 };
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'Dites-moi ce qui vous pèse. Vous repartirez plus léger.';
+const DEVISE = 'Racontez-moi votre monde. On le construit ensemble.';
 
-/* QUI EST-IL ? Un compagnon, pas Ahmet. Il est né du premier problème qu'on a confié à Ahmet, et il est resté dans l'ordi.
-   Lui écoute, prend la couleur de ce qu'on lui confie et le remonte ; Ahmet, là-haut, trouve la solution.
-   Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Tout texte ajouté doit suivre cette histoire */
+/* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
+   premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
+   En arrivant, il dit pourquoi on est là : en savoir plus sur Ahmet. Ce qu'il est, il n'en parle que si on le lui demande.
+   Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Il ne le vante pas. Tout texte ajouté doit suivre cette histoire.
+
+   COMMENT ON ÉCRIT ICI. Des phrases courtes et claires : la réponse d'abord. Jamais de deux-points dans un texte affiché.
+   Un seul mot par idée : « problème », « message », « transmettre ». Le rendez-vous ne se propose que si on en parle */
 const ESPRIT = {
   recit: [
     'Vous entrez dans l’ordi d’Ahmet.', // pendant qu'on traverse le code
     'Plus bas, sous le code, quelqu’un vous écoute.', // il sort de l'eau et vous découvre
-    'Je suis né du premier problème qu’on a confié à Ahmet.', // il a allumé la lampe
-    'Depuis, j’écoute. Dites-moi ce qui vous pèse.',
+    'Je crois que je suis né du premier projet d’Ahmet.', // il a allumé la lampe
+    'Et je sais pourquoi vous êtes dans son ordi. Vous voulez en savoir plus sur lui.',
   ],
-  repos: 'Confiez-moi ce qui vous pèse. J’en prends la couleur, et je le remonte à Ahmet.', // ce qui reste écrit ensuite
-  bio: 'Je suis né du premier problème qu’on a confié à Ahmet. Depuis, j’écoute. Lui, là-haut, trouve la solution.',
+  repos: 'Que voulez-vous savoir sur Ahmet\u00a0?', // ce qui reste écrit ensuite
+  bio: 'Ce que je suis, je ne le sais pas moi-même. Je crois que je suis né du premier projet d’Ahmet.', // seulement si on lui demande qui il est
   histoire: [
-    'Au début, il n’y avait que du code. Bien rangé, tout sec.',
-    'Puis quelqu’un a confié un premier problème à Ahmet. Il a coulé jusqu’ici, et je suis né dedans.',
-    'Depuis, j’accueille les suivants, et chacun me donne sa couleur.',
-    'Là-haut, Ahmet les résout. Les gens repartent plus légers, et moi, un peu plus grand.',
+    'D’où je viens\u00a0? Je ne sais pas vraiment.',
+    'Mais j’ai une hypothèse. Je serais né du premier projet d’Ahmet.',
+    'Depuis, je récupère les problèmes. Et je prends leur couleur.',
+    'Puis je les sculpte, et ils deviennent des projets.',
   ],
 };
 
@@ -58,8 +62,11 @@ const ESPRIT = {
    t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
    img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
    film : une courte vidéo muette de la page, en boucle, dans films/. Elle recouvre la capture quand la fenêtre est ouverte
-   q : le problème ; d : ce que c'est devenu ; chiffres : [le nombre, ce qu'il compte]
-   suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
+   La carte suit la méthode STAR : la situation, l'objectif, les actions, le résultat. Pas de phrase en « Ahmet a fait » : on va droit au fait
+   q : la situation, en une phrase, qu'on lit aussi sous la fenêtre ; d : la suite de la situation, si elle en a besoin
+   suite : les parties d'après, dans l'ordre : [titre, texte] ou [titre, [liste]]
+   chiffres : [le nombre, ce qu'il compte]. Ils se lisent sous « Résultat »
+   aussi : ce que le chat sait en plus, et que la carte ne montre pas : son poste, l'accès, les détails
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
    mots : les autres noms sous lesquels on peut le demander
    fo : sa sculpture. 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie ; ou une forme plus simple, de 1 à 10,
@@ -73,28 +80,28 @@ const PROJETS = [
     lien: 'https://www.uni-cse.fr',
     img: 'unicse',
     film: 'films/unicse.mp4',
-    q: 'Réunir au même endroit les avantages et les chèques cadeaux des CSE.',
-    d: 'C’est la plateforme UniCSE. Ahmet a travaillé à sa refonte, puis sur son back-office, là où circule l’argent.',
+    q: 'Les avantages et les chèques cadeaux des CSE, réunis sur une même plateforme.',
+    suite: [
+      ['Objectif', 'Refonte de la plateforme, application mobile, compréhension des besoins clients.'],
+      [
+        'Actions',
+        [
+          'Application mobile en Flutter et API en NestJS, hébergées sur AWS.',
+          'Back-office des parties sensibles, comme les chèques cadeaux, les réductions et la comptabilité.',
+          'Rendez-vous avec les clients, pour comprendre leurs besoins.',
+          'Revues de code, dans une équipe de six.',
+        ],
+      ],
+      ['Résultat', 'De grands comptes s’en servent, comme Amazon, SwissLife et l’IGESA.'],
+    ],
     chiffres: [
       ['+1 000 000', 'de salariés'],
       ['+1 500', 'CSE, PME et collectivités'],
       ['+500 000', 'offres'],
     ],
-    suite: [
-      [
-        'Son rôle',
-        'Développeur full-stack chez Goodwave, de septembre 2024 à avril 2026.',
-      ],
-      [
-        'Ce qu’il a fait',
-        [
-          'La refonte de la plateforme, une application mobile Flutter et une API NestJS, hébergées sur AWS.',
-          'Le back-office Next.js des parties sensibles : chèques cadeaux, réductions, comptabilité, comptes boutique, rayons produits.',
-          'Des revues de code, dans une équipe de six.',
-          'Des rendez-vous avec les clients, pour comprendre ce dont ils ont besoin.',
-        ],
-      ],
-      ['Qui s’en sert', 'De grands comptes comme Amazon, SwissLife et l’IGESA.'],
+    aussi: [
+      'Il y était développeur full-stack, chez Goodwave, de septembre 2024 à avril 2026.',
+      'Le back-office, en Next.js, gère aussi les comptes boutique et les rayons produits.',
     ],
     avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
     mots: ['unice', 'uni cse', 'goodwave'],
@@ -111,35 +118,29 @@ const PROJETS = [
     img: 'nesil',
     film: 'films/nesil.mp4',
     q: 'Préparer un bon à tirer prenait environ deux heures.',
-    d: 'Il en faut maintenant 10 à 20 minutes. C’est l’épreuve que le client valide avant l’impression : une erreur, et il faut réimprimer.',
+    d: 'C’est l’épreuve que le client valide avant l’impression. Une erreur, et il faut réimprimer.',
+    suite: [
+      ['Objectif', 'Gagner du temps, limiter les erreurs, et permettre à tous les commerciaux de s’en charger.'],
+      [
+        'Actions',
+        [
+          'Application complète, avec un espace client et un back-office, de l’architecture à la mise en production.',
+          'Dépôt des fichiers par le client, en taille réelle, même s’ils pèsent plusieurs Go.',
+          'Mails, bon à tirer et archive de production créés automatiquement.',
+          'Interface simple, pensée pour les commerciaux.',
+        ],
+      ],
+      ['Résultat', 'La collaboration continue, avec de nouvelles fonctionnalités et d’autres projets en réflexion.'],
+    ],
     chiffres: [
       ['2 h', 'avant'],
       ['10 à 20 min', 'aujourd’hui'],
     ],
-    suite: [
-      [
-        'Son rôle',
-        'Ingénieur informatique full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
-      ],
-      [
-        'Ce qu’il a fait',
-        [
-          'L’application entière, en autonomie : l’espace client et le back-office, de l’architecture à la mise en production.',
-          'Une interface assez simple pour que tous les commerciaux puissent s’en charger.',
-          'Un cahier des charges guidé, avec le budget et le catalogue Nesil. Le PDF de brief en sort tout prêt.',
-          'Les mails aux clients, le bon à tirer prêt à imprimer et l’archive de production se font tout seuls.',
-          'Le client dépose lui-même ses fichiers en taille réelle, même s’ils pèsent plusieurs Go.',
-          'Deux files de traitement convertissent les fichiers en arrière-plan, et reprennent seules en cas d’échec.',
-        ],
-      ],
-      [
-        'Et maintenant',
-        'Ahmet travaille toujours avec Nesil. Il ajoute des fonctionnalités, et ils pensent ensemble aux prochains projets.',
-      ],
-      [
-        'Accès',
-        'La page d’accueil est ouverte à tous. L’application, elle, est réservée à Nesil et à ses clients.',
-      ],
+    aussi: [
+      'Il en est l’ingénieur informatique full-stack depuis 2025, et il a tout fait en autonomie. Nesil France est spécialiste du montage de stands.',
+      'Un cahier des charges guidé, avec le budget et le catalogue Nesil. Le PDF de brief en sort tout prêt.',
+      'Deux files de traitement convertissent les fichiers en arrière-plan, et reprennent seules en cas d’échec.',
+      'La page d’accueil est ouverte à tous. L’application, elle, est réservée à Nesil et à ses clients.',
     ],
     avec: [
       'NestJS',
@@ -167,21 +168,21 @@ const PROJETS = [
     adr: 'Projet personnel, arrêté',
     img: 'lignum',
     film: 'films/lignum.mp4',
-    q: 'Un client décrit son meuble avec ses mots. À quel prix ?',
-    d: 'Lignum transformait cette phrase en meuble, pièce par pièce, puis en prix. Il était fait pour les ateliers d’agencement sur mesure.',
+    q: 'Un client décrit son meuble avec ses mots. Combien va-\u2060t-\u2060il coûter\u00a0?',
     suite: [
+      ['Objectif', 'Transformer cette phrase en meuble, pièce par pièce, puis en prix, pour les ateliers d’agencement sur mesure.'],
       [
-        'Ce qu’il a fait',
+        'Actions',
         [
-          'Une IA traduit la demande écrite en plan structuré. Elle appelle elle-même les outils dont elle a besoin.',
-          'Le prix, lui, ne vient pas de l’IA : un moteur de calcul le déduit, de la plus petite pièce au meuble entier.',
-          'Un optimiseur range les pièces sur les panneaux, pour perdre moins de bois.',
-          'L’IA relit aussi les plans et les devis du projet, et cite la page où elle a trouvé une cote.',
+          'IA qui traduit la demande en plan structuré, et choisit elle-même ses outils.',
+          'Moteur de calcul pour le prix, sans passer par l’IA, de la plus petite pièce au meuble entier.',
+          'Optimiseur qui range les pièces sur les panneaux, pour perdre moins de bois.',
+          'Lecture des plans et des devis par l’IA, avec la page où elle a trouvé chaque cote.',
         ],
       ],
       [
-        'Pourquoi il s’est arrêté',
-        'Il y avait du potentiel. Mais la charge de travail augmentait de façon exponentielle, sans les fonds ni le temps pour suivre. Il faut savoir s’arrêter au bon moment.',
+        'Résultat',
+        'Projet arrêté. Il y avait du potentiel, mais la charge de travail augmentait trop vite, sans les fonds ni le temps pour suivre. Il faut savoir s’arrêter au bon moment.',
       ],
     ],
     avec: [
@@ -208,22 +209,26 @@ const PROJETS = [
     lien: 'https://www.esterfinance.com',
     img: 'ester',
     film: 'films/ester.mp4',
-    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger ?',
-    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques. Ahmet développe les outils que ses équipes utilisent en interne.',
+    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger\u00a0?',
+    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques.',
     suite: [
-      ['Son rôle', 'Ingénieur informatique full-stack .NET chez ESTER.'],
+      ['Objectif', 'Donner aux équipes leurs propres outils, pour les données de marché, le calcul des prix et les tâches du quotidien.'],
       [
-        'Ce qu’il a fait',
+        'Actions',
         [
-          'L’historique des données de marché et les courbes de taux.',
-          'Le calcul des prix : swaps, caps, swaptions et change. Et les termsheets qui vont avec.',
-          'Les outils du quotidien : la relation client, les congés et le suivi des temps.',
-          'Une IA qui transcrit et résume les appels. Elle tourne sur une machine de l’entreprise.',
-          'Des compléments pour Excel, Outlook et PowerPoint, là où les équipes travaillent déjà.',
-          'Des tâches qui se font toutes seules : rapports, mails, mise à jour du site.',
+          'Données de marché et calcul des prix, pour les swaps, les caps, les swaptions et le change.',
+          'IA qui transcrit et résume les appels, sur une machine de l’entreprise.',
+          'Compléments pour Excel, Outlook et PowerPoint.',
+          'Rapports, mails et mise à jour du site automatisés.',
         ],
       ],
-      ['Accès', 'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.'],
+      ['Résultat', 'Des outils utilisés en interne, directement là où les équipes travaillent.'],
+    ],
+    aussi: [
+      'Il y est ingénieur informatique full-stack .NET.',
+      'L’historique des données de marché, les courbes de taux, et les termsheets.',
+      'Les outils du quotidien, pour la relation client, les congés et le suivi des temps.',
+      'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.',
     ],
     avec: [
       'C#',
@@ -254,6 +259,7 @@ const PROJETS = [
 ];
 
 /* SON PARCOURS se lit en faisant défiler, du début à aujourd'hui. À chaque étape, la sculpture d'à côté change.
+   aussi : ce que le chat sait en plus, et qui ne s'affiche pas
    quand : les dates ; t : le lieu ; q : ce qu'il y a été, ou ce qu'il en a rapporté ; d : ce qu'il y a fait, en deux ou trois phrases
    projet : le nom d'un projet de la liste au-dessus. L'étape prend alors sa sculpture et ses couleurs, et un bouton l'ouvre
    sinon, comme pour un projet : deux couleurs, la couleur du titre (css) et la sculpture (fo) :
@@ -263,7 +269,8 @@ const PARCOURS = [
     quand: '2018 – 2021',
     t: 'Le lycée',
     q: 'Tout commence par un bac général, maths et informatique.',
-    d: 'Au lycée François Truffaut, avec la spécialité NSI : numérique et sciences informatiques.',
+    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
+    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
     fo: 9,
     enc: [0.03, 0.032, 0.04],
     enb: [0.35, 0.36, 0.38],
@@ -273,7 +280,8 @@ const PARCOURS = [
     quand: '2022 – 2026',
     t: 'École 42',
     q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
-    d: 'D’abord les fondations : C, C++, algorithmes, mémoire, réseaux. Puis l’IA : un réseau de neurones écrit de zéro, et un autre qui reconnaît les maladies d’une plante à ses feuilles.',
+    d: 'D’abord le C, les algorithmes et les réseaux. Puis l’IA, avec un réseau de neurones écrit de zéro.',
+    aussi: 'Aussi le C++, la gestion de la mémoire, et un réseau de neurones qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,
     enc: [0.9, 0.3, 0.02],
     enb: [0.8, 0.03, 0.24],
@@ -283,21 +291,21 @@ const PARCOURS = [
     quand: 'Sept. 2024 – avril 2026',
     t: 'Goodwave',
     q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
-    d: 'Dans une équipe de six : la refonte, l’application mobile, puis le back-office, là où circule l’argent. Plus d’un million de salariés y ont leurs avantages.',
+    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
     projet: 'UniCSE',
   },
   {
     quand: 'Depuis 2025',
     t: 'Nesil France',
     q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
-    d: 'Il a construit en autonomie l’application qui prépare leurs bons à tirer. Ce qui prenait environ deux heures ne prend plus que 10 à 20 minutes.',
+    d: 'Il a construit leur application en autonomie. Deux heures de travail sont devenues 10 à 20 minutes.',
     projet: 'Nesil France',
   },
   {
     quand: 'Aujourd’hui',
     t: 'ESTER',
     q: 'Ingénieur informatique full-stack .NET.',
-    d: 'Il construit les outils que les équipes utilisent en interne : données de marché, calcul des prix, relation client.',
+    d: 'Il crée les outils internes des équipes, des données de marché au calcul des prix.',
     projet: 'ESTER',
   },
 ];
@@ -314,13 +322,13 @@ const METHODE = [
 const PREMIER = {
   quand: 'Avril 2021',
   an: 2021,
-  goutte: ['La toute première goutte. Je suis né dedans.', 'Elle se souvient de tout. Venez.'],
+  goutte: ['Cette goutte, je la connais. Je crois que je suis né dedans.', 'Venez, on va voir.'],
   arrivee: ['Avril 2021. Son tout premier projet.', 'Un Tetris, écrit en C. Allez-y, moi, je regarde.'],
   battu: 'Vous avez battu son record. Je ne lui dirai rien.',
   souvenir: [
     'C’est par ces petits carrés que tout a commencé.',
-    'Il était encore au lycée. Moi, je n’existais pas.',
-    'Depuis, il a fait bien plus grand. Mais c’est celui-là que je viens revoir.',
+    'Il était encore au lycée.',
+    'Depuis, il en a fait d’autres. Mais c’est toujours celui-là que je viens revoir.',
   ],
   retour: 'Vous êtes l’un des rares à l’avoir vu.',
   annule: 'Une autre fois, alors.',

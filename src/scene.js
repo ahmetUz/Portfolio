@@ -913,7 +913,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          direEnBas('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', 'On continue\u00a0?');
+          direEnBas('On continue\u00a0? La goutte noire, tout au bout, attend votre problème.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -954,7 +954,7 @@ function envoyer() {
       apres(2.2, () => {
         cibleR = null;
       });
-      apres(0.9, () => dire('Envoyez le mail qui vient de s’ouvrir. Il remonte jusqu’à Ahmet.'));
+      apres(0.9, () => dire('Envoyez le mail qui vient de s’ouvrir, et je le transmets à Ahmet.'));
     };
   if (L.id) fermer(go);
   else go();
@@ -1507,7 +1507,7 @@ function auRepos() {
   couper();
   reprendrePose();
 }
-/* « Remonter », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
+/* « Retour », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
 function remonter() {
   if (scene !== 'atelier') return;
   const pose = vue === 'parle' && !VB.envoi && (L.sort || (!L.id && !L.occ));

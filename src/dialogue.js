@@ -133,8 +133,8 @@ function barre(m) {
     m === 'bas'
       ? 'Une autre question' + NB + '?'
       : portrait()
-        ? 'Dites-moi ce qui vous pèse'
-        : 'Dites-moi ce qui vous pèse, ou posez une question';
+        ? 'Posez-moi une question'
+        : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -536,7 +536,7 @@ const nombre = (v) =>
     ? v.toLocaleString('fr-FR')
     : v.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 2 });
 const lienQuestion = (q) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre page')}&body=${encodeURIComponent(q)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre site')}&body=${encodeURIComponent(q)}`;
 const H2 = (t, c) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
   FERMER = '<button type="button" data-a="fermer">Fermer</button>';
 /* les boutons sous une réponse */
@@ -563,12 +563,12 @@ const REP = {
       v: m,
       d: nuit
         ? `Vous ne dormez pas non plus${NB}? Dites-moi ce qui vous tient éveillé.`
-        : `Vous êtes dans l’ordi d’Ahmet. Qu’est-ce qui vous amène${NB}?`,
+        : `Vous êtes dans l’ordi d’Ahmet. Que voulez-vous savoir sur lui${NB}?`,
     };
   },
   // lui, et Ahmet
   qui: () => ({
-    v: 'Le premier',
+    v: 'Bonne question',
     d: ESPRIT.bio,
     act: [
       ['Raconte ton histoire', 'q:Raconte ton histoire'],
@@ -578,15 +578,12 @@ const REP = {
   ahmet: () => ({
     v: NOM.split(' ')[0],
     d: BIO,
-    act: [
-      ['Son parcours', 'parcours'],
-      ['Le rencontrer', 'rdv'],
-    ],
+    act: [VOIR.parcours, VOIR.projets],
   }),
   auteur: () => REP.ahmet(),
   motif: () => ({
-    v: 'Pour vous',
-    d: 'Vous arrivez avec un poids, vous repartez plus léger. C’est tout, et c’est beaucoup.',
+    v: 'Pour les gens',
+    d: 'Il aime les écouter, comprendre leur univers et créer des projets avec eux.',
     act: [
       ['J’ai un problème', 'noir'],
       ['Voir ses projets', 'projets'],
@@ -602,20 +599,19 @@ const REP = {
     geste() {
       GESTES.montre([0, 9, 6]);
     },
-    d: 'Là-haut, dans sa chambre, devant son écran. Vous voulez remonter le voir ?',
+    d: 'Dans sa chambre, de l’autre côté de l’écran.',
     act: [
-      ['Remonter', 'sortir'],
-      ['Lui laisser un mot', lienQuestion('')],
+      ['Retourner dans sa chambre', 'sortir'],
+      ['Lui écrire', lienQuestion('')],
     ],
   }),
   grand: () => ({
     v: 'Uzun',
-    d: 'C’est le nom d’Ahmet. En turc, ça veut dire «\u00a0long\u00a0». Moi, je grandis à chaque problème qu’on me confie.',
+    d: 'C’est le nom de famille d’Ahmet. En turc, ça veut dire «\u00a0long\u00a0». Ça me va bien aussi.',
   }),
   humain: () => ({
     v: 'Pas moi',
-    d: 'Je suis né d’un problème. Ahmet, lui, est bien humain. Vous pouvez le rencontrer.',
-    act: [['Le rencontrer', 'rdv']],
+    d: 'Ahmet, oui. Moi, je vis dans son ordi.',
   }),
   ia: () =>
     IA_
@@ -631,33 +627,33 @@ const REP = {
     geste() {
       GESTES.tete();
     },
-    d: 'Elle s’est fêlée à force d’écouter. C’est par là que vos problèmes entrent.',
+    d: 'Je ne sais plus comment c’est arrivé. Mais c’est par là que les problèmes entrent.',
   }),
   encre: () => ({
     geste() {
       GESTES.tete();
     },
-    d: 'Chaque goutte est un problème qu’on a confié à Ahmet. J’en prends la couleur.',
+    d: 'Chaque goutte est un problème. Je prends sa couleur, puis je le sculpte.',
   }),
   blanc: () => ({
     geste() {
       GESTES.content();
     },
     duree: 3,
-    d: 'Parce que je ne porte rien pour l’instant. Donnez-moi quelque chose.',
+    d: `C’est ma couleur quand je n’ai aucun problème. Vous en avez un pour moi${NB}?`,
   }),
   // là où on est
   lieu: () => ({
     geste() {
       GESTES.montre([-3, 3, 2]);
     },
-    d: 'Dans l’ordi d’Ahmet, sous le code. Ce qu’on me confie arrive ici, et je le remonte à Ahmet.',
+    d: 'Dans l’ordi d’Ahmet, sous le code. C’est ici que les problèmes tombent, et que je les sculpte.',
   }),
   egout: () => ({
     geste() {
       GESTES.montre([0, 0.2, 2]);
     },
-    d: 'Un peu, oui. Tout ce qui pèse coule jusqu’ici. Moi, je trie, et je remonte le reste à Ahmet.',
+    d: 'Un peu, oui. Tous les problèmes coulent jusqu’ici. Moi, je fais le tri.',
   }),
   eau: () => ({
     geste() {
@@ -728,14 +724,14 @@ const REP = {
     const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)).reverse();
     return {
       v: 'Son métier',
-      d: `${METIER.split(',')[0]}. En ce moment${NB}: ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
+      d: `${METIER.split(',')[0]}. En ce moment, ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
       act: [VOIR.parcours, ...(e[0]?.projet ? [['Voir ' + e[0].projet, 'p' + PROJETS.findIndex((p) => p.t === e[0].projet)]] : [])],
     };
   },
-  habite: () => ({ v: 'Près de Paris', d: `Il vit ${SUR_LUI.lieu}. Sur place ou à distance, ça se voit avec lui.`, act: [VOIR.rdv] }),
+  habite: () => ({ v: 'Près de Paris', d: `Il vit ${SUR_LUI.lieu}. Sur place ou à distance, ça se voit avec lui.` }),
   permis: () => ({ v: 'Son permis', d: `Oui. ${SUR_LUI.permis} Et il vit ${SUR_LUI.lieu}.` }),
   langues: () => ({ v: '3 langues', d: SUR_LUI.langues }),
-  age_ahmet: () => ({ v: SUR_LUI.age + ' ans', d: `Ahmet a ${SUR_LUI.age} ans. Moi, je suis né de son premier problème.`, act: [VOIR.parcours] }),
+  age_ahmet: () => ({ v: SUR_LUI.age + ' ans', d: `Ahmet a ${SUR_LUI.age} ans. Moi, je ne connais pas mon âge.`, act: [VOIR.parcours] }),
   telephone: () => ({
     v: 'Son numéro',
     d: 'Il le donne lui-même. Écrivez-lui ou prenez un moment, il vous répond.',
@@ -747,20 +743,20 @@ const REP = {
     const i = PROJETS.findIndex((p) => p.avec?.some((o) => /claude|openai/i.test(o)));
     return {
       v: 'L’IA',
-      d: 'Oui. Il l’intègre dans ses produits : agents, recherche dans des documents, transcription. Et il a déjà écrit un réseau de neurones de zéro.',
+      d: 'Oui. Dans ses projets, elle résume des appels ou lit des devis. Il a aussi écrit un réseau de neurones de zéro.',
       act: [...(i >= 0 ? [['Voir ' + PROJETS[i].t, 'p' + i]] : []), VOIR.parcours],
     };
   },
   atout: () => ({
     v: 'Ses atouts',
     d: 'Il part du besoin, conçoit, code et met en production, seul ou en équipe. Chez Nesil, deux heures de travail sont devenues 10 à 20 minutes.',
-    act: [VOIR.projets, VOIR.rdv],
+    act: [VOIR.projets],
   }),
   contact: () => ({
     fo: 0,
     corps: (c) =>
       H2('Écrivez-lui', c) +
-      `<p class="dit petit">${MAIL}</p><p>Je ferai remonter votre mot jusqu’à son écran. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
+      `<p class="dit petit">${MAIL}</p><p>Je lui transmets votre message. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
   }),
   tarif: () =>
     TARIF
@@ -803,9 +799,9 @@ const REP = {
       `<dl class="outils" style="--c:${c}">${OUTILS.map(([t, o]) => `<dt>${ech(t)}</dt><dd>${o.map(ech).join(', ')}</dd>`).join('')}</dl><div class="actes">${FERMER}</div>`,
   }),
   combien: () => ({
-    v: String(PROJETS.length),
-    d: PROJETS.length > 1 ? `${PROJETS.length} problèmes de moins dans le monde.` : 'Un problème de moins dans le monde.',
-    act: [[PROJETS.length > 1 ? 'Les voir' : 'Le voir', 'projets']],
+    v: 'Plus de ' + PROJETS.length, // ceux du site ne sont qu'une sélection
+    d: `Je vous en montre ${PROJETS.length} ici. Il y en a d’autres sur son GitHub.`,
+    act: [VOIR.projets, VOIR.github],
   }),
   probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
   // les petites questions
@@ -827,8 +823,8 @@ const REP = {
     };
   },
   age: () => ({
-    v: PROJETS.length + (PROJETS.length > 1 ? ' ans' : ' an'),
-    d: `Enfin, ${PROJETS.length > 1 ? PROJETS.length + ' projets' : 'un projet'}. Ici, on compte en problèmes résolus. Ahmet, lui, a ${SUR_LUI.age} ans.`,
+    v: 'Aucune idée',
+    d: `Je ne sais pas quand je suis né. Ahmet, lui, a ${SUR_LUI.age} ans.`,
   }),
   calcul: (a) =>
     Number.isFinite(a.v)
@@ -894,7 +890,7 @@ const REP = {
     fo: FORMES[a],
     corps: (c) =>
       H2(a.charAt(0).toUpperCase() + a.slice(1), c) +
-      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Lui raconter</button>${FERMER}</div>`,
+      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Raconter mon problème</button>${FERMER}</div>`,
   }),
   danse: () => ({
     geste() {
@@ -965,8 +961,8 @@ const REP = {
   monde: () => ({ v: 'Hello', d: 'World. Les premiers mots de tous les développeurs.' }),
   bug: () => ({
     v: 'Où ça' + NB + '?',
-    d: 'Montrez-moi. Un bug, c’est un problème qui n’a pas encore croisé Ahmet.',
-    act: [['Le raconter', 'noir']],
+    d: 'Montrez-moi. Les problèmes, je les récupère tous.',
+    act: [['Raconter mon problème', 'noir']],
   }),
   code: () => ({
     v: Math.round(document.documentElement.outerHTML.length / 1024) + ' Ko',
@@ -997,7 +993,7 @@ const REP = {
       `<div class="essais">${['Qui est Ahmet ?', 'Qui es-tu ?', 'Raconte ton histoire', 'Montre-moi ses projets', 'Pourquoi il fait ce métier ?', '12 × 7', 'Deviens rouge', 'Danse', 'Éteins la lumière'].map((t) => `<button type="button" data-q="${ech(t)}">${ech(t.replace(' ?', NB + '?'))}</button>`).join('')}</div><div class="actes">${FERMER}</div>`,
   }),
   ca_va: () => ({ v: 'Ça va', d: `Un peu fêlé, comme toujours. Et vous${NB}?` }),
-  merci: () => ({ v: 'De rien', d: 'Moi, j’écoute. C’est Ahmet qui fait le plus dur.' }),
+  merci: () => ({ v: 'De rien', d: 'C’est pour ça que je suis là.' }),
   compliment: () => ({
     ink: PAL[2],
     geste() {
@@ -1006,7 +1002,7 @@ const REP = {
     d: 'Arrêtez, je vais changer de couleur.',
   }),
   insulte: () => ({ v: 'Aïe', d: 'Doucement. J’ai déjà la tête fêlée.' }),
-  bye: () => ({ v: 'Ciao', d: 'Repartez plus léger.' }),
+  bye: () => ({ v: 'Ciao', d: 'Revenez quand vous voulez.' }),
   anglais: () => ({ v: 'Yes', d: 'A little. Mais je comprends bien mieux le français.' }),
   blague: () => ({ v: 'Ha ha', d: 'On m’a demandé de me faire tout petit. Voilà le résultat.' }),
   perso: (r) => ({ v: r.v, d: r.d }),
@@ -1021,8 +1017,8 @@ const REP = {
       : { v: 'Non', d: 'Bien. On peut parler d’autre chose.' },
   inconnu: (a, q) => ({
     v: '?',
-    d: `Ça, je ne sais pas. Je fais remonter la question jusqu’à Ahmet${NB}?`,
-    act: [['Oui, la faire remonter', lienQuestion(q)]],
+    d: `Ça, je ne sais pas. Je transmets la question à Ahmet${NB}?`,
+    act: [['Oui, la transmettre', lienQuestion(q)]],
     oui() {
       location.href = lienQuestion(q);
       setTimeout(envoyer, 120);
@@ -1094,13 +1090,13 @@ function evident(r, q) {
 let IA_ = /^https?:$/.test(location.protocol);
 const ACTES_IA = {
   projets: () => ['Voir ses projets', 'projets'],
-  methode: () => ['Sa méthode', 'methode'],
+  methode: () => ['Voir sa méthode', 'methode'],
   rdv: () => VOIR.rdv,
   parcours: () => VOIR.parcours,
   linkedin: () => VOIR.linkedin,
   github: () => VOIR.github,
   probleme: () => ['Raconter mon problème', 'noir'],
-  mail: (q) => ['Lui laisser un mot', lienQuestion(q)],
+  mail: (q) => ['Lui écrire', lienQuestion(q)],
 };
 const acteIA = (k, q) => {
   const p = /^projet:(\d+)$/.exec(k);

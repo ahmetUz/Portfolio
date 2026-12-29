@@ -8,6 +8,8 @@ Ouvrir `index.html`. Tout est dans ce seul fichier, sans dépendance, sauf les c
 
 ## Changer les textes
 
+Avant d'écrire, lire le mot au-dessus d'`ESPRIT`, dans `src/contenu.js` : qui est le géant, comment il parle, et pourquoi aucun texte affiché n'a de deux-points.
+
 Tout ce qui se lit est dans `src/contenu.js` : nom, phrase d'accueil, projets, parcours, méthode, adresse mail, lien de l'agenda (les créneaux, eux, se règlent dans Google Agenda). Ensuite :
 
 ```sh
@@ -23,7 +25,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 3. S'il y a une animation à montrer, poser une vidéo muette de quelques secondes dans `films/` (MP4 H.264, 832 × 520, moins de 500 Ko) et l'indiquer dans `film`. Elle n'est chargée qu'à l'ouverture de la fenêtre.
 4. Lancer `python3 construire.py`.
 
-La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules.
+La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Ce que le chat doit savoir sans que la carte le montre (le poste, l'accès, un détail) va dans `aussi`.
 
 Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
 
@@ -67,7 +69,7 @@ Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il
 
 Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge le fait accélérer, plusieurs encore davantage : `allure()`, dans le même fichier.
 
-« Remonter » et le nom en haut le ramènent d'abord au repos. S'il y est déjà, on remonte jusqu'à la chambre.
+« Retour » et le nom en haut le ramènent d'abord au repos. S'il y est déjà, on remonte jusqu'à la chambre.
 
 Ses expressions sont dans `HUMEURS`, toujours dans `src/scene.js`.
 

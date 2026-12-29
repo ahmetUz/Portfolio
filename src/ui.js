@@ -10,15 +10,16 @@ const indice = () => {};
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
 const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/full-stack/g, 'full-\u2060stack'); // ni coupé en deux
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
+const chiffresDe = (g) =>
+  g.chiffres ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>` : '';
+/* une carte se lit comme on raconte un projet : la situation, l'objectif, les actions, le résultat et ses chiffres */
 const suiteDe = (g) =>
-  `<p>${fr_(g.d)}</p>` +
-  (g.chiffres
-    ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>`
-    : '') +
-  [...(g.suite || []), ...(g.avec ? [['Avec', g.avec.join(', ') + '.']] : [])]
+  `<h3>Situation</h3><p class="dit">${fr_(g.q)}</p>` +
+  (g.d ? `<p>${fr_(g.d)}</p>` : '') +
+  [...(g.suite || []), ...(g.avec ? [['Outils', g.avec.join(', ') + '.']] : [])]
     .map(
       ([t, x]) =>
-        `<h3>${fr_(t)}</h3>${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
+        `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
 /* une étape de son parcours */
@@ -40,7 +41,7 @@ function contenu(R) {
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         g.lien
@@ -51,8 +52,8 @@ function contenu(R) {
     );
   if (id === 'noir')
     return (
-      h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      h('Racontez-\u2060moi votre problème') +
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -69,7 +70,7 @@ function contenu(R) {
   return h(g.nom) + `<ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol>` + fin();
 }
 const lienMail = (m, sujet) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
@@ -570,7 +571,7 @@ addEventListener(
   (e) => {
     const b = e.target.closest?.('button,a,input,textarea,label') || null;
     if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
-    // « Remonter » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
+    // « Retour » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
     if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
       presser();
       if (b) {
@@ -837,7 +838,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,

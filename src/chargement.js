@@ -5,7 +5,7 @@ const ROULE = { x0: 212, x1: 988, sol: 562, r: 116, joie: 1.8 },
     [0, 'Deux secondes, j’arrive.'],
     [0.42, 'Je range le code…'],
     [0.78, 'Presque prêt.'],
-    [9, 'C’est prêt, entrez !'],
+    [9, 'C’est prêt, on commence ?'],
   ],
   MIETTES = [];
 

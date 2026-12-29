@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Ahmet Uzun, ingénieur informatique</title>
 <meta name="description" content="Je suis Ahmet Uzun, ingénieur informatique, expert en architecture. Mon métier, c’est de simplifier le vôtre.">
-<meta name="claude:search" content="Portfolio interactif d'Ahmet Uzun, ingénieur informatique, en français. On arrive dans sa chambre, devant son bureau et son ordi allumé. On entre dans l'écran : le code grossit, les accolades deviennent les arches d'un tunnel, les lettres tombent et deviennent de l'eau. Là vit un géant blanc, né du premier problème confié à Ahmet : il écoute les gens et remonte à Ahmet ce qui leur pèse. On lui parle dans une barre en verre liquide.">
+<meta name="claude:search" content="Portfolio interactif d'Ahmet Uzun, ingénieur informatique, en français. On arrive dans sa chambre, devant son bureau et son ordi allumé. On entre dans l'écran : le code grossit, les accolades deviennent les arches d'un tunnel, les lettres tombent et deviennent de l'eau. Là vit un géant blanc qui ne sait pas ce qu'il est. Il croit être né du premier projet d'Ahmet, et il répond aux questions sur lui. On lui parle dans une barre en verre liquide.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://portfolioauzun.vercel.app/">
 <meta property="og:title" content="Ahmet Uzun, ingénieur informatique">
-<meta property="og:description" content="Mon métier, c’est de simplifier le vôtre. Dites-moi ce qui vous pèse, vous repartirez plus léger.">
+<meta property="og:description" content="Mon métier, c’est de simplifier le vôtre. Racontez-moi votre monde, on le construit ensemble.">
 <meta property="og:image" content="https://portfolioauzun.vercel.app/partage.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -131,8 +131,8 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 </style>
 </head>
 <body data-s="haut">
-<canvas id="c" aria-label="La chambre d’Ahmet, le soir : un lit, un bureau, une fenêtre sur la ville, et son ordinateur allumé. Dans l’écran, un tunnel fait de code où vit un géant blanc à la tête de porcelaine fendue."></canvas>
-<header id="titre"><h1><button id="nom" type="button">Ahmet<br>Uzun</button></h1><p id="role"></p><p id="phrase"></p><button id="entrer" type="button"><span class="attend">J’arrive…</span><span class="pret_">Entrer dans l’ordi d’Ahmet</span></button></header>
+<canvas id="c" aria-label="La chambre d’Ahmet, le soir, avec un lit, un bureau, une fenêtre sur la ville et son ordinateur allumé. Dans l’écran, un tunnel fait de code où vit un géant blanc à la tête de porcelaine fendue."></canvas>
+<header id="titre"><h1><button id="nom" type="button">Ahmet<br>Uzun</button></h1><p id="role"></p><p id="phrase"></p><button id="entrer" type="button"><span class="attend">J’arrive…</span><span class="pret_">Commencer</span></button></header>
 <div id="sites" role="group" aria-label="Ses projets"></div>
 <div id="gouttes"></div>
 <div id="etapes" role="group" aria-label="Aller à un projet" inert></div>
@@ -148,7 +148,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <div id="suggestions"></div>
 <section id="comp" class="fiche" aria-live="polite" inert></section>
 <div id="mesure" class="fiche" aria-hidden="true"></div>
-<nav id="nav" aria-label="Portfolio"><button id="remonter" type="button">Remonter</button><button id="son" type="button" aria-pressed="true">Son activé</button></nav>
+<nav id="nav" aria-label="Portfolio"><button id="remonter" type="button">Retour</button><button id="son" type="button" aria-pressed="true">Son activé</button></nav>
 <button id="passer" type="button">Passer</button>
 <button id="lien" type="button">Version texte</button>
 <section id="texte" hidden><button id="texteFermer" type="button">Revenir à son bureau</button><div id="texteCorps"></div></section>
@@ -188,25 +188,29 @@ const SUR_LUI = {
 };
 
 /* ce qu'on lit en arrivant devant son bureau : c'est lui qui parle */
-const DEVISE = 'Dites-moi ce qui vous pèse. Vous repartirez plus léger.';
+const DEVISE = 'Racontez-moi votre monde. On le construit ensemble.';
 
-/* QUI EST-IL ? Un compagnon, pas Ahmet. Il est né du premier problème qu'on a confié à Ahmet, et il est resté dans l'ordi.
-   Lui écoute, prend la couleur de ce qu'on lui confie et le remonte ; Ahmet, là-haut, trouve la solution.
-   Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Tout texte ajouté doit suivre cette histoire */
+/* QUI EST-IL ? Un compagnon, pas Ahmet. Il n'a pas de nom, et il ne sait pas ce qu'il est. Il a seulement une hypothèse : il serait né du
+   premier projet d'Ahmet, le Tetris caché dans le tunnel. Depuis, il récupère les problèmes, prend leur couleur, et les sculpte : ils deviennent des projets.
+   En arrivant, il dit pourquoi on est là : en savoir plus sur Ahmet. Ce qu'il est, il n'en parle que si on le lui demande.
+   Partout sur le site, « je », c'est lui ; Ahmet, c'est « il ». Il ne le vante pas. Tout texte ajouté doit suivre cette histoire.
+
+   COMMENT ON ÉCRIT ICI. Des phrases courtes et claires : la réponse d'abord. Jamais de deux-points dans un texte affiché.
+   Un seul mot par idée : « problème », « message », « transmettre ». Le rendez-vous ne se propose que si on en parle */
 const ESPRIT = {
   recit: [
     'Vous entrez dans l’ordi d’Ahmet.', // pendant qu'on traverse le code
     'Plus bas, sous le code, quelqu’un vous écoute.', // il sort de l'eau et vous découvre
-    'Je suis né du premier problème qu’on a confié à Ahmet.', // il a allumé la lampe
-    'Depuis, j’écoute. Dites-moi ce qui vous pèse.',
+    'Je crois que je suis né du premier projet d’Ahmet.', // il a allumé la lampe
+    'Et je sais pourquoi vous êtes dans son ordi. Vous voulez en savoir plus sur lui.',
   ],
-  repos: 'Confiez-moi ce qui vous pèse. J’en prends la couleur, et je le remonte à Ahmet.', // ce qui reste écrit ensuite
-  bio: 'Je suis né du premier problème qu’on a confié à Ahmet. Depuis, j’écoute. Lui, là-haut, trouve la solution.',
+  repos: 'Que voulez-vous savoir sur Ahmet\u00a0?', // ce qui reste écrit ensuite
+  bio: 'Ce que je suis, je ne le sais pas moi-même. Je crois que je suis né du premier projet d’Ahmet.', // seulement si on lui demande qui il est
   histoire: [
-    'Au début, il n’y avait que du code. Bien rangé, tout sec.',
-    'Puis quelqu’un a confié un premier problème à Ahmet. Il a coulé jusqu’ici, et je suis né dedans.',
-    'Depuis, j’accueille les suivants, et chacun me donne sa couleur.',
-    'Là-haut, Ahmet les résout. Les gens repartent plus légers, et moi, un peu plus grand.',
+    'D’où je viens\u00a0? Je ne sais pas vraiment.',
+    'Mais j’ai une hypothèse. Je serais né du premier projet d’Ahmet.',
+    'Depuis, je récupère les problèmes. Et je prends leur couleur.',
+    'Puis je les sculpte, et ils deviennent des projets.',
   ],
 };
 
@@ -214,8 +218,11 @@ const ESPRIT = {
    t : son nom ; adr : ce qu'on lit en haut de la fenêtre ; lien : son site, s'il est public
    img : le nom de sa capture dans src/images/projets/ (unicse.webp, .jpg ou .png). Sans capture, la fenêtre montre son nom
    film : une courte vidéo muette de la page, en boucle, dans films/. Elle recouvre la capture quand la fenêtre est ouverte
-   q : le problème ; d : ce que c'est devenu ; chiffres : [le nombre, ce qu'il compte]
-   suite : ce qu'on lit en faisant défiler, autant de parties qu'on veut : [titre, texte] ou [titre, [liste]]
+   La carte suit la méthode STAR : la situation, l'objectif, les actions, le résultat. Pas de phrase en « Ahmet a fait » : on va droit au fait
+   q : la situation, en une phrase, qu'on lit aussi sous la fenêtre ; d : la suite de la situation, si elle en a besoin
+   suite : les parties d'après, dans l'ordre : [titre, texte] ou [titre, [liste]]
+   chiffres : [le nombre, ce qu'il compte]. Ils se lisent sous « Résultat »
+   aussi : ce que le chat sait en plus, et que la carte ne montre pas : son poste, l'accès, les détails
    avec : les outils. Si on lui demande « il connaît React ? », il répond avec les projets qui l'ont dans cette liste
    mots : les autres noms sous lesquels on peut le demander
    fo : sa sculpture. 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie ; ou une forme plus simple, de 1 à 10,
@@ -229,28 +236,28 @@ const PROJETS = [
     lien: 'https://www.uni-cse.fr',
     img: 'unicse',
     film: 'films/unicse.mp4',
-    q: 'Réunir au même endroit les avantages et les chèques cadeaux des CSE.',
-    d: 'C’est la plateforme UniCSE. Ahmet a travaillé à sa refonte, puis sur son back-office, là où circule l’argent.',
+    q: 'Les avantages et les chèques cadeaux des CSE, réunis sur une même plateforme.',
+    suite: [
+      ['Objectif', 'Refonte de la plateforme, application mobile, compréhension des besoins clients.'],
+      [
+        'Actions',
+        [
+          'Application mobile en Flutter et API en NestJS, hébergées sur AWS.',
+          'Back-office des parties sensibles, comme les chèques cadeaux, les réductions et la comptabilité.',
+          'Rendez-vous avec les clients, pour comprendre leurs besoins.',
+          'Revues de code, dans une équipe de six.',
+        ],
+      ],
+      ['Résultat', 'De grands comptes s’en servent, comme Amazon, SwissLife et l’IGESA.'],
+    ],
     chiffres: [
       ['+1 000 000', 'de salariés'],
       ['+1 500', 'CSE, PME et collectivités'],
       ['+500 000', 'offres'],
     ],
-    suite: [
-      [
-        'Son rôle',
-        'Développeur full-stack chez Goodwave, de septembre 2024 à avril 2026.',
-      ],
-      [
-        'Ce qu’il a fait',
-        [
-          'La refonte de la plateforme, une application mobile Flutter et une API NestJS, hébergées sur AWS.',
-          'Le back-office Next.js des parties sensibles : chèques cadeaux, réductions, comptabilité, comptes boutique, rayons produits.',
-          'Des revues de code, dans une équipe de six.',
-          'Des rendez-vous avec les clients, pour comprendre ce dont ils ont besoin.',
-        ],
-      ],
-      ['Qui s’en sert', 'De grands comptes comme Amazon, SwissLife et l’IGESA.'],
+    aussi: [
+      'Il y était développeur full-stack, chez Goodwave, de septembre 2024 à avril 2026.',
+      'Le back-office, en Next.js, gère aussi les comptes boutique et les rayons produits.',
     ],
     avec: ['Flutter', 'Dart', 'NestJS', 'Node.js', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'Mongoose', 'AWS EC2'],
     mots: ['unice', 'uni cse', 'goodwave'],
@@ -267,35 +274,29 @@ const PROJETS = [
     img: 'nesil',
     film: 'films/nesil.mp4',
     q: 'Préparer un bon à tirer prenait environ deux heures.',
-    d: 'Il en faut maintenant 10 à 20 minutes. C’est l’épreuve que le client valide avant l’impression : une erreur, et il faut réimprimer.',
+    d: 'C’est l’épreuve que le client valide avant l’impression. Une erreur, et il faut réimprimer.',
+    suite: [
+      ['Objectif', 'Gagner du temps, limiter les erreurs, et permettre à tous les commerciaux de s’en charger.'],
+      [
+        'Actions',
+        [
+          'Application complète, avec un espace client et un back-office, de l’architecture à la mise en production.',
+          'Dépôt des fichiers par le client, en taille réelle, même s’ils pèsent plusieurs Go.',
+          'Mails, bon à tirer et archive de production créés automatiquement.',
+          'Interface simple, pensée pour les commerciaux.',
+        ],
+      ],
+      ['Résultat', 'La collaboration continue, avec de nouvelles fonctionnalités et d’autres projets en réflexion.'],
+    ],
     chiffres: [
       ['2 h', 'avant'],
       ['10 à 20 min', 'aujourd’hui'],
     ],
-    suite: [
-      [
-        'Son rôle',
-        'Ingénieur informatique full-stack pour Nesil France, spécialiste du montage de stands, depuis 2025.',
-      ],
-      [
-        'Ce qu’il a fait',
-        [
-          'L’application entière, en autonomie : l’espace client et le back-office, de l’architecture à la mise en production.',
-          'Une interface assez simple pour que tous les commerciaux puissent s’en charger.',
-          'Un cahier des charges guidé, avec le budget et le catalogue Nesil. Le PDF de brief en sort tout prêt.',
-          'Les mails aux clients, le bon à tirer prêt à imprimer et l’archive de production se font tout seuls.',
-          'Le client dépose lui-même ses fichiers en taille réelle, même s’ils pèsent plusieurs Go.',
-          'Deux files de traitement convertissent les fichiers en arrière-plan, et reprennent seules en cas d’échec.',
-        ],
-      ],
-      [
-        'Et maintenant',
-        'Ahmet travaille toujours avec Nesil. Il ajoute des fonctionnalités, et ils pensent ensemble aux prochains projets.',
-      ],
-      [
-        'Accès',
-        'La page d’accueil est ouverte à tous. L’application, elle, est réservée à Nesil et à ses clients.',
-      ],
+    aussi: [
+      'Il en est l’ingénieur informatique full-stack depuis 2025, et il a tout fait en autonomie. Nesil France est spécialiste du montage de stands.',
+      'Un cahier des charges guidé, avec le budget et le catalogue Nesil. Le PDF de brief en sort tout prêt.',
+      'Deux files de traitement convertissent les fichiers en arrière-plan, et reprennent seules en cas d’échec.',
+      'La page d’accueil est ouverte à tous. L’application, elle, est réservée à Nesil et à ses clients.',
     ],
     avec: [
       'NestJS',
@@ -323,21 +324,21 @@ const PROJETS = [
     adr: 'Projet personnel, arrêté',
     img: 'lignum',
     film: 'films/lignum.mp4',
-    q: 'Un client décrit son meuble avec ses mots. À quel prix ?',
-    d: 'Lignum transformait cette phrase en meuble, pièce par pièce, puis en prix. Il était fait pour les ateliers d’agencement sur mesure.',
+    q: 'Un client décrit son meuble avec ses mots. Combien va-\u2060t-\u2060il coûter\u00a0?',
     suite: [
+      ['Objectif', 'Transformer cette phrase en meuble, pièce par pièce, puis en prix, pour les ateliers d’agencement sur mesure.'],
       [
-        'Ce qu’il a fait',
+        'Actions',
         [
-          'Une IA traduit la demande écrite en plan structuré. Elle appelle elle-même les outils dont elle a besoin.',
-          'Le prix, lui, ne vient pas de l’IA : un moteur de calcul le déduit, de la plus petite pièce au meuble entier.',
-          'Un optimiseur range les pièces sur les panneaux, pour perdre moins de bois.',
-          'L’IA relit aussi les plans et les devis du projet, et cite la page où elle a trouvé une cote.',
+          'IA qui traduit la demande en plan structuré, et choisit elle-même ses outils.',
+          'Moteur de calcul pour le prix, sans passer par l’IA, de la plus petite pièce au meuble entier.',
+          'Optimiseur qui range les pièces sur les panneaux, pour perdre moins de bois.',
+          'Lecture des plans et des devis par l’IA, avec la page où elle a trouvé chaque cote.',
         ],
       ],
       [
-        'Pourquoi il s’est arrêté',
-        'Il y avait du potentiel. Mais la charge de travail augmentait de façon exponentielle, sans les fonds ni le temps pour suivre. Il faut savoir s’arrêter au bon moment.',
+        'Résultat',
+        'Projet arrêté. Il y avait du potentiel, mais la charge de travail augmentait trop vite, sans les fonds ni le temps pour suivre. Il faut savoir s’arrêter au bon moment.',
       ],
     ],
     avec: [
@@ -364,22 +365,26 @@ const PROJETS = [
     lien: 'https://www.esterfinance.com',
     img: 'ester',
     film: 'films/ester.mp4',
-    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger ?',
-    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques. Ahmet développe les outils que ses équipes utilisent en interne.',
+    q: 'Les taux et les devises bougent sans arrêt. Comment s’en protéger\u00a0?',
+    d: 'ESTER conseille les entreprises et les investisseurs sur ces risques.',
     suite: [
-      ['Son rôle', 'Ingénieur informatique full-stack .NET chez ESTER.'],
+      ['Objectif', 'Donner aux équipes leurs propres outils, pour les données de marché, le calcul des prix et les tâches du quotidien.'],
       [
-        'Ce qu’il a fait',
+        'Actions',
         [
-          'L’historique des données de marché et les courbes de taux.',
-          'Le calcul des prix : swaps, caps, swaptions et change. Et les termsheets qui vont avec.',
-          'Les outils du quotidien : la relation client, les congés et le suivi des temps.',
-          'Une IA qui transcrit et résume les appels. Elle tourne sur une machine de l’entreprise.',
-          'Des compléments pour Excel, Outlook et PowerPoint, là où les équipes travaillent déjà.',
-          'Des tâches qui se font toutes seules : rapports, mails, mise à jour du site.',
+          'Données de marché et calcul des prix, pour les swaps, les caps, les swaptions et le change.',
+          'IA qui transcrit et résume les appels, sur une machine de l’entreprise.',
+          'Compléments pour Excel, Outlook et PowerPoint.',
+          'Rapports, mails et mise à jour du site automatisés.',
         ],
       ],
-      ['Accès', 'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.'],
+      ['Résultat', 'Des outils utilisés en interne, directement là où les équipes travaillent.'],
+    ],
+    aussi: [
+      'Il y est ingénieur informatique full-stack .NET.',
+      'L’historique des données de marché, les courbes de taux, et les termsheets.',
+      'Les outils du quotidien, pour la relation client, les congés et le suivi des temps.',
+      'Le site est ouvert à tous. Les outils, eux, sont réservés aux équipes d’ESTER.',
     ],
     avec: [
       'C#',
@@ -410,6 +415,7 @@ const PROJETS = [
 ];
 
 /* SON PARCOURS se lit en faisant défiler, du début à aujourd'hui. À chaque étape, la sculpture d'à côté change.
+   aussi : ce que le chat sait en plus, et qui ne s'affiche pas
    quand : les dates ; t : le lieu ; q : ce qu'il y a été, ou ce qu'il en a rapporté ; d : ce qu'il y a fait, en deux ou trois phrases
    projet : le nom d'un projet de la liste au-dessus. L'étape prend alors sa sculpture et ses couleurs, et un bouton l'ouvre
    sinon, comme pour un projet : deux couleurs, la couleur du titre (css) et la sculpture (fo) :
@@ -419,7 +425,8 @@ const PARCOURS = [
     quand: '2018 – 2021',
     t: 'Le lycée',
     q: 'Tout commence par un bac général, maths et informatique.',
-    d: 'Au lycée François Truffaut, avec la spécialité NSI : numérique et sciences informatiques.',
+    d: 'Au lycée François Truffaut. Son tout premier projet date de là, et il est caché quelque part ici.',
+    aussi: 'Spécialité NSI, numérique et sciences informatiques.',
     fo: 9,
     enc: [0.03, 0.032, 0.04],
     enb: [0.35, 0.36, 0.38],
@@ -429,7 +436,8 @@ const PARCOURS = [
     quand: '2022 – 2026',
     t: 'École 42',
     q: 'Il en sort avec son titre d’expert en architecture informatique, RNCP niveau 7 (bac+5).',
-    d: 'D’abord les fondations : C, C++, algorithmes, mémoire, réseaux. Puis l’IA : un réseau de neurones écrit de zéro, et un autre qui reconnaît les maladies d’une plante à ses feuilles.',
+    d: 'D’abord le C, les algorithmes et les réseaux. Puis l’IA, avec un réseau de neurones écrit de zéro.',
+    aussi: 'Aussi le C++, la gestion de la mémoire, et un réseau de neurones qui reconnaît les maladies d’une plante à ses feuilles.',
     fo: 10,
     enc: [0.9, 0.3, 0.02],
     enb: [0.8, 0.03, 0.24],
@@ -439,21 +447,21 @@ const PARCOURS = [
     quand: 'Sept. 2024 – avril 2026',
     t: 'Goodwave',
     q: 'Développeur full-stack sur UniCSE, la plateforme d’avantages des salariés.',
-    d: 'Dans une équipe de six : la refonte, l’application mobile, puis le back-office, là où circule l’argent. Plus d’un million de salariés y ont leurs avantages.',
+    d: 'Dans une équipe de six, pour plus d’un million de salariés.',
     projet: 'UniCSE',
   },
   {
     quand: 'Depuis 2025',
     t: 'Nesil France',
     q: 'Ingénieur informatique full-stack, de l’architecture à la mise en production.',
-    d: 'Il a construit en autonomie l’application qui prépare leurs bons à tirer. Ce qui prenait environ deux heures ne prend plus que 10 à 20 minutes.',
+    d: 'Il a construit leur application en autonomie. Deux heures de travail sont devenues 10 à 20 minutes.',
     projet: 'Nesil France',
   },
   {
     quand: 'Aujourd’hui',
     t: 'ESTER',
     q: 'Ingénieur informatique full-stack .NET.',
-    d: 'Il construit les outils que les équipes utilisent en interne : données de marché, calcul des prix, relation client.',
+    d: 'Il crée les outils internes des équipes, des données de marché au calcul des prix.',
     projet: 'ESTER',
   },
 ];
@@ -470,13 +478,13 @@ const METHODE = [
 const PREMIER = {
   quand: 'Avril 2021',
   an: 2021,
-  goutte: ['La toute première goutte. Je suis né dedans.', 'Elle se souvient de tout. Venez.'],
+  goutte: ['Cette goutte, je la connais. Je crois que je suis né dedans.', 'Venez, on va voir.'],
   arrivee: ['Avril 2021. Son tout premier projet.', 'Un Tetris, écrit en C. Allez-y, moi, je regarde.'],
   battu: 'Vous avez battu son record. Je ne lui dirai rien.',
   souvenir: [
     'C’est par ces petits carrés que tout a commencé.',
-    'Il était encore au lycée. Moi, je n’existais pas.',
-    'Depuis, il a fait bien plus grand. Mais c’est celui-là que je viens revoir.',
+    'Il était encore au lycée.',
+    'Depuis, il en a fait d’autres. Mais c’est toujours celui-là que je viens revoir.',
   ],
   retour: 'Vous êtes l’un des rares à l’avoir vu.',
   annule: 'Une autre fois, alors.',
@@ -4786,7 +4794,7 @@ const PROG = [
   '',
   'const ahmet = {',
   "  metier: 'ingénieur informatique',",
-  "  aime: ['les gens', 'les problèmes'],",
+  "  aime: ['écouter', 'construire'],",
   '};',
   '',
   'function aider(personne) {',
@@ -5038,7 +5046,7 @@ const ROULE = { x0: 212, x1: 988, sol: 562, r: 116, joie: 1.8 },
     [0, 'Deux secondes, j’arrive.'],
     [0.42, 'Je range le code…'],
     [0.78, 'Presque prêt.'],
-    [9, 'C’est prêt, entrez !'],
+    [9, 'C’est prêt, on commence ?'],
   ],
   MIETTES = [];
 
@@ -6110,7 +6118,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          direEnBas('On continue\u00a0? Tout au bout, la goutte noire, c’est votre problème.', 'On continue\u00a0?');
+          direEnBas('On continue\u00a0? La goutte noire, tout au bout, attend votre problème.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -6151,7 +6159,7 @@ function envoyer() {
       apres(2.2, () => {
         cibleR = null;
       });
-      apres(0.9, () => dire('Envoyez le mail qui vient de s’ouvrir. Il remonte jusqu’à Ahmet.'));
+      apres(0.9, () => dire('Envoyez le mail qui vient de s’ouvrir, et je le transmets à Ahmet.'));
     };
   if (L.id) fermer(go);
   else go();
@@ -6704,7 +6712,7 @@ function auRepos() {
   couper();
   reprendrePose();
 }
-/* « Remonter », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
+/* « Retour », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
 function remonter() {
   if (scene !== 'atelier') return;
   const pose = vue === 'parle' && !VB.envoi && (L.sort || (!L.id && !L.occ));
@@ -7801,15 +7809,16 @@ const indice = () => {};
 /* une espace insécable devant les signes doubles : ils ne passent jamais seuls à la ligne */
 const fr_ = (s) => ech(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/full-stack/g, 'full-\u2060stack'); // ni coupé en deux
 /* tout ce qu'on lit d'un projet en faisant défiler : sert à la carte et à la version texte */
+const chiffresDe = (g) =>
+  g.chiffres ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>` : '';
+/* une carte se lit comme on raconte un projet : la situation, l'objectif, les actions, le résultat et ses chiffres */
 const suiteDe = (g) =>
-  `<p>${fr_(g.d)}</p>` +
-  (g.chiffres
-    ? `<div class="chiffres">${g.chiffres.map(([n, t]) => `<p><b>${ech(n)}</b> ${fr_(t)}</p>`).join('')}</div>`
-    : '') +
-  [...(g.suite || []), ...(g.avec ? [['Avec', g.avec.join(', ') + '.']] : [])]
+  `<h3>Situation</h3><p class="dit">${fr_(g.q)}</p>` +
+  (g.d ? `<p>${fr_(g.d)}</p>` : '') +
+  [...(g.suite || []), ...(g.avec ? [['Outils', g.avec.join(', ') + '.']] : [])]
     .map(
       ([t, x]) =>
-        `<h3>${fr_(t)}</h3>${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
+        `<h3>${fr_(t)}</h3>${t === 'Résultat' ? chiffresDe(g) : ''}${Array.isArray(x) ? `<ul>${x.map((y) => `<li>${fr_(y)}</li>`).join('')}</ul>` : `<p>${fr_(x)}</p>`}`,
     )
     .join('');
 /* une étape de son parcours */
@@ -7831,7 +7840,7 @@ function contenu(R) {
   if (R.corps) return R.corps(co);
   if (g.q)
     return (
-      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}<p class="dit">${fr_(g.q)}</p>${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
+      `<div class="defile" tabindex="0" style="--c:${co}">${vueDe(g)}${h(ech(g.t))}${suiteDe(g)}${signe(id, 1)}</div>${signe(id, -1)}` +
       lire('Lire la suite', `style="--c:${co}" `) +
       fin(
         g.lien
@@ -7842,8 +7851,8 @@ function contenu(R) {
     );
   if (id === 'noir')
     return (
-      h('Qu’est-ce qui vous pèse\u00a0?') +
-      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Me le confier', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
+      h('Racontez-\u2060moi votre problème') +
+      `<form><label for="mots">Avec vos mots, même si c’est flou.</label><textarea id="mots" rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
     );
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
@@ -7860,7 +7869,7 @@ function contenu(R) {
   return h(g.nom) + `<ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol>` + fin();
 }
 const lienMail = (m, sujet) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Ce qui me bloque')}&body=${encodeURIComponent(m)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
@@ -8361,7 +8370,7 @@ addEventListener(
   (e) => {
     const b = e.target.closest?.('button,a,input,textarea,label') || null;
     if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
-    // « Remonter » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
+    // « Retour » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
     if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter') && !(b.type === 'submit' && champQ.value.trim())))) {
       presser();
       if (b) {
@@ -8628,7 +8637,7 @@ function texte(v) {
 $('lien').onclick = () => texte(true);
 $('texteFermer').onclick = () => texte(false);
 $('texteCorps').innerHTML =
-  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3><p>${fr_(p.q)}</p>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
+  `<h2 tabindex="-1">${ech(NOM)}, ${ech(METIER.toLowerCase())}</h2><p>${ech(BIO)}</p><h2>Projets</h2>${PROJETS.map((p) => `<h3>${ech(p.t)}</h3>${suiteDe(p).replace(/h3>/g, 'h4>')}${p.lien ? `<p><a href="${ech(p.lien)}">${ech(p.adr)}</a></p>` : ''}`).join('')}<h2>Parcours</h2>${PARCOURS.map(jalonDe).join('')}<h2>Méthode</h2><ol>${METHODE.map((x) => `<li>${ech(x)}</li>`).join('')}</ol><div id="texteRdv">${AGENDA ? `<h2>Prendre rendez-vous</h2><p><a href="${ech(AGENDA)}" target="_blank" rel="noopener">Choisir un créneau dans son agenda</a></p>` : ''}</div><h2>Contact</h2><p><a href="mailto:${MAIL}">${MAIL}</a>, <a href="${SUR_LUI.linkedin}">LinkedIn</a>, <a href="${SUR_LUI.github}">GitHub</a></p>`;
 
 /* ---- boucle ---- */
 let tenir = false,
@@ -9572,8 +9581,8 @@ function barre(m) {
     m === 'bas'
       ? 'Une autre question' + NB + '?'
       : portrait()
-        ? 'Dites-moi ce qui vous pèse'
-        : 'Dites-moi ce qui vous pèse, ou posez une question';
+        ? 'Posez-moi une question'
+        : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -9975,7 +9984,7 @@ const nombre = (v) =>
     ? v.toLocaleString('fr-FR')
     : v.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 2 });
 const lienQuestion = (q) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre page')}&body=${encodeURIComponent(q)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent('Une question depuis votre site')}&body=${encodeURIComponent(q)}`;
 const H2 = (t, c) => `<h2 tabindex="-1" style="color:${c}">${t}</h2>`,
   FERMER = '<button type="button" data-a="fermer">Fermer</button>';
 /* les boutons sous une réponse */
@@ -10002,12 +10011,12 @@ const REP = {
       v: m,
       d: nuit
         ? `Vous ne dormez pas non plus${NB}? Dites-moi ce qui vous tient éveillé.`
-        : `Vous êtes dans l’ordi d’Ahmet. Qu’est-ce qui vous amène${NB}?`,
+        : `Vous êtes dans l’ordi d’Ahmet. Que voulez-vous savoir sur lui${NB}?`,
     };
   },
   // lui, et Ahmet
   qui: () => ({
-    v: 'Le premier',
+    v: 'Bonne question',
     d: ESPRIT.bio,
     act: [
       ['Raconte ton histoire', 'q:Raconte ton histoire'],
@@ -10017,15 +10026,12 @@ const REP = {
   ahmet: () => ({
     v: NOM.split(' ')[0],
     d: BIO,
-    act: [
-      ['Son parcours', 'parcours'],
-      ['Le rencontrer', 'rdv'],
-    ],
+    act: [VOIR.parcours, VOIR.projets],
   }),
   auteur: () => REP.ahmet(),
   motif: () => ({
-    v: 'Pour vous',
-    d: 'Vous arrivez avec un poids, vous repartez plus léger. C’est tout, et c’est beaucoup.',
+    v: 'Pour les gens',
+    d: 'Il aime les écouter, comprendre leur univers et créer des projets avec eux.',
     act: [
       ['J’ai un problème', 'noir'],
       ['Voir ses projets', 'projets'],
@@ -10041,20 +10047,19 @@ const REP = {
     geste() {
       GESTES.montre([0, 9, 6]);
     },
-    d: 'Là-haut, dans sa chambre, devant son écran. Vous voulez remonter le voir ?',
+    d: 'Dans sa chambre, de l’autre côté de l’écran.',
     act: [
-      ['Remonter', 'sortir'],
-      ['Lui laisser un mot', lienQuestion('')],
+      ['Retourner dans sa chambre', 'sortir'],
+      ['Lui écrire', lienQuestion('')],
     ],
   }),
   grand: () => ({
     v: 'Uzun',
-    d: 'C’est le nom d’Ahmet. En turc, ça veut dire «\u00a0long\u00a0». Moi, je grandis à chaque problème qu’on me confie.',
+    d: 'C’est le nom de famille d’Ahmet. En turc, ça veut dire «\u00a0long\u00a0». Ça me va bien aussi.',
   }),
   humain: () => ({
     v: 'Pas moi',
-    d: 'Je suis né d’un problème. Ahmet, lui, est bien humain. Vous pouvez le rencontrer.',
-    act: [['Le rencontrer', 'rdv']],
+    d: 'Ahmet, oui. Moi, je vis dans son ordi.',
   }),
   ia: () =>
     IA_
@@ -10070,33 +10075,33 @@ const REP = {
     geste() {
       GESTES.tete();
     },
-    d: 'Elle s’est fêlée à force d’écouter. C’est par là que vos problèmes entrent.',
+    d: 'Je ne sais plus comment c’est arrivé. Mais c’est par là que les problèmes entrent.',
   }),
   encre: () => ({
     geste() {
       GESTES.tete();
     },
-    d: 'Chaque goutte est un problème qu’on a confié à Ahmet. J’en prends la couleur.',
+    d: 'Chaque goutte est un problème. Je prends sa couleur, puis je le sculpte.',
   }),
   blanc: () => ({
     geste() {
       GESTES.content();
     },
     duree: 3,
-    d: 'Parce que je ne porte rien pour l’instant. Donnez-moi quelque chose.',
+    d: `C’est ma couleur quand je n’ai aucun problème. Vous en avez un pour moi${NB}?`,
   }),
   // là où on est
   lieu: () => ({
     geste() {
       GESTES.montre([-3, 3, 2]);
     },
-    d: 'Dans l’ordi d’Ahmet, sous le code. Ce qu’on me confie arrive ici, et je le remonte à Ahmet.',
+    d: 'Dans l’ordi d’Ahmet, sous le code. C’est ici que les problèmes tombent, et que je les sculpte.',
   }),
   egout: () => ({
     geste() {
       GESTES.montre([0, 0.2, 2]);
     },
-    d: 'Un peu, oui. Tout ce qui pèse coule jusqu’ici. Moi, je trie, et je remonte le reste à Ahmet.',
+    d: 'Un peu, oui. Tous les problèmes coulent jusqu’ici. Moi, je fais le tri.',
   }),
   eau: () => ({
     geste() {
@@ -10167,14 +10172,14 @@ const REP = {
     const e = PARCOURS.filter((e) => /^(aujourd|depuis)/i.test(e.quand)).reverse();
     return {
       v: 'Son métier',
-      d: `${METIER.split(',')[0]}. En ce moment${NB}: ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
+      d: `${METIER.split(',')[0]}. En ce moment, ${e.map((x) => x.t).join(' et ')}. ${e[0]?.d || ''}`.trim(),
       act: [VOIR.parcours, ...(e[0]?.projet ? [['Voir ' + e[0].projet, 'p' + PROJETS.findIndex((p) => p.t === e[0].projet)]] : [])],
     };
   },
-  habite: () => ({ v: 'Près de Paris', d: `Il vit ${SUR_LUI.lieu}. Sur place ou à distance, ça se voit avec lui.`, act: [VOIR.rdv] }),
+  habite: () => ({ v: 'Près de Paris', d: `Il vit ${SUR_LUI.lieu}. Sur place ou à distance, ça se voit avec lui.` }),
   permis: () => ({ v: 'Son permis', d: `Oui. ${SUR_LUI.permis} Et il vit ${SUR_LUI.lieu}.` }),
   langues: () => ({ v: '3 langues', d: SUR_LUI.langues }),
-  age_ahmet: () => ({ v: SUR_LUI.age + ' ans', d: `Ahmet a ${SUR_LUI.age} ans. Moi, je suis né de son premier problème.`, act: [VOIR.parcours] }),
+  age_ahmet: () => ({ v: SUR_LUI.age + ' ans', d: `Ahmet a ${SUR_LUI.age} ans. Moi, je ne connais pas mon âge.`, act: [VOIR.parcours] }),
   telephone: () => ({
     v: 'Son numéro',
     d: 'Il le donne lui-même. Écrivez-lui ou prenez un moment, il vous répond.',
@@ -10186,20 +10191,20 @@ const REP = {
     const i = PROJETS.findIndex((p) => p.avec?.some((o) => /claude|openai/i.test(o)));
     return {
       v: 'L’IA',
-      d: 'Oui. Il l’intègre dans ses produits : agents, recherche dans des documents, transcription. Et il a déjà écrit un réseau de neurones de zéro.',
+      d: 'Oui. Dans ses projets, elle résume des appels ou lit des devis. Il a aussi écrit un réseau de neurones de zéro.',
       act: [...(i >= 0 ? [['Voir ' + PROJETS[i].t, 'p' + i]] : []), VOIR.parcours],
     };
   },
   atout: () => ({
     v: 'Ses atouts',
     d: 'Il part du besoin, conçoit, code et met en production, seul ou en équipe. Chez Nesil, deux heures de travail sont devenues 10 à 20 minutes.',
-    act: [VOIR.projets, VOIR.rdv],
+    act: [VOIR.projets],
   }),
   contact: () => ({
     fo: 0,
     corps: (c) =>
       H2('Écrivez-lui', c) +
-      `<p class="dit petit">${MAIL}</p><p>Je ferai remonter votre mot jusqu’à son écran. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
+      `<p class="dit petit">${MAIL}</p><p>Je lui transmets votre message. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
   }),
   tarif: () =>
     TARIF
@@ -10242,9 +10247,9 @@ const REP = {
       `<dl class="outils" style="--c:${c}">${OUTILS.map(([t, o]) => `<dt>${ech(t)}</dt><dd>${o.map(ech).join(', ')}</dd>`).join('')}</dl><div class="actes">${FERMER}</div>`,
   }),
   combien: () => ({
-    v: String(PROJETS.length),
-    d: PROJETS.length > 1 ? `${PROJETS.length} problèmes de moins dans le monde.` : 'Un problème de moins dans le monde.',
-    act: [[PROJETS.length > 1 ? 'Les voir' : 'Le voir', 'projets']],
+    v: 'Plus de ' + PROJETS.length, // ceux du site ne sont qu'une sélection
+    d: `Je vous en montre ${PROJETS.length} ici. Il y en a d’autres sur son GitHub.`,
+    act: [VOIR.projets, VOIR.github],
   }),
   probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
   // les petites questions
@@ -10266,8 +10271,8 @@ const REP = {
     };
   },
   age: () => ({
-    v: PROJETS.length + (PROJETS.length > 1 ? ' ans' : ' an'),
-    d: `Enfin, ${PROJETS.length > 1 ? PROJETS.length + ' projets' : 'un projet'}. Ici, on compte en problèmes résolus. Ahmet, lui, a ${SUR_LUI.age} ans.`,
+    v: 'Aucune idée',
+    d: `Je ne sais pas quand je suis né. Ahmet, lui, a ${SUR_LUI.age} ans.`,
   }),
   calcul: (a) =>
     Number.isFinite(a.v)
@@ -10333,7 +10338,7 @@ const REP = {
     fo: FORMES[a],
     corps: (c) =>
       H2(a.charAt(0).toUpperCase() + a.slice(1), c) +
-      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Lui raconter</button>${FERMER}</div>`,
+      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Raconter mon problème</button>${FERMER}</div>`,
   }),
   danse: () => ({
     geste() {
@@ -10404,8 +10409,8 @@ const REP = {
   monde: () => ({ v: 'Hello', d: 'World. Les premiers mots de tous les développeurs.' }),
   bug: () => ({
     v: 'Où ça' + NB + '?',
-    d: 'Montrez-moi. Un bug, c’est un problème qui n’a pas encore croisé Ahmet.',
-    act: [['Le raconter', 'noir']],
+    d: 'Montrez-moi. Les problèmes, je les récupère tous.',
+    act: [['Raconter mon problème', 'noir']],
   }),
   code: () => ({
     v: Math.round(document.documentElement.outerHTML.length / 1024) + ' Ko',
@@ -10436,7 +10441,7 @@ const REP = {
       `<div class="essais">${['Qui est Ahmet ?', 'Qui es-tu ?', 'Raconte ton histoire', 'Montre-moi ses projets', 'Pourquoi il fait ce métier ?', '12 × 7', 'Deviens rouge', 'Danse', 'Éteins la lumière'].map((t) => `<button type="button" data-q="${ech(t)}">${ech(t.replace(' ?', NB + '?'))}</button>`).join('')}</div><div class="actes">${FERMER}</div>`,
   }),
   ca_va: () => ({ v: 'Ça va', d: `Un peu fêlé, comme toujours. Et vous${NB}?` }),
-  merci: () => ({ v: 'De rien', d: 'Moi, j’écoute. C’est Ahmet qui fait le plus dur.' }),
+  merci: () => ({ v: 'De rien', d: 'C’est pour ça que je suis là.' }),
   compliment: () => ({
     ink: PAL[2],
     geste() {
@@ -10445,7 +10450,7 @@ const REP = {
     d: 'Arrêtez, je vais changer de couleur.',
   }),
   insulte: () => ({ v: 'Aïe', d: 'Doucement. J’ai déjà la tête fêlée.' }),
-  bye: () => ({ v: 'Ciao', d: 'Repartez plus léger.' }),
+  bye: () => ({ v: 'Ciao', d: 'Revenez quand vous voulez.' }),
   anglais: () => ({ v: 'Yes', d: 'A little. Mais je comprends bien mieux le français.' }),
   blague: () => ({ v: 'Ha ha', d: 'On m’a demandé de me faire tout petit. Voilà le résultat.' }),
   perso: (r) => ({ v: r.v, d: r.d }),
@@ -10460,8 +10465,8 @@ const REP = {
       : { v: 'Non', d: 'Bien. On peut parler d’autre chose.' },
   inconnu: (a, q) => ({
     v: '?',
-    d: `Ça, je ne sais pas. Je fais remonter la question jusqu’à Ahmet${NB}?`,
-    act: [['Oui, la faire remonter', lienQuestion(q)]],
+    d: `Ça, je ne sais pas. Je transmets la question à Ahmet${NB}?`,
+    act: [['Oui, la transmettre', lienQuestion(q)]],
     oui() {
       location.href = lienQuestion(q);
       setTimeout(envoyer, 120);
@@ -10533,13 +10538,13 @@ function evident(r, q) {
 let IA_ = /^https?:$/.test(location.protocol);
 const ACTES_IA = {
   projets: () => ['Voir ses projets', 'projets'],
-  methode: () => ['Sa méthode', 'methode'],
+  methode: () => ['Voir sa méthode', 'methode'],
   rdv: () => VOIR.rdv,
   parcours: () => VOIR.parcours,
   linkedin: () => VOIR.linkedin,
   github: () => VOIR.github,
   probleme: () => ['Raconter mon problème', 'noir'],
-  mail: (q) => ['Lui laisser un mot', lienQuestion(q)],
+  mail: (q) => ['Lui écrire', lienQuestion(q)],
 };
 const acteIA = (k, q) => {
   const p = /^projet:(\d+)$/.exec(k);
@@ -11293,7 +11298,7 @@ function contenuRdv(co, h, fin) {
     return (
       tete('On en parle quand\u00a0?') +
       (m
-        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon mot</a></p>`
+        ? `<p class="mot"><span>«\u00a0${ech(m)}\u00a0»</span><a id="envoi" href="${ech(lienMail(m))}">Envoyer mon message</a></p>`
         : '') +
       `<iframe class="agenda" title="Choisir un créneau dans l’agenda d’Ahmet" src="${ech(AGENDA_CADRE)}"></iframe>` +
       `<p class="secours">Rien ne s’affiche\u00a0? <a href="${ech(AGENDA)}" target="_blank" rel="noopener">Ouvrir l’agenda à part</a></p>`
@@ -11312,7 +11317,7 @@ function contenuRdv(co, h, fin) {
       tete(majuscule(quand)) +
       `<form id="reserver" style="--c:${c}" novalidate>` +
       `<div><label for="rmail">${VOTRE_MAIL}</label><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"><p class="sr" id="rnote" role="alert"></p></div>` +
-      `<div><label for="rmot">Ce qui vous bloque${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
+      `<div><label for="rmot">Votre message${m ? '' : ' (facultatif)'}</label><textarea id="rmot" rows="3" maxlength="600">${ech(R_.mots)}</textarea></div>` +
       note +
       `<div class="actes"><button class="a" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
@@ -11322,7 +11327,7 @@ function contenuRdv(co, h, fin) {
   return (
     tete('On en parle quand\u00a0?') +
     note +
-    (m ? `<p class="mot"><span>Je joins votre mot\u00a0: <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
+    (m ? `<p class="mot"><span>Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></span></p>` : '') +
     (ailleurs(RDV.C[0]) ? '<p class="secours">Les heures sont celles de chez vous.</p>' : '') +
     `<div class="defile creneaux" tabindex="0" style="--c:${c}">` +
     [...J]
@@ -11518,7 +11523,7 @@ async function rdvTexte() {
       )
       .join('') +
     `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
-    `<label for="tmot">Ce qui vous bloque (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
+    `<label for="tmot">Votre message (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
     '<p id="tnote" role="alert"></p><button type="submit">Réserver</button></form>';
   z.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();

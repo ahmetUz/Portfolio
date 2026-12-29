@@ -69,7 +69,7 @@ export function motGeant(s) {
 /* une phrase relue : pas de lien, d'adresse, ni de prix qui ne vienne pas du site ; coupée à la fin d'une phrase. null si elle ne passe pas */
 const ADRESSE = /https?:|www\.|@|\b(?!(?:asp|vb|ado)\.net\b)[\w-]+\.(com|fr|net|org|io|dev|app)\b/i; // « ASP.NET » n'est pas une adresse
 export function phrase(x, v = '') {
-  let d = propre(x);
+  let d = propre(x).replace(/\s*[:;]\s+/g, ', '); // ici, jamais de deux-points dans un texte affiché : la consigne le dit, ceci le garantit
   if (!d || ADRESSE.test(v + ' ' + d)) return null;
   const prix = (v + ' ' + d).match(/\d[\d\s.,]*\s?(€|\$|£|k€|euros?|dollars?)/gi) || [],
     plat = (s) => s.replace(/\s/g, '');
