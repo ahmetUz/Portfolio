@@ -357,29 +357,35 @@ function suivreMusique() {
 /* ---- sa main ----
    Il attrape notre caméra par le côté droit : la main grandit, sort du cadre, et on ne voit plus que son bras.
    u : de 0, le long de son corps, à 1, elle nous tient. x, y : où elle est à l'écran ; rho : sa taille (1 : la moitié de la hauteur) */
-const MAIN = { B: null, u: 0, x: 0, y: 0, rho: 0, colle: 0 },
+const MAIN = { B: null, u: 0, x: 0, y: 0, rho: 0, colle: 0, de: null }, // colle : de 0 à 1, elle nous tient ; de : d'où elle est partie
   // juste après le bord droit : le bout de la main ne se voit jamais une fois qu'elle nous tient
   COTE = () => (portrait() ? { x: asp + 0.3, y: -0.13, rho: 0.42 } : { x: asp + 0.86, y: -0.12, rho: 0.8 });
 function poserMain() {
   const { u, rho } = MAIN,
     nage = E.f === 'nage',
-    a = nage ? [HD[0].v + 0.9 * E.hk, 0.1, HD[2].v + 0.6] : [0.75, 0.9, -1.2],
+    a = nage ? [HD[0].v + 0.9 * E.hk, 0.1, HD[2].v + 0.6] : MAIN.de || [0.75, 0.9, -1.2],
     r = 0.95,
     b = mond(MAIN.x, MAIN.y, C.z - r * Math.sqrt(1 + (C.F / rho) ** 2)),
     e = Math.pow(u, 1.7),
     B = (MAIN.B ||= { i: 0, p: [...a], m: 1, r: 0.2, c: -0.5 });
   B.p = [0, 1, 2].map((i) => mix(a[i], b[i], e) + (i === 1 ? Math.sin(u * PI) * 0.35 : 0));
   B.r = mix(0.2, 0.62, e);
+  B.m = nage ? 1 : ss(0, 0.3, u); // au début, le bras pend encore
   E.bras = [B];
-  // le bras suit avec un peu de retard ; une fois qu'elle nous tient, la main ne nous quitte plus
+  // le bras suit avec un peu de retard. Quand elle nous attrape, il la rejoint en quelques images, et ne la quitte plus
   const m = AB[0][3],
-    t = ss(0.9, 1, u),
-    P = [0, 1, 2].map((i) => mix(m[i].v, B.p[i], t));
-  E.paume = [...P, mix(0.24, r, ss(0.1, 1, e))];
-  if (MAIN.colle) P.forEach((v, i) => Object.assign(m[i], { v: v - (i === 2 ? 0.4 * MAIN.colle : 0), w: 0 }));
+    k = MAIN.colle;
+  if (k)
+    for (let i = 0; i < 3; i++) {
+      m[i].v = mix(m[i].v, B.p[i] - (i === 2 ? 0.4 : 0), k);
+      m[i].w *= 1 - k;
+    }
+  const t = ss(0.9, 1, u);
+  E.paume = [0, 1, 2].map((i) => mix(m[i].v + (i === 2 ? 0.4 * k : 0), B.p[i], t));
+  E.paume.push(mix(0.24, r, ss(0.1, 1, e)));
 }
 const lacherMain = () => {
-  E.bras = E.paume = MAIN.B = null;
+  E.bras = E.paume = MAIN.B = MAIN.de = null;
 };
 /* le contact : l'image tremble, et un téléphone aussi */
 function choc() {
@@ -390,7 +396,7 @@ function choc() {
 }
 /* elle vient vers nous en grandissant, passe devant, et nous attrape par la droite */
 function approcher(d, fin) {
-  Object.assign(MAIN, { u: 0, ...COTE(), colle: 0 });
+  Object.assign(MAIN, { u: 0, ...COTE(), colle: 0, de: mainLa() });
   E.wc = 1.12;
   bruit(140, 520, 0.12, d + 0.2, 0.7, 'lowpass');
   anim(
@@ -446,7 +452,7 @@ function tourner(de, vers, s, milieu, fin) {
       anim(
         0.9,
         (u) => {
-          const w = Math.sin(u * PI * 3) * (1 - u) ** 2;
+          const w = Math.sin(u * PI * 3) * (1 - u) ** 2 * ss(0, 0.1, u);
           C.shx = CT.shx - s * 0.1 * w;
           PS.roulis = s * -3.6 * w;
         },

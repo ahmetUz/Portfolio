@@ -115,6 +115,7 @@ const PROG = [
   '',
   'aider(vous);',
 ];
+const PROG_L = PROG.join(' ').length;
 // charge, vue, vit, joie, temps, mot : le chargement, voir chargement.js
 // lu : où le visiteur a fait défiler le code (null : l'écran suit ce qui s'écrit), elan : ce qui reste du geste
 const ECR = {
@@ -126,11 +127,14 @@ const ECR = {
   t: null,
   n: 0,
   der: -1,
-  yeux: 0,
+  yeux: 0, // de 0, caché sous l'écran, à 1 ; vy : sa vitesse
   yc: 1,
+  vy: 0,
   cli: 0,
   nb: 2,
-  rg: [0, 0],
+  rg: [0, 0], // où il regarde, et à quelle vitesse ses yeux y vont
+  vrg: [0, 0],
+  cur: [92, 92], // là où s'écrit le programme : il le suit des yeux
   charge: 0,
   vue: 0,
   vit: 0,
@@ -159,11 +163,13 @@ function ecranD_Ahmet(dt) {
   const allume = E_.joie > ROULE.joie;
   if (allume) {
     E_.n = Math.min(E_.n + dt * 38, 2000);
-    E_.yeux += (E_.yc - E_.yeux) * (1 - Math.exp(-dt * 5));
+    // il passe la tête, un peu trop haut, et se pose
+    E_.vy += ((E_.yc - E_.yeux) * 81 - E_.vy * 11) * dt;
+    E_.yeux = Math.max(0, E_.yeux + E_.vy * dt);
   }
   E_.nb -= dt;
-  E_.cli = E_.nb < 0 ? Math.sin(clamp(-E_.nb / 0.2) * PI) : 0;
-  if (E_.nb < -0.2) E_.nb = 1.6 + Math.random() * 3;
+  E_.cli = E_.nb < 0 ? paupiere(-E_.nb / 0.28) : 0;
+  if (E_.nb < -0.28) E_.nb = 1.6 + Math.random() * 3;
   const cle =
     (E_.n | 0) +
     '/' +
@@ -237,6 +243,7 @@ function ecranD_Ahmet(dt) {
     r -= l.length + 1;
     Y += LH;
   }
+  E_.cur = [cx, cy];
   if (((T * 2.4) | 0) % 2) {
     x.fillStyle = '#fff';
     x.fillRect(cx + 4, cy - 34, 20, 42);

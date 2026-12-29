@@ -142,42 +142,72 @@ const rappel = (f, s) =>
   apres(s, () => {
     if (E.f === 'corps' && !L.occ) f();
   });
+/* des poses qui se suivent : [instant, valeur], en secondes. Il ralentit à chacune, et rien ne casse entre deux */
+const poses = (k, ...P) => {
+    const d = P[P.length - 1][0];
+    anim(d, (u) => {
+      const t = u * d;
+      let i = 1;
+      while (P[i][0] < t && i < P.length - 1) i++;
+      E[k] = mix(P[i - 1][1], P[i][1], ss(P[i - 1][0], P[i][0], t));
+    });
+  },
+  // ses yeux restent fermés de a à b, puis il cligne encore une fois, pour y voir clair
+  fermerYeux = (a, b, encore = true) => {
+    apres(a, () => (E.closC = 1));
+    apres(b, () => {
+      E.closC = 0;
+      if (encore) E.nb = 0.34;
+    });
+  };
 const GESTES = {
+  // son corps passe d'un pied sur l'autre, sa tête suit, et chaque temps le soulève : tout part de la même mesure
   danse() {
+    const temps = 0.46,
+      d = 4.5;
     anim(
-      4.5,
-      (u) => (E.danse = Math.sin(Math.min(1, u * 1.05) * PI)),
-      () => {
-        E.danse = 0;
-        E.penche = 0;
+      d,
+      (u) => {
+        E.rythme = ((u * d - 0.2) / temps) * PI;
+        E.danse = ss(0, 0.16, u) * (1 - ss(0.8, 1, u));
+        E.penche = 0.24 * E.danse * Math.cos(E.rythme + 1.3);
       },
+      () => Object.assign(E, { danse: 0, penche: 0 }),
     );
-    for (let i = 0; i < 9; i++)
-      apres(0.2 + i * 0.46, () => {
-        E.saut.w += i % 2 ? 2.4 : 3.6;
+    for (let i = 0; i < 9; i++) {
+      apres(0.08 + i * temps, () => (E.saut.w += i % 2 ? 4 : 5.2)); // un peu avant : il retombe pile sur le temps
+      apres(0.2 + i * temps, () => {
         sNote([0, 2, 4, 2, 5, 4, 2, 1, 0][i], 0.07, 0, 0.9);
         sGoutte(i % 2 ? 170 : 120, 0.16);
         LA.w += i % 2 ? 0.55 : -0.55;
         onde(rr(2, 5), -1, 0.6, -12);
-        E.penche = (i % 2 ? -1 : 1) * 0.17;
         E.agit = Math.max(E.agit, 0.35);
       });
+    }
   },
+  // il se ramasse, bondit, et se cogne aux poutres
   saute() {
-    E.saut.w -= 5;
-    apres(0.22, () => {
-      E.saut.w += 19;
-      sVoix([1, 5], 0.07);
+    poses('oy', [0, 0], [0.24, -0.55], [0.47, 1.25], [0.74, -0.2], [1.05, 0]);
+    apres(0.22, () => sVoix([1, 5], 0.07));
+    fermerYeux(0.62, 1);
+    apres(0.68, () => {
+      bruit(150, 60, 0.3, 0.16, 0.9, 'lowpass');
+      VIT.ouv -= 9; // les éclats se tassent sous le choc
+      VIT.cour -= 2.5;
+      E.agit = Math.max(E.agit, 0.4);
+      LA.w += 0.9;
+      for (let i = 0; i < 7; i++) apres(rr(0, 0.18), () => lettre(rr(-2.4, 3.6), rr(5.8, 7), rr(-5, -2.2), rr(0.2, 0.36), -1));
     });
-    apres(0.78, () => {
+    apres(0.96, () => {
       sPlouf(0.4);
       for (let i = 0; i < 4; i++) onde(rr(2, 5.5), rr(-2.5, -0.6), 0.8, -20);
       gouttes(6, [2.6, 0.6, -1.4], 1.3);
-      LA.w += 0.9;
       E.agit = 1;
     });
   },
+  // il n'a pas de bouche : c'est sa couronne qui chante, elle s'ouvre à chaque note
   chante() {
+    poses('penche', [0, 0], [0.55, 0.13], [1.55, -0.13], [2.55, 0.13], [3.55, -0.13], [4.3, 0]);
     [
       [0, 2, 4],
       [2, 4, 5],
@@ -186,46 +216,62 @@ const GESTES = {
     ].forEach((n, i) =>
       apres(0.1 + i * 1.0, () => {
         sVoix(n, 0.1);
-        n.forEach((k, j) => sNote(k, 0.035, j * 0.2, 1.4));
-        E.penche = (i % 2 ? -1 : 1) * 0.13;
+        n.forEach((k, j) => {
+          sNote(k, 0.035, j * 0.2, 1.4);
+          apres(j * 0.2, () => (E.oc = 1.25 + 0.16 * k));
+          apres(j * 0.2 + 0.12, () => (E.oc = 0.75));
+        });
         E.saut.w += 1.2;
         E.agit = Math.max(E.agit, 0.25);
       }),
     );
-    apres(4.2, () => (E.penche = 0));
+    apres(4.2, () => (E.oc = 0.6));
   },
+  // une grande respiration, les yeux fermés, et il se laisse couler. Il se croit bien caché : il ressort un oeil pour voir si on est parti
   plonge() {
+    const fond = -7.2,
+      guette = -3.75,
+      remonte = calme ? 2.5 : 4.6, // quand on préfère moins de mouvement, il ne joue pas à cache-cache
+      eclabousse = (v, n) => {
+        sPlouf(v);
+        for (let i = 0; i < n; i++) onde(rr(1.5, 6), rr(-3.5, -1), 0.9, 16);
+      };
     sVoix([4, 3], 0.07);
-    anim(
-      0.75,
-      (u) => {
-        E.oy = -7.2 * u * u;
-        if (u > 0.5 && !E.v2) {
-          E.v2 = 1;
-          sPlouf(0.42);
-          for (let i = 0; i < 5; i++) onde(rr(1.5, 6), rr(-3.5, -1), 0.9, 16);
-        }
-      },
-      () => {
-        E.v2 = 0;
-        anim(
-          1.25,
-          (u) => {
-            E.oy = mix(-7.2, 0, ezb(u));
-            if (u > 0.18 && !E.v2) {
-              E.v2 = 1;
-              sPlouf(0.38);
-              gouttes(6, [2, 0.4, -1.4], 1.4);
-            }
-          },
-          () => {
-            E.v2 = 0;
-          },
-          1.5,
-        );
-      },
-      0.25,
-    );
+    E.oc = 1.4;
+    E.saut.w += 2.4;
+    fermerYeux(0.4, 1.3, false);
+    apres(0.6, () => (E.oc = 0.6));
+    anim(0.75, (u) => (E.oy = fond * u * u), null, 0.25);
+    apres(0.8, () => eclabousse(0.42, 5));
+    if (!calme) {
+      apres(1.7, () => {
+        poses('oy', [0, fond], [0.7, guette], [2.05, guette], [2.4, fond]);
+        cibleR = () => [-9, 0.4, 5];
+        sGoutte(260, 0.08);
+        onde(0.3, -2, 0.6, 9);
+      });
+      apres(2.75, () => (cibleR = () => [9, 0.4, 5]));
+      apres(3.35, () => {
+        // vu
+        cibleR = () => vous(0.6);
+        E.wc = 1.3;
+        E.nb = 0.1;
+        sVoix([5], 0.05);
+      });
+      apres(3.95, () => {
+        E.wc = 1;
+        cibleR = null;
+        sPlouf(0.2);
+        onde(0.6, -2, 0.8, 14);
+      });
+    }
+    // et il remonte pour de bon
+    fermerYeux(remonte - 0.45, remonte + 0.65);
+    anim(1.25, (u) => (E.oy = mix(fond, 0, ezb(u))), null, remonte);
+    apres(remonte + 0.22, () => {
+      eclabousse(0.38, 0);
+      gouttes(6, [2, 0.4, -1.4], 1.4);
+    });
   },
   content() {
     E.saut.w += 6;
@@ -234,30 +280,33 @@ const GESTES = {
     apres(1.2, () => (E.wc = 1));
     E.agit = Math.max(E.agit, 0.4);
   },
+  // il admire sa nouvelle couleur, puis attend votre avis
+  admire() {
+    GESTES.content();
+    cibleR = () => [2.8, 1.2, 0];
+    apres(1.3, () => (cibleR = () => vous(1.4)));
+    apres(3, () => (cibleR = null));
+  },
+  // un compliment : il détourne les yeux, puis revient vers vous
   rougit() {
     E.wc = 1.2;
     E.penche = 0.2;
     E.saut.w += 3;
     sVoix([4, 5, 4], 0.07);
+    cibleR = () => [-4.5, -0.6, 4];
+    apres(1.35, () => (cibleR = () => vous(1.4)));
     apres(3.4, () => {
       E.wc = 1;
       E.penche = 0;
+      cibleR = null;
     });
   },
-  triste() {
-    E.pc = 0.9;
-    E.penche = -0.16;
-    E.saut.w -= 7;
-    sVoix([2, 1, 0], 0.07);
-    apres(3.4, () => {
-      E.pc = 0;
-      E.penche = 0;
-    });
-  },
+  // il s'incline : on voit sa fêlure, et l'intérieur
   tete() {
     E.oc = 2.1;
     E.wc = 1.1;
     cibleR = () => [0, -1.4, 7];
+    poses('hoche', [0, 0], [0.7, 0.26], [2.7, 0.26], [3.5, 0]);
     E.agit = 0.5;
     apres(3.4, () => {
       E.oc = 0.6;
@@ -282,68 +331,72 @@ const GESTES = {
     });
   },
   // ceux qu'on ne trouve qu'en cherchant
+  // un sursaut : il se tasse, les yeux fermés, et bondit, les yeux grands ouverts
   bouh() {
-    E.wc = 1.36;
-    E.oc = 2.4;
-    E.cc = 1.5;
-    E.saut.w += 20;
-    E.nb = 2;
-    LA.w += 1.7;
-    sVoix([6, 6, 5], 0.1);
-    cibleR = () => [0, 1.4, 9];
-    apres(0.5, () => {
+    Object.assign(E, { closC: 1, cc: 0.8, oc: 0.2, vif: 1.8 });
+    E.saut.w -= 7;
+    cibleR = () => vous(1.4);
+    apres(0.12, () => {
+      Object.assign(E, { closC: 0, wc: 1.36, oc: 2.4, cc: 1.5 });
+      E.saut.w += 25;
+      LA.w += 1.7;
+      sVoix([6, 6, 5], 0.1);
+    });
+    apres(0.62, () => {
       E.cc = 1;
+      E.vif = 1;
       sPlouf(0.42);
       for (let i = 0; i < 5; i++) onde(rr(1, 5.5), rr(-3, -0.6), 0.85, -22);
       gouttes(6, [2.2, 3.6, -1.2], 1.5);
       for (let i = 0; i < 5; i++) teinte(rr(-1, 4.5), rr(-2.2, 0.2), 1.1, -6);
     });
-    apres(1.7, () => {
+    apres(1.8, () => {
       E.wc = 1;
       E.oc = 0.6;
+      E.nb = 0; // il n'en revient pas : il cligne deux fois
     });
-    apres(3, () => (cibleR = null));
+    apres(2.15, () => (E.nb = 0));
+    apres(3.1, () => (cibleR = null));
   },
+  // « ah... ah... » : la tête part en arrière, les yeux se plissent. Puis tout part d'un coup, les yeux fermés
   atchoum() {
-    E.penche = 0.24;
-    E.pc = 0.5;
-    E.saut.w -= 4;
     sVoix([1, 2, 3], 0.05);
-    apres(0.8, () => {
-      E.penche = -0.12;
-      E.pc = 0;
-      E.cc = 1.7;
-      E.oc = 2;
-      E.saut.w -= 15;
-      E.wc = 1.12;
+    Object.assign(E, { pc: 0.55, wc: 0.94, oc: 1.1 });
+    poses('penche', [0, 0], [0.5, 0.16], [0.82, 0.16], [1.1, -0.06], [1.7, 0]);
+    poses('hoche', [0, 0], [0.3, -0.2], [0.44, -0.14], [0.76, -0.42], [0.84, -0.42], [0.98, 0.42], [1.25, 0.3], [1.9, 0]);
+    E.saut.w += 1.4;
+    apres(0.44, () => (E.saut.w += 2.2));
+    fermerYeux(0.76, 1.34);
+    apres(0.84, () => {
+      Object.assign(E, { pc: 0, wc: 1, oc: 2.2, cc: 1.9, vif: 2.2 });
+      E.saut.w -= 16;
+      HD[2].w += 4;
       sPlouf(0.3);
       gouttes(6, versMonde([0, 0.9, 0.4]), 1.7);
       onde(1, 1, 1.2, -28);
       onde(-0.5, 2, 0.8, -14);
       LA.w -= 1.1;
     });
-    apres(1.25, () => {
-      E.cc = 1;
-      E.oc = 0.6;
-      E.penche = 0;
-    });
-    apres(1.9, () => (E.wc = 1));
+    apres(1.3, () => Object.assign(E, { cc: 1, oc: 0.6, vif: 1 }));
   },
   pluie() {
     averse(30, false);
     cibleR = () => [-1, 7, 2];
     E.oc = 1.5;
-    LT.remp = 0.85;
+    const r = LT.remp;
+    LT.remp = Math.min(r, 0.85);
+    GESTE.fin = () => (LT.remp = r);
+    for (const t of [0.9, 1.7, 2.9, 3.8]) apres(t, () => (E.nb = 0)); // une goutte dans l'oeil
     apres(4.6, () => {
       cibleR = null;
       E.oc = 0.6;
-      if (!L.id && !L.occ) LT.remp = 1.25;
+      LT.remp = r;
     });
   },
   fete() {
     averse(46, true, 6.6);
     GESTES.danse();
-    rappel(GESTES.chante, 3.9);
+    rappel(GESTES.chante, 4.5);
     const k = (Math.random() * PAL.length) | 0;
     for (let i = 0; i < 8; i++)
       rappel(
@@ -353,27 +406,33 @@ const GESTES = {
         1 + i * 0.8,
       );
   },
+  // on le chatouille : ses yeux rient, et tout son corps avec
   rire() {
+    Object.assign(HUM, { n: 'content', t: 1.7 });
+    cibleR = () => vous(1.4);
     anim(
-      1.3,
-      (u) => (E.danse = Math.sin(u * PI) * 0.42),
-      () => (E.danse = 0),
+      1.5,
+      (u) => {
+        E.rythme = u * 1.5 * 7;
+        E.danse = ss(0, 0.2, u) * (1 - ss(0.55, 1, u)) * 0.6;
+        E.penche = 0.16 * E.danse * Math.cos(E.rythme + 1.3);
+      },
+      () => {
+        E.danse = E.penche = 0;
+        cibleR = null;
+      },
     );
     for (let i = 0; i < 5; i++)
       apres(i * 0.17, () => {
         E.saut.w += 2.2;
+        E.oc = i % 2 ? 0.7 : 1.4;
         sVoix([5 - (i % 2), 4 + (i % 2)], 0.06);
       });
-    E.wc = 1.14;
-    apres(1.4, () => (E.wc = 1));
+    apres(0.95, () => (E.oc = 0.6));
   },
+  // un vrai « non » de la tête, sans se presser
   non() {
-    [0.16, -0.16, 0.12, -0.06, 0].forEach((v, i) =>
-      apres(i * 0.16, () => {
-        E.penche = v;
-        HD[0].w += v * 18;
-      }),
-    );
+    poses('tourne', [0, 0], [0.26, 0.5], [0.68, -0.5], [1.06, 0.36], [1.4, -0.16], [1.75, 0]);
     sVoix([1, 1], 0.07);
   },
 };
@@ -604,7 +663,7 @@ const REP = {
     geste() {
       GESTES.plonge();
     },
-    duree: 5,
+    duree: 7.4,
     d: 'C’était du code. En tombant, il a fondu.',
   }),
   murs: () => ({
@@ -817,7 +876,7 @@ const REP = {
       garde: h !== -3,
       ink: { ...ink, plis: 0.93 },
       geste() {
-        GESTES.content();
+        GESTES.admire();
       },
       d:
         h === -3
@@ -861,7 +920,7 @@ const REP = {
     geste() {
       GESTES.plonge();
     },
-    duree: 5,
+    duree: 7.4,
     d: 'Personne ici.',
   }),
   bouh: () => ({

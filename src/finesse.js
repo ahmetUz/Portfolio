@@ -86,7 +86,7 @@ async function etalonner(avance) {
         Object.assign(C, CT);
         LUM.lamp = 1;
         Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
-        vivre(1 / 60, 0);
+        vivre(1 / 60, etats(0));
         taille(mp);
         if (tout) repeter();
         dessine();

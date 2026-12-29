@@ -221,7 +221,8 @@ const sPlouf = (v = 0.3) => {
     bruit(900, 500, 0.14, 0.08, 1, 'bandpass', 0.03);
   };
 /* sa voix : un petit fredonnement */
-const sVoix = (n = [0, 2], v = 0.075) =>
+const sVoix = (n = [0, 2], v = 0.075) => {
+  E.notes = calme ? 0 : n.length; // sa couronne frémit en même temps, même quand le son est coupé
   jouer((c, t) => {
     const o = c.createOscillator(),
       f = c.createBiquadFilter(),
@@ -254,6 +255,7 @@ const sVoix = (n = [0, 2], v = 0.075) =>
     o.stop(e + 0.3);
     l.stop(e + 0.3);
   });
+};
 function volume(on) {
   SON.on = on;
   if (on) {

@@ -15,7 +15,10 @@ const E = {
   look: [0, 0],
   lc: [0, 0],
   blink: 0,
-  nb: 2,
+  nb: 2, // dans combien de temps il cligne
+  cl: -1, // où en est ce clignement, de 0 à 1 ; -1 : ses yeux sont ouverts
+  clos: 0, // il garde les yeux fermés, de 0 à 1
+  closC: 0,
   wide: 1,
   wc: 1,
   pen: 0,
@@ -25,6 +28,10 @@ const E = {
   joie: 0, // les yeux qui sourient, de 0 à 1
   joieC: 0,
   elan: [0, 0, 0], // sa tête suit le mouvement avec un léger retard : lacet, tangage, roulis
+  tourne: 0, // ce qu'un geste ajoute à son regard : il tourne la tête (non), la hoche, la penche
+  hoche: 0,
+  penche: 0,
+  vif: 1, // au-dessus de 1, sa tête bouge plus vite : un sursaut, un éternuement
   ouv: 0.35,
   oc: 0.35,
   cour: 0,
@@ -38,8 +45,10 @@ const E = {
   enc: [0.02, 0.02, 0.03],
   enb: [0.02, 0.02, 0.03],
   iris: [0.03, 0.035, 0.05],
-  agit: 0,
-  tou: [0, 0, 0, 0],
+  agit: 0, // ce qui le remue, et ce qu'on en voit
+  remous: 0,
+  tou: [0, 0, 0, 0], // là où on le touche
+  creux: [0, 0, 0, 0],
   fo: 0,
   fg: nb(),
   fgc: 0,
@@ -63,7 +72,9 @@ const E = {
   tgc: 0,
   tt: { c: [0, 1, -3], h: [1, 1], u: 0.02, R: 0.3, top: 1, px: 0 },
   gh: 2,
-  danse: 0,
+  danse: 0, // de combien il se balance, et où il en est dans la mesure
+  rythme: 0,
+  notes: 0, // les notes qu'il lui reste à dire : voir sVoix, dans son.js
 };
 const EL = [...Array(4)].map(() => [...Array(6)].map(() => nb())),
   AB = [...Array(3)].map(() => [...Array(4)].map(() => [...Array(4)].map(() => nb()))),
@@ -71,6 +82,55 @@ const EL = [...Array(4)].map(() => [...Array(6)].map(() => nb())),
   GO = [...Array(6)].map(() => ({ p: [0, 0, 0], v: [0, 0, 0], r: 0 }));
 let MR = [1, 0, 0, 0, 1, 0, 0, 0, 1],
   neuf = true; // MR : tête -> monde, en colonnes
+/* ce qui bouge chez lui part doucement et se pose doucement : on garde donc la vitesse de chaque chose.
+   doux : elle rejoint c sans le dépasser, w dit à quelle allure. amortir : pareil, pour chaque nombre d'un tableau, v garde les vitesses.
+   flotte : elle le dépasse un peu, et revient. C'est pour les éclats de sa couronne */
+const VIT = {
+    wide: 0,
+    pen: 0,
+    peine: 0,
+    joie: 0,
+    clos: 0,
+    ouv: 0,
+    cour: 0,
+    remous: 0,
+    hk: 0,
+    look: [0, 0],
+    rot: [0, 0, 0],
+    elan: [0, 0, 0],
+    creux: [0, 0, 0, 0],
+    f: '', // la forme qu'il a, et depuis quand
+    tf: 9,
+  },
+  // sa tête prend du retard sur son cou : [quel axe la pousse, combien, jusqu'où], pour le lacet, le tangage et le roulis
+  ELAN = [
+    [0, 0.05, 0.14],
+    [1, 0.03, 0.12],
+    [0, 0.07, 0.17],
+  ],
+  elanC = [0, 0, 0],
+  doux = (k, c, w, dt) => {
+    const x = E[k] - c,
+      n = (VIT[k] + w * x) * dt,
+      e = Math.exp(-w * dt);
+    VIT[k] = (VIT[k] - w * n) * e;
+    E[k] = c + (x + n) * e;
+  },
+  amortir = (o, c, v, w, dt) => {
+    const e = Math.exp(-w * dt);
+    for (let i = 0; i < o.length; i++) {
+      const x = o[i] - c[i],
+        n = (v[i] + w * x) * dt;
+      v[i] = (v[i] - w * n) * e;
+      o[i] = c[i] + (x + n) * e;
+    }
+  },
+  flotte = (k, c, w, dt) => {
+    VIT[k] += ((c - E[k]) * w - VIT[k] * 1.25) * w * dt;
+    E[k] += VIT[k] * dt;
+  },
+  // un battement, de 0 à 1 : la paupière tombe vite, reste close un instant, et remonte plus doucement
+  paupiere = (u) => ss(0, 0.3, u) * (1 - ss(0.42, 1, u));
 const versMonde = (q) => [
   HD[0].v + E.hk * (MR[0] * q[0] + MR[3] * q[1] + MR[6] * q[2]),
   HD[1].v + E.hk * (MR[1] * q[0] + MR[4] * q[1] + MR[7] * q[2]),
@@ -85,7 +145,7 @@ function etats(t) {
     b = Math.sin(t * 1.15) * 0.03 * o * E.resp,
     b2 = Math.sin(t * 1.15 - 0.7) * 0.03 * o * E.resp,
     da = E.danse || 0,
-    sw = Math.sin(t * 0.53) * 0.07 * o + Math.sin(t * 5.2) * 0.42 * da * o,
+    sw = Math.sin(t * 0.53) * 0.07 * o + Math.cos(E.rythme + 1.38) * 0.42 * da * o, // 1.38 : son corps suit avec un quart de temps de retard
     r = {};
   if (E.f === 'corps') {
     r.el = [
@@ -287,28 +347,34 @@ function etats(t) {
       const a = r.ab[B.i],
         s = a[0],
         p = [B.p[0] - E.x, B.p[1] - E.oy, B.p[2] - E.z],
-        m = B.m ?? 1,
         f = clamp(3.4 / Math.hypot(p[0] - s[0], p[1] - s[1], p[2] - s[2]), 0.55, 1),
         q = [0, 1, 2].map((i) => mix(s[i], p[i], 0.36)),
         u = [0, 1, 2].map((i) => mix(s[i], p[i], 0.74));
       const cr = B.c ?? -1.3 - 0.5 * Math.max(0, p[1] + E.oy - 2.6);
       q[1] += cr;
       u[1] += cr * 0.62;
-      s[1] -= 0.35 * m;
-      a[1] = [...q, 0.4 * f];
-      a[2] = [...u, 0.29 * f];
-      a[3] = [...p, (B.r ?? 0.2) * mix(1, f, 0.5)];
+      // m : de 0, le bras pend, à 1, il est tendu vers p
+      [
+        [s[0], s[1] - 0.35, s[2], s[3]],
+        [...q, 0.4 * f],
+        [...u, 0.29 * f],
+        [...p, (B.r ?? 0.2) * mix(1, f, 0.5)],
+      ].forEach((v, i) => (a[i] = a[i].map((c, j) => mix(c, v[j], B.m ?? 1))));
     }
   return r;
 }
-function vivre(dt, t) {
-  const r = etats(t);
-  r.k *= E.lent * E.lent; // lent : en dessous de 1, sa matière prend son temps pour changer de forme
-  r.d *= E.lent;
-  const ox = E.x,
-    oy = E.oy + E.saut.v,
-    oz = E.z,
-    O = [ox, oy, oz];
+/* r : ce que rend etats(). Une image avance en deux ou trois petits pas, mais on ne le calcule qu'une fois */
+function vivre(dt, r) {
+  // quand il change de forme, sa matière met un instant à prendre son élan : il ne part jamais d'un coup
+  if (E.f !== VIT.f) {
+    VIT.f = E.f;
+    VIT.tf = 0;
+  }
+  VIT.tf += dt;
+  // lent : en dessous de 1, sa matière prend son temps pour changer de forme
+  const raide = r.k * E.lent * E.lent * mix(0.3, 1, ss(0, 0.2, VIT.tf)),
+    frein = r.d * E.lent,
+    O = [E.x, E.oy + E.saut.v, E.z];
   res(E.saut, 0, 120, 9, dt);
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 6; j++) {
@@ -317,9 +383,10 @@ function vivre(dt, t) {
       if (neuf) {
         o.v = c;
         o.w = 0;
-      } else res(o, c, j < 3 ? r.k * (1 - i * 0.1) : r.k * 0.9, j < 3 ? r.d * 0.92 : r.d * 0.72, dt);
+      } else res(o, c, j < 3 ? raide * (1 - i * 0.1) : raide * 0.9, j < 3 ? frein * 0.92 : frein * 0.72, dt);
       if (j > 2) o.v = Math.max(o.v, 0.06);
     }
+  const tendu = E.bras ? (E.bras[0].m ?? 1) : 0; // un bras tendu est plus ferme
   for (let a = 0; a < 3; a++)
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 4; j++) {
@@ -332,8 +399,8 @@ function vivre(dt, t) {
           res(
             o,
             c,
-            j < 3 ? r.k * (0.95 - i * 0.14) * (E.bras && a === 0 ? 2.3 : 1) : r.k,
-            j < 3 ? r.d * (0.88 - i * 0.05) * (E.bras && a === 0 ? 1.75 : 1) : r.d,
+            j < 3 ? raide * (0.95 - i * 0.14) * (a ? 1 : 1 + 1.3 * tendu) : raide,
+            j < 3 ? frein * (0.88 - i * 0.05) * (a ? 1 : 1 + 0.75 * tendu) : frein,
             dt,
           );
         if (j > 2) o.v = Math.max(o.v, 0.05);
@@ -343,39 +410,55 @@ function vivre(dt, t) {
     if (neuf) {
       HD[j].v = c;
       HD[j].w = 0;
-    } else res(HD[j], c, r.k * 0.92, r.d * 0.95, dt);
+    } else res(HD[j], c, raide * 0.92, frein * 0.95, dt);
   }
   res(E.gp, E.gpc, 54, 8.6, dt);
   res(E.fg, complet ? E.fgc : 0, 46, 7.0, dt); // complet : voir completer(), dans gl.js
   res(E.fs, E.fsc, 60, 8, dt);
   res(E.tg, E.tgc, 52, 7.6, dt);
-  const f = (k, v) => 1 - Math.exp(-k * dt);
-  for (let i = 0; i < 3; i++) E.rot[i] += (E.rc[i] - E.rot[i]) * f(5.5);
-  for (let i = 0; i < 2; i++) E.look[i] += (E.lc[i] - E.look[i]) * f(11);
-  E.wide += (E.wc + ATT.w - E.wide) * f(9);
-  E.pen += (E.pc - E.pen) * f(6);
-  E.peine += (E.peineC - E.peine) * f(2.6);
-  E.joie += (E.joieC - E.joie) * f(7);
-  E.ouv += (E.oc + ATT.o - E.ouv) * f(4.5);
-  E.cour += (E.cc - E.cour) * f(3.2);
+  amortir(E.look, E.lc, VIT.look, 20, dt); // les yeux d'abord, la tête ensuite
+  amortir(E.rot, E.rc, VIT.rot, 9.2 * E.vif, dt);
+  doux('wide', E.wc + ATT.w, 15, dt);
+  doux('pen', E.pc, 11, dt);
+  doux('peine', E.peineC, 4.6, dt);
+  doux('joie', E.joieC, 12, dt);
+  doux('clos', E.closC, 26, dt);
+  // il n'a pas de bouche : quand il parle, sa couronne frémit à chaque note
+  if (E.notes > 0) {
+    const n = Math.floor(E.notes);
+    E.notes -= dt / 0.2;
+    if (E.notes > 0 && Math.floor(E.notes) < n) VIT.ouv += 1.8;
+  }
+  // ses éclats ne sont pas collés : quand il tombe, ils se soulèvent ; quand il monte, ils se tassent
+  flotte('ouv', Math.min(2.6, (E.oc + ATT.o) * (1 - 0.6 * Math.tanh(HD[1].w * 0.12))), 7, dt);
+  flotte('cour', E.cc, 5.4, dt);
   E.quan += clamp(E.qc - E.quan, -E.qv * dt, E.qv * dt);
   E.agit *= Math.exp(-dt * 2.1);
+  doux('remous', E.agit, 18, dt);
+  // le doigt s'enfonce en lui, sans marche d'escalier ; d'une touche à l'autre, le creux glisse
   E.tou[3] *= Math.exp(-dt * 2.6);
-  E.nb -= dt;
-  if (E.nb < 0) {
-    const d = 0.2 + 0.28 * E.peine; // triste, il cligne lentement
-    E.blink = Math.sin(clamp(-E.nb / d) * PI);
-    if (E.nb < -d) {
-      E.blink = 0;
+  if (E.creux[3] < 0.02) for (let i = 0; i < 3; i++) E.creux[i] = E.tou[i];
+  amortir(E.creux, E.tou, VIT.creux, 28, dt);
+  // un clignement commencé va toujours au bout : en demander un autre ne le fait ni sauter, ni rester à moitié fermé
+  if (E.cl < 0 && (E.nb -= dt) < 0) E.cl = 0;
+  if (E.cl >= 0) {
+    E.cl += dt / (0.28 + 0.3 * E.peine); // triste, il cligne lentement
+    E.blink = paupiere(E.cl);
+    if (E.cl >= 1) {
+      E.cl = -1;
       E.nb = rnd() < 0.18 ? 0.16 : 2.2 + rnd() * 3.8;
     }
   }
   // rotation de la tête : lacet, tangage, roulis, plus un peu d'inertie
   // même lancée, elle ne penche jamais de plus d'une dizaine de degrés, et jamais d'un coup
-  const elan = (i, v, m) => (E.elan[i] += (m * Math.tanh(v / m) - E.elan[i]) * f(8)),
-    y = E.rot[0] + elan(0, HD[0].w * 0.05, 0.14),
-    x = E.rot[1] - elan(1, HD[1].w * 0.03, 0.12),
-    z = E.rot[2] - elan(2, HD[0].w * 0.07, 0.17),
+  for (let i = 0; i < 3; i++) {
+    const a = ELAN[i];
+    elanC[i] = a[2] * Math.tanh((HD[a[0]].w * a[1]) / a[2]);
+  }
+  amortir(E.elan, elanC, VIT.elan, 13, dt);
+  const y = E.rot[0] + E.elan[0],
+    x = E.rot[1] - E.elan[1],
+    z = E.rot[2] - E.elan[2],
     cy = Math.cos(y),
     sy = Math.sin(y),
     cx = Math.cos(x),
@@ -429,18 +512,19 @@ const regarde = (p, d = 1) => {
 /* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point */
 function eclats() {
   const { sin, cos } = Math,
+    ouv = Math.max(0.03, E.ouv), // même tassés, ils ne rentrent pas dans la tête
     eA = [],
     eB = [];
   for (let i = 0; i < 4; i++) {
     const f = i * 1.5708 + 0.55 + 0.22 * sin(i * 2.7),
       h = 0.75 + 0.05 * sin(i * 5.1),
       bob = sin(T * (0.6 + 0.12 * i) + i * 2.1),
-      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * E.ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
+      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
       haut =
-        (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * E.ouv +
+        (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * ouv +
         0.012 +
         E.cour * (0.03 + 0.05 * sin(i * 1.9)),
-      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * E.ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
+      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
     eA.push(cos(f), sin(f), ecart, haut);
     eB.push(cos(a), sin(a), cos(h), sin(h));
   }
@@ -538,9 +622,9 @@ function forme_() {
     hc: [HD[0].v, HD[1].v, HD[2].v],
     ...eclats(),
     M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
-    tou: E.tou,
+    tou: E.creux,
     kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5 * petit(),
-    amp: (0.014 + E.agit * 0.11) * petit(),
+    amp: (0.014 + E.remous * 0.11) * petit(),
     hk: E.hk,
     ouv: E.ouv,
     cour: E.cour,
@@ -554,7 +638,7 @@ function forme_() {
     quan: E.quan,
     sepa: E.sepa,
     haut: E.haut,
-    blink: clamp(E.blink),
+    blink: clamp(Math.max(E.blink, E.clos)),
     wide: E.wide * (1 + 0.1 * E.peine),
     plis: E.plis,
     pen: E.pen,

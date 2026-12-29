@@ -90,7 +90,7 @@ function rouler(E_, x, dt) {
   if (monde && E_.vue > 0.985) E_.joie += dt;
   if (E_.joie > 0) body.classList.add('monde'); // le bouton s'allume quand il arrive au bout
   const j = E_.joie,
-    plonge = clamp((j - 1.2) / 0.6),
+    plonge = clamp((j - 1.24) / 0.56),
     v = clamp(E_.vit * 2.2);
   let X = mix(x0, x1, E_.vue),
     haut = 0,
@@ -101,17 +101,19 @@ function rouler(E_, x, dt) {
     regard = [0.7 * v, 0];
   haut = Math.abs(Math.sin(tour * 1.5)) * 20 * v;
   if (j > 0) {
-    // un saut avec un tour complet, un atterrissage mou, puis il plonge sous l'écran
-    const saut = clamp(j / 0.62),
-      mou = clamp((j - 0.62) / 0.22),
+    // il se ramasse, saute en faisant un tour complet, atterrit mollement, se ramasse encore et plonge sous l'écran
+    E_.tour0 ??= tour; // il finit son tour d'où il en était
+    const roule = 1 - ss(0, 0.12, j),
+      saut = clamp((j - 0.15) / 0.58),
+      mou = clamp((j - 0.73) / 0.24),
       e = Math.sin(saut * PI),
-      m = Math.sin(mou * PI);
-    haut = e * 132;
-    tour = 4 * PI + 2 * PI * ezi(saut);
-    sx = 1 - 0.09 * e + 0.17 * m;
-    sy = 1 + 0.11 * e - 0.2 * m;
-    grand = 1 + 0.16 * ss(0.5, 0.8, j);
-    regard = [0, -0.3 * ss(0.6, 0.9, j)];
+      m = Math.sin(mou * PI) + 0.62 * Math.sin(clamp(j / 0.15) * PI) + 0.5 * Math.sin(clamp((j - 1.06) / 0.18) * PI);
+    haut = haut * roule + e * 132;
+    tour = mix(E_.tour0, 4 * PI, ss(0, 0.15, j)) + 2 * PI * ezi(saut);
+    sx = 1 + 0.07 * v * roule - 0.09 * e + 0.17 * m;
+    sy = 1 - 0.07 * v * roule + 0.11 * e - 0.2 * m;
+    grand = 1 + 0.16 * ss(0.6, 0.9, j);
+    regard = [regard[0] * roule, -0.3 * ss(0.7, 1, j)];
     if (plonge > 0) {
       haut = 330 * plonge - 700 * plonge * plonge;
       X = mix(X, 930, ezi(plonge));
@@ -156,6 +158,6 @@ function rouler(E_, x, dt) {
   x.beginPath();
   x.rect(0, 34, 1200, 658);
   x.clip();
-  tete2D(x, X, sol - r * 0.95 - haut, r, { tour, sx, sy, grand, regard, cligne: E_.cli });
+  tete2D(x, X, sol - r * 0.95 * sy - haut, r, { tour, sx, sy, grand, regard, cligne: E_.cli });
   x.restore();
 }

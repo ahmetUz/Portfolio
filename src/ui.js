@@ -740,6 +740,11 @@ cv.addEventListener('pointerdown', () => {
     HD[0].w += (HD[0].v - p[0]) * 0.9;
     E.wc = 1.14;
     apres(0.5, () => (E.wc = 1));
+    // le doigt dans l'oeil : il les ferme, un instant
+    if ([-0.375, 0.375].some((x) => Math.hypot(...versMonde([x, -0.17, 0.9]).map((v, i) => v - p[i])) < 0.38 * E.hk)) {
+      E.closC = 1;
+      apres(0.45, () => (E.closC = 0));
+    }
     sGoutte(300 + rnd() * 160, 0.16);
     if (rnd() < 0.4) sVoix([(rnd() * 4) | 0, (rnd() * 5) | 0], 0.05);
     gouttes(2, p, 0.7);
@@ -749,11 +754,11 @@ cv.addEventListener('pointerdown', () => {
       if (CHA.length === 6) {
         finConte();
         dire('Ça chatouille.');
-        GESTES.rire();
+        faire(GESTES.rire);
       } else if (CHA.length === 14) {
         CHA = [];
         dire('Je reviens quand vous aurez fini.');
-        GESTES.plonge();
+        faire(GESTES.plonge);
       }
     }
     return;

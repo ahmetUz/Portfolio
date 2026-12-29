@@ -471,7 +471,7 @@ function rendre(g) {
 
 /* ---- lui, quand on lui confie quelque chose ---- */
 function boire(g) {
-  if (E.quan > 0.5 && E.f === 'corps') teindre(g, 0.5);
+  if (E.quan > 0.04) teindre(g, 0.5); // il lui reste de la couleur : elle vire à la nouvelle, sans sauter
   else {
     E.enc = [...g.enc];
     E.enb = [...g.enb];
@@ -535,8 +535,41 @@ function jour() {
   E.irT = null;
   sClic();
 }
+/* un geste (il danse, il éternue...) : tout ce qu'il programme porte le même fil. On peut donc l'arrêter n'importe quand */
+const GESTE = { fil: 0, fin: null }; // fin : ce qu'il faut remettre en place, en plus de lui, s'il ne va pas au bout
+function faire(geste) {
+  cesser();
+  const av = fil;
+  GESTE.fin = null;
+  GESTE.fil = fil = ++fils;
+  geste();
+  fil = av;
+}
+/* il s'arrête au milieu de son geste, et se remet droit, d'où qu'il soit */
+function cesser() {
+  const n = TL.length;
+  TL = TL.filter((a) => a.fil !== GESTE.fil);
+  if (!GESTE.fil || TL.length === n) return void (GESTE.fil = 0); // il avait déjà fini
+  GESTE.fil = 0;
+  const av = fil,
+    { oy } = E,
+    { tire } = LA;
+  fil = 0;
+  finConte();
+  cibleR = null;
+  Object.assign(E, { danse: 0, penche: 0, tourne: 0, hoche: 0, vif: 1, oc: 0.6, cc: 1, wc: 1, pc: 0, closC: 0, bras: null });
+  if (oy) anim(0.4 + 0.08 * Math.abs(oy), (u) => (E.oy = mix(oy, 0, ezi(u))));
+  if (tire) anim(0.2, (u) => (LA.tire = tire * (1 - u)));
+  if (LA.en) montrerLampe(false);
+  if (LT.ecl) jour();
+  GESTE.fin?.();
+  fil = av;
+}
+/* il rend la couleur de ce qu'il a bu */
+const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 /* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
 function couper() {
+  cesser();
   if (!L.occ) return;
   TL = TL.filter((a) => a.fil !== L.fil);
   fil = 0;
@@ -551,6 +584,9 @@ function couper() {
     // il n'avait pas encore fondu : c'est comme s'il n'avait rien commencé
     if (L.id) laisser();
     compo(false);
+    apres(2.4, () => {
+      if (!L.id && !L.occ && !GESTE.fil && E.qc) rincer(); // on ne lui a rien demandé d'autre
+    });
   } else if (E.f === 'flaque') {
     Object.assign(E, { fgc: 0, tgc: 0, gpc: 0 });
     VOY.carte = '';
@@ -671,7 +707,7 @@ function arriver(R, av, v) {
     if (g.plis != null) E.plis = g.plis;
     apres(0.42, () => {
       ressentir(R.hum);
-      R.fait?.();
+      if (R.fait) faire(R.fait);
       if (R.d) dire(R.d, R.act);
     });
     apres(0.95, () => {
@@ -686,11 +722,7 @@ function arriver(R, av, v) {
     g.m = 'absent';
     if (!R.garde)
       apres(R.duree || 4.6, () => {
-        if (!L.id && !L.occ && E.qc && dernier === R) {
-          E.qv = 0.7;
-          E.qc = 0;
-          E.haut = 6;
-        }
+        if (!L.id && !L.occ && E.qc && dernier === R) rincer();
       });
     dernier = R;
     return;
@@ -1314,27 +1346,42 @@ function montrerLampe(v) {
   LA.en = v;
   if (vue === 'parle' && (!L.id || L.genre === 'geste')) cadreAtelier();
 }
-/* elle hésite, comme une vieille ampoule, puis elle prend */
+/* elle hésite, comme une vieille ampoule, puis elle prend. Sans fil : elle s'allume jusqu'au bout, même s'il passe à autre chose */
 function allumer() {
+  const av = fil;
+  fil = 0;
   LT.remp = 1.25;
   for (const [t, v] of calme ? [[0, 1]] : [[0, 0.6], [0.07, 0.1], [0.2, 0.8], [0.28, 0.35], [0.4, 1]])
     apres(t, () => {
       if (!LT.ecl) LT.lamp = v;
     });
+  fil = av;
 }
+/* là où est sa main : son bras se tend toujours à partir de là, et retombe sans lâcher d'un coup */
+const mainLa = () => AB[0][3].slice(0, 3).map((v) => v.v),
+  baisser = (B) =>
+    anim(
+      0.45,
+      (u) => (B.m = 1 - ezi(u)),
+      () => {
+        if (E.bras?.[0] === B) E.bras = null;
+      },
+    );
 /* il tire sur la lampe */
 function tirer(on, fin) {
   montrerLampe(true);
   cibleR = () => CORDE();
-  const B = { i: 0, p: CORDE(), m: 1, r: 0.19 };
+  const B = { i: 0, p: CORDE(), m: 0, r: 0.19 };
   apres(0.15, () => {
+    const a = mainLa();
     E.bras = [B];
     anim(
       0.85,
       (u) => {
         const q = CORDE();
         const e = ezi(u);
-        B.p = [mix(0.7, q[0], e), mix(0.9, q[1], e) - Math.sin(u * PI) * 0.4, mix(-1.4, q[2] + 0.1, e)];
+        B.p = [mix(a[0], q[0], e), mix(a[1], q[1], e) - Math.sin(u * PI) * 0.15, mix(a[2], q[2] + 0.1, e)];
+        B.m = e;
       },
       () => {
         anim(
@@ -1351,7 +1398,7 @@ function tirer(on, fin) {
             if (on) allumer();
             else Object.assign(LT, { lamp: 0, remp: 0.55 });
             apres(1, () => montrerLampe(false));
-            E.bras = null;
+            baisser(B);
             cibleR = null;
             E.nb = 0;
             E.agit = 0.5;
@@ -1661,6 +1708,35 @@ function presser() {
   ALLURE.clics++;
   return true;
 }
+/* ---- ses yeux vivent ----
+   Personne ne fixe un point sans bouger : ses yeux vont et viennent un peu autour de ce qu'il regarde, et de temps en temps il les lève vers le visiteur.
+   Quand son regard change franchement de direction, il cligne, comme nous */
+const OEIL = { x: 0, y: 0, t: 1, vous: 5, fixe: 0, ouvert: 0, lx: 0, ly: 0 }; // fixe : depuis quand il regarde le même point ; ouvert : depuis quand il n'a pas cligné ; vous : quand il lèvera les yeux
+function vivreYeux(dt) {
+  const [x, y] = E.lc,
+    d = Math.hypot(x - OEIL.lx, y - OEIL.ly);
+  OEIL.lx = x;
+  OEIL.ly = y;
+  if (calme) return;
+  OEIL.ouvert = Math.max(E.blink, E.clos) > 0.1 ? 0 : OEIL.ouvert + dt;
+  if (d > 0.5 && OEIL.ouvert > 0.8 && E.nb > 0.2) E.nb = 0.02;
+  OEIL.fixe = d > 0.02 ? 0 : OEIL.fixe + dt;
+  if (OEIL.fixe < 0.4) OEIL.x = OEIL.y = 0;
+  else if ((OEIL.t -= dt) < 0) Object.assign(OEIL, { t: rr(0.5, 2.4), x: rr(-0.36, 0.36), y: rr(-0.22, 0.22) });
+  E.lc[0] += OEIL.x;
+  E.lc[1] += OEIL.y;
+}
+const leveLesYeux = (dt) => {
+  if (calme || L.occ || (OEIL.vous -= dt) > 0) return false;
+  if (OEIL.vous < -2) OEIL.vous = rr(6, 12);
+  return true;
+};
+/* l'IA cherche, et lui aussi : ses yeux vont d'une idée à l'autre, là-haut, puis reviennent vers nous */
+const IDEES = [[-3.4, 3.2], [-1.9, 4.1], [3.1, 3.7], [0, 0.6], [2.2, 4.2], [-2.8, 3.6], [0, 0.6]];
+function chercheDesYeux() {
+  const [x, y] = IDEES[Math.floor(Math.max(0, T - (L.flaque ?? 0)) / 1.35) % IDEES.length];
+  return [HD[0].v + x, HD[1].v + y, x ? 3.5 : 9];
+}
 function regard(dt) {
   let c;
   attention(dt);
@@ -1678,16 +1754,18 @@ function regard(dt) {
   else if (surv) c = surv.P;
   else if (VOY.voit > 0.9 && vue === 'projets') c = etape().P; // ce qui vient de s'ouvrir, puis nous
   else if (VOY.voit > 0) c = [0, 1.6, 9];
+  else if (L.genre === 'attente' && !calme && vuP > 0.8) c = chercheDesYeux();
   else if (vuP < 4.5) c = mond(ptr[0], ptr[1], 3.5);
   // pas de curseur à suivre : il regarde le chat ; tant que le chat n'est pas là, il regarde le visiteur
   else
     c =
-      VB.mode === 'absente' || VB.mode === 'partie' ? [0, 2, 9] : mond(...pxp(VB.g[0].x.v, VB.g[0].y.v), 3.2);
+      VB.mode === 'absente' || VB.mode === 'partie' || leveLesYeux(dt) ? vous(2) : mond(...pxp(VB.g[0].x.v, VB.g[0].y.v), 3.2);
   frappe -= dt;
   E.neuve = Math.max(0, E.neuve - dt);
   regarde(c);
+  vivreYeux(dt);
   if (HUM.t > 0) E.rc[1] -= HUMEURS[HUM.n].menton || 0; // fier, il lève le menton
-  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + ATT.r + (E.penche || 0) + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
+  E.rc[2] = (E.f === 'corps' ? 0.1 : 0) + ATT.r + E.penche + (calme ? 0 : Math.sin(T * 0.43) * 0.03);
   if (E.f === 'nage' && VOY.n > 0.01) {
     // il regarde où il va, et se balance à peine
     E.rc[0] = mix(E.rc[0], VOY.cap, ss(0, 0.3, VOY.n));
@@ -1698,6 +1776,11 @@ function regard(dt) {
     E.rc[1] = Math.min(0.52, E.rc[1] + 0.2);
     E.lc[1] = Math.min(1, E.lc[1] + 0.35);
   }
+  // le geste s'ajoute à son regard : sa tête tourne ou se baisse, ses yeux restent sur ce qu'il regardait
+  E.rc[0] += E.tourne;
+  E.rc[1] += E.hoche;
+  E.lc[0] -= E.tourne * 1.4;
+  E.lc[1] += E.hoche * 0.8;
 }
 let surv = null,
   frappe = 0,
@@ -1709,9 +1792,14 @@ function pas(dt, eauAussi = true) {
   if (enHaut()) {
     ecranD_Ahmet(dt);
     if (scene === 'haut' && !RM.part) {
+      // il suit la souris. Sans elle, il lit ce qui s'écrit ; quand c'est fini, il nous regarde, et relit de temps en temps
       const v = vuP < 5 ? ptr : [0, 0],
-        q = dansVue(SCR[0] + 0.09, SCR[1] - 0.07);
-      ECR.rg = [clamp((v[0] - q[0]) * 1.6, -1, 1), clamp(-(v[1] - q[1]) * 1.6, -1, 1)];
+        q = dansVue(SCR[0] + 0.09, SCR[1] - 0.07),
+        lit = !calme && vuP >= 5 && ECR.joie > ROULE.joie && (ECR.n < PROG_L || T % 11 > 8.4),
+        c = lit
+          ? [clamp((ECR.cur[0] - 930) / 560, -1, 1), clamp((ECR.cur[1] - 600) / 400, -1, 1)]
+          : [clamp((v[0] - q[0]) * 1.6, -1, 1), clamp(-(v[1] - q[1]) * 1.6, -1, 1)];
+      amortir(ECR.rg, c, ECR.vrg, 13, dt);
     }
     RM.lampe = (RM.lampe ?? 1) + (RM.lamp - (RM.lampe ?? 1)) * (1 - Math.exp(-dt * 9));
     return;
@@ -1737,7 +1825,7 @@ function pas(dt, eauAussi = true) {
   // elle descend avec un peu d'élan, et remonte plus vite
   LA.vl += LA.bas ? ((filLampe() - LA.l) * 7.5 - LA.vl * 4) * dt : ((filLampe() - LA.l) * 18 - LA.vl * 8) * dt;
   LA.l += LA.vl * dt;
-  E.hk += ((E.hkc ?? E.hk) - E.hk) * f(5);
+  doux('hk', E.hkc ?? E.hk, 8.5, dt);
   {
     const i = E.irT || [0.03, 0.035, 0.05];
     for (let j = 0; j < 3; j++) E.iris[j] += (i[j] - E.iris[j]) * f(2);
@@ -1747,8 +1835,9 @@ function pas(dt, eauAussi = true) {
   vider(dt);
   voyager(dt);
   regard(dt);
-  const n = dt > 0.02 ? 3 : 2;
-  for (let i = 0; i < n; i++) vivre(dt / n, T);
+  const n = dt > 0.02 ? 3 : 2,
+    pose = etats(T);
+  for (let i = 0; i < n; i++) vivre(dt / n, pose);
   vieDesGouttes(dt);
   sculpter(dt);
   tombe(dt);
@@ -1814,17 +1903,19 @@ function seul() {
       cibleR = null;
       return;
     }
-    const B = { i: 0, p: [0.7, 0.6, -1.4], m: 1, r: 0.21 };
+    const B = { i: 0, p: mainLa(), m: 0, r: 0.21 },
+      a = B.p;
     E.bras = [B];
     anim(
       0.95,
       (u) => {
         const e = ezi(u);
         B.p = [
-          mix(0.7, g.P[0] + 0.12, e),
-          mix(0.6, g.P[1] - 0.3, e) - Math.sin(u * PI) * 0.4,
-          mix(-1.4, -1.15, e),
+          mix(a[0], g.P[0] + 0.12, e),
+          mix(a[1], g.P[1] - 0.3, e) - Math.sin(u * PI) * 0.15,
+          mix(a[2], -1.15, e),
         ];
+        B.m = e;
       },
       () => {
         if (L.id || L.occ || g.m !== 'libre') {
@@ -1838,9 +1929,7 @@ function seul() {
           (u) => {
             B.p = [g.P[0] + 0.12, g.P[1] - 0.3, g.P[2] - 0.15];
           },
-          () => {
-            E.bras = null;
-          },
+          () => baisser(B),
         );
       },
     );

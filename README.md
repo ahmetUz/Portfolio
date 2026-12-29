@@ -71,6 +71,16 @@ Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge
 
 Ses expressions sont dans `HUMEURS`, toujours dans `src/scene.js`.
 
+Ses gestes (danser, éternuer, plonger...) sont dans `GESTES`, dans `src/dialogue.js`. `faire(geste)` en lance un ; `cesser()` l'arrête au milieu et le remet droit, d'où qu'il soit. Un geste qui change autre chose que lui, la lumière par exemple, dit dans `GESTE.fin` comment la remettre. Pour un mouvement, on donne ses poses et leur instant, et il ralentit à chacune :
+
+```js
+poses('hoche', [0, 0], [0.7, 0.26], [2.7, 0.26], [3.5, 0]); // il baisse la tête, attend deux secondes, et la relève
+```
+
+`penche` incline sa tête, `hoche` la baisse, `tourne` la tourne, `oy` le fait monter ou descendre, `fermerYeux(a, b)` lui ferme les yeux de a à b.
+
+Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`), chaque chose garde sa vitesse. `doux` et `amortir` la mènent au but sans le dépasser, `flotte` la laisse dépasser un peu : c'est pour les éclats de sa couronne. Ses yeux arrivent avant sa tête, et ils ne restent jamais tout à fait immobiles : `vivreYeux()`, dans `src/scene.js`.
+
 ## Où se trouve quoi
 
 | Fichier | Rôle |
