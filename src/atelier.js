@@ -20,7 +20,7 @@ const ETAPES_ = ATELIER.etapes,
     invite: null, // il a posé une question, debout, et attend la réponse : ce qui nous amène (ouvre), s'il peut s'en occuper, ou la suite d'un renfort. mots : ce qu'on lui a déjà raconté
     cas: '', // 'projet', à lancer ; 'outil', à améliorer : ses questions en dépendent
     presque: null, // on lui a répondu, et c'est l'IA qui dira si c'est un projet. q : ce qu'on a écrit ; mots : ce qu'on avait dit avant
-    oui: false, // on lui a dit oui : pour ce projet, il ne redemande pas
+    oui: false, // on lui a dit oui : dès qu'on raconte quelque chose, il ne redemande pas
     pret: false, // il a fini de se cloner
     i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
     v: 0, // celui qui est devant : le même, une fois que celui d'avant est rentré sous l'eau
@@ -140,7 +140,9 @@ function commencer(mots = '', rep) {
     if (presque.mots) mots = presque.mots + '\n' + mots;
   }
   if (cas === 'outil') ATE.cas ||= cas;
-  if (enCours() || ATE.oui) return lancerAtelier(vide ? '' : mots);
+  // il avait choisi, puis il est parti sans rien raconter : s'il revient, il peut choisir autre chose
+  if (enCours() || ATE.dits.length || (ATE.oui && !vide)) return lancerAtelier(vide ? '' : mots);
+  Object.assign(ATE, { oui: false, cas: cas === 'outil' ? cas : '' });
   if (cas === 'renfort') return inviterProjet({ mots: '', renfort: precise(mots_nus(mots)) ? [sesMots(mots)] : [] }, rep);
   const projet_ = /\b(projet|idee|appli|site|creer|lancer)/.test(t),
     nom = mots && (projet_ ? 'Un projet' : 'Un problème');
@@ -315,6 +317,7 @@ function repondreRenfort(q, sur, de) {
   if (sur !== true) {
     if (/\?\s*$/.test(q) || (AILLEURS_.test(r.id) && evident(r, q))) return false;
     if (!R.length && NON_.test(t)) return pasMaintenant();
+    if (/^(oui|ok|d accord)$/.test(t)) return poserInvite(ATE.invite), true; // il n'a pas répondu à la question
   }
   entendu();
   suiteRenfort([...R, sur !== true && /^(non|nan|rien|on verra|aucune idee|(je |j )?(ne )?sais pas)\b/.test(t) ? ATELIER.plus_tard : sesMots(q)], de);
@@ -1072,12 +1075,12 @@ function quitterAtelier(suite) {
 }
 /* « on recommence » : tous replongent, il se relève, et il se clone à nouveau */
 function recommencer() {
-  Object.assign(ATE, vierge(), { oui: true });
+  Object.assign(ATE, vierge(), { oui: true, cas: ATE.cas });
   fermerAtelier();
   L.id = L.genre = '';
   taire();
   proposer([]);
-  apres(calme ? 0 : 0.3, () => !L.id && !L.occ && commencer());
+  apres(calme ? 0 : 0.3, () => !L.id && !L.occ && lancerAtelier(''));
 }
 /* les petits et leurs outils replongent, et plus rien de ce qui était prévu n'arrive. garde : la boule, elle, reste là */
 function fermerAtelier(garde = false) {
