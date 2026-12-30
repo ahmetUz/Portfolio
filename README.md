@@ -103,6 +103,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
 | `src/feuilleter.js` | d'une carte de projet à l'autre : les pastilles « Précédent » et « Suivant », et le défilement au bout de la carte |
 | `src/lecture.js` | ce que le visiteur a sous les yeux quand il pose une question, et le bouton pour y revenir |
+| `src/remplir.js` | écrire son mail, son message ou « réserve » dans la barre remplit le formulaire ; rien n'en part vers l'IA |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, où elle se tient, et ce qu'elle fait quand on la touche |
 | `src/retour.js` | « Retour » : la pile des écrans, et l'historique du navigateur |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |

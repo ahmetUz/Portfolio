@@ -106,10 +106,6 @@ const precis = (a) => !!a && Object.values(a).some((x) => x != null);
 function viser(a = RDV.voulu) {
   RDV.voulu = null;
   if (!a) return false;
-  if (a.mail) {
-    Object.assign(RDV, { mail: a.mail, recu: true, note: '' });
-    return !!RDV.t;
-  }
   RDV.recu = false;
   if (!precis(a)) {
     const change = !!RDV.t || RDV.dit;
@@ -152,9 +148,8 @@ function viser(a = RDV.voulu) {
               : `Rien à ${h} à ce moment-là. Voici ce qu’il reste.`;
   return true;
 }
-/* le panneau est ouvert : « mardi », « plutôt 16 h 30 » ou un mail, tapés dans la barre, lui parlent du rendez-vous */
+/* le panneau est ouvert : « mardi », « plutôt 16 h 30 », tapés dans la barre, lui parlent du rendez-vous. Son mail et son message : voir remplir.js */
 function suiteRdv(q) {
-  if (RDV.t && ADRESSE.test(q)) return { id: 'rdv', arg: { mail: q }, ici: true };
   if (/\b(pas|sauf|jamais|travaille\w*|bosse\w*|commence\w*|depuis|pourquoi|ferme\w*)\b/.test(plat(q))) return null; // « pas mardi », « il travaille le lundi ? » : l'IA
   const a = quand(plat(q));
   return precis(a) && q.split(/\s+/).length < 9 ? { id: 'rdv', arg: a, ici: true } : null;
@@ -314,7 +309,7 @@ function contenuRdv(co, h, fin) {
       // le jour tient toujours sur une ligne : --n, le nombre de lettres, règle sa taille
       tete(`<span>${majuscule(jourDe(d))}</span> <span>à${NB}${heureDe(d)}</span>`).replace('style="', `class="quand" style="--n:${jourDe(d).length};`) +
       `<div class="meet"><p>Un Meet de ${RDV.duree} minutes avec Ahmet.</p></div><form id="reserver" class="formulaire" style="--encre:${c}" novalidate><div class="champs">` +
-      `<label class="champ" for="rmail"><span>${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</span><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label>` +
+      `<label class="champ" for="rmail"><span>${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</span><input id="rmail" list="mails" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label>` +
       `<label class="champ grand" for="rmot"><span>Votre message${m ? '' : ' (facultatif)'}</span><textarea id="rmot" rows="2" maxlength="600">${ech(R_.mots)}</textarea></label></div>` +
       `<p class="sr" id="rnote" role="alert"></p>${RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : ''}` +
       `<div class="actes"><button class="a" style="--c:${c}" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
@@ -514,7 +509,7 @@ async function rdvTexte() {
           `<optgroup label="${majuscule(j)}">${T.map((t) => `<option value="${t}">${j} à ${heureDe(t)}</option>`).join('')}</optgroup>`,
       )
       .join('') +
-    `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
+    `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" list="mails" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
     `<label for="tmot">Votre message (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
     '<p id="tnote" role="alert"></p><button type="submit">Réserver</button></form>';
   z.querySelector('form').onsubmit = async (e) => {

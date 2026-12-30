@@ -1,6 +1,8 @@
 /* ce que partagent les fonctions du serveur : api/chat.mjs, api/rdv.mjs et api/projet.mjs */
 export const rendre = (corps, status = 200) =>
   Response.json(corps, { status, headers: { 'cache-control': 'no-store' } });
+/* l'adresse d'un visiteur ne part jamais vers l'IA */
+export const sansMail = (s) => s.replace(/[^\s@<>()[\],;:"«»]+@[^\s@<>()[\],;:"«»]+\.[a-z]{2,}/gi, '(son mail)');
 export const propre = (s) =>
   String(s ?? '')
     .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')

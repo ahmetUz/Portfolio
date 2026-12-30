@@ -139,7 +139,7 @@ body:not([data-s=passe]) #passer:hover{background:linear-gradient(172deg,#ffffff
 .rdv>*{transition:opacity .13s}.rdv.change>*{opacity:0}.change{pointer-events:none}
 /* le mail et le message */
 .formulaire{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px}.champs{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}.champ{display:block;padding:12px 18px 13px;border-radius:9px;background:#efefeb;cursor:text}.champ:first-child{border-radius:22px 22px 9px 9px}.fiche .champ:only-of-type{border-radius:22px}.champ.grand{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:9px 9px 22px 22px}.fiche .champ{margin:0;font-size:15px;line-height:1.3}.champ span{font-weight:700}
-.fiche .champ :is(input,textarea){display:block;width:100%;margin-top:3px;padding:0;background:none;border-radius:0;font-size:19px;line-height:1.4;color:var(--noir);caret-color:var(--encre)}.fiche .champ input{height:30px}.fiche .champ textarea{flex:1 1 auto;height:auto;min-height:54px}.fiche .champ :is(input,textarea):focus{outline:0}.champ ::placeholder{color:#62625b;opacity:1}.champ:focus-within{background:#fff;box-shadow:inset 0 0 0 2.5px var(--encre)}
+.fiche .champ :is(input,textarea){display:block;width:100%;margin-top:3px;padding:0;background:none;border-radius:0;font-size:19px;line-height:1.4;color:var(--noir);caret-color:var(--encre)}.fiche .champ input{height:30px}input::-webkit-calendar-picker-indicator{display:none!important}.fiche .champ textarea{flex:1 1 auto;height:auto;min-height:54px}.fiche .champ :is(input,textarea):focus{outline:0}.champ ::placeholder{color:#62625b;opacity:1}.champ:focus-within{background:#fff;box-shadow:inset 0 0 0 2.5px var(--encre)}
 .champ:has([aria-invalid]){background:#fbe7e3}.champ:has([aria-invalid]) span{color:#9c1c12}.champ:has([aria-invalid]):focus-within{box-shadow:inset 0 0 0 2.5px #9c1c12}.fiche .champ input[aria-invalid]{outline:0}
 .fiche.rdv .formulaire .actes{flex:none;margin:0;gap:4px clamp(14px,4.4vw,22px)}.formulaire .actes .a{min-width:150px}.serre .formulaire .actes{gap:4px 14px}.serre .formulaire .actes>*{min-height:44px;font-size:15px}.serre .formulaire .actes .a{min-width:122px}
 /* serrée : une seule ligne d'heures, et des jours plus bas */
@@ -206,7 +206,7 @@ body:not([data-s=passe]) #passer:hover{background:linear-gradient(172deg,#ffffff
 <button id="rejouer" type="button">Jouer</button>
 <div id="etabli" aria-hidden="true"></div>
 <div id="dire" aria-live="polite" inert></div>
-<form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
+<datalist id="mails"></datalist><form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
 <div id="suggestions"></div>
 <section id="comp" class="fiche" aria-live="polite" inert></section>
 <div id="mesure" class="fiche" aria-hidden="true"></div>
@@ -10218,7 +10218,8 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.autocomplete = (L.id === 'rdv' && RDV.t) || L.id === 'resume' ? 'email' : 'off'; // la barre aussi peut proposer ses adresses
+  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -11167,7 +11168,7 @@ function evident(r, q) {
       return true;
   }
   return (
-    M.length <= 3 &&
+    M.length <= 6 && // « montre-moi ses projets » : chaque mot est compris, l'IA n'a rien à y ajouter
     !r.devine &&
     !/\?/.test(q) &&
     !(M.length > 1 && /^(il|elle|on|je|tu|vous|c|pourquoi|comment|ahmet)$/.test(M[0]))
@@ -11196,7 +11197,7 @@ function retenir(q, rep, vu) {
     : rep.vue || rep.corps
       ? '(le site montre une page)'
       : [rep.v, rep.d].filter(Boolean).join(' : ') || '(un geste)';
-  ECHANGES.push({ q: q.slice(0, 240), r: r.slice(0, 340), ...(vu?.ici && { ou: vu.ou }) }); // ou : ce qu'on lisait en le demandant
+  ECHANGES.push({ q: sansMail(q).slice(0, 240), r: r.slice(0, 340), ...(vu?.ici && { ou: vu.ou }) }); // ou : ce qu'on lisait en le demandant
   if (ECHANGES.length > 4) ECHANGES.shift();
 }
 /* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris ; vu : ce qu'on a sous les yeux, voir lecture.js */
@@ -11207,7 +11208,7 @@ async function demanderIA(q, r_, vu) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q, avant: ECHANGES, ...(vu?.ici && { ecran: { ou: vu.ou, lu: vu.lu } }) }),
+      body: JSON.stringify({ q: sansMail(q), avant: ECHANGES, ...(vu?.ici && { ecran: { ou: vu.ou, lu: vu.lu } }) }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
@@ -11301,6 +11302,7 @@ function demander(txt, sur = false, de) {
   const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
   if (avale) avaler();
   entendu();
+  if (remplirEnParlant(q, sur, de)) return; // devant un formulaire : voir remplir.js
   if (repondreAuGeant(q, sur, de)) return; // « je peux le transmettre à Ahmet ? » : voir atelier.js
   // à l'atelier, tout ce qu'on écrit parle du projet, sauf si on demande à partir. Devant le résumé, ses mots le corrigent
   if (parler_ici() && sur !== true) {
@@ -11328,7 +11330,7 @@ function demander(txt, sur = false, de) {
       if (moi !== demande) return;
       if (!ia) {
         VB.envoi = false;
-        retenir(r.arg?.mail ? 'Voici mon mail' : q, rep, vu); // son adresse ne part jamais vers l'IA
+        retenir(q, rep, vu);
         proposer(suitesDe(r.id, r.arg, rep.act));
         return repondre({ hum: HUMEUR_DE[r.id], ...avecRetour(rep, vu), de });
       }
@@ -12130,10 +12132,6 @@ const precis = (a) => !!a && Object.values(a).some((x) => x != null);
 function viser(a = RDV.voulu) {
   RDV.voulu = null;
   if (!a) return false;
-  if (a.mail) {
-    Object.assign(RDV, { mail: a.mail, recu: true, note: '' });
-    return !!RDV.t;
-  }
   RDV.recu = false;
   if (!precis(a)) {
     const change = !!RDV.t || RDV.dit;
@@ -12176,9 +12174,8 @@ function viser(a = RDV.voulu) {
               : `Rien à ${h} à ce moment-là. Voici ce qu’il reste.`;
   return true;
 }
-/* le panneau est ouvert : « mardi », « plutôt 16 h 30 » ou un mail, tapés dans la barre, lui parlent du rendez-vous */
+/* le panneau est ouvert : « mardi », « plutôt 16 h 30 », tapés dans la barre, lui parlent du rendez-vous. Son mail et son message : voir remplir.js */
 function suiteRdv(q) {
-  if (RDV.t && ADRESSE.test(q)) return { id: 'rdv', arg: { mail: q }, ici: true };
   if (/\b(pas|sauf|jamais|travaille\w*|bosse\w*|commence\w*|depuis|pourquoi|ferme\w*)\b/.test(plat(q))) return null; // « pas mardi », « il travaille le lundi ? » : l'IA
   const a = quand(plat(q));
   return precis(a) && q.split(/\s+/).length < 9 ? { id: 'rdv', arg: a, ici: true } : null;
@@ -12338,7 +12335,7 @@ function contenuRdv(co, h, fin) {
       // le jour tient toujours sur une ligne : --n, le nombre de lettres, règle sa taille
       tete(`<span>${majuscule(jourDe(d))}</span> <span>à${NB}${heureDe(d)}</span>`).replace('style="', `class="quand" style="--n:${jourDe(d).length};`) +
       `<div class="meet"><p>Un Meet de ${RDV.duree} minutes avec Ahmet.</p></div><form id="reserver" class="formulaire" style="--encre:${c}" novalidate><div class="champs">` +
-      `<label class="champ" for="rmail"><span>${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</span><input id="rmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label>` +
+      `<label class="champ" for="rmail"><span>${RDV.recu ? 'C’est noté. Il ne reste qu’à réserver.' : RDV.libre ? 'C’est libre. ' + (RDV.mail ? 'Il ne reste qu’à réserver.' : 'Il me manque juste votre mail.') : VOTRE_MAIL}</span><input id="rmail" list="mails" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label>` +
       `<label class="champ grand" for="rmot"><span>Votre message${m ? '' : ' (facultatif)'}</span><textarea id="rmot" rows="2" maxlength="600">${ech(R_.mots)}</textarea></label></div>` +
       `<p class="sr" id="rnote" role="alert"></p>${RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : ''}` +
       `<div class="actes"><button class="a" style="--c:${c}" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
@@ -12538,7 +12535,7 @@ async function rdvTexte() {
           `<optgroup label="${majuscule(j)}">${T.map((t) => `<option value="${t}">${j} à ${heureDe(t)}</option>`).join('')}</optgroup>`,
       )
       .join('') +
-    `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
+    `</select><label for="tmail">Votre mail, pour l’invitation</label><input id="tmail" list="mails" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="tnote" value="${ech(RDV.mail)}">` +
     `<label for="tmot">Votre message (facultatif)</label><textarea id="tmot" rows="4" maxlength="600">${ech(R_.mots)}</textarea>` +
     '<p id="tnote" role="alert"></p><button type="submit">Réserver</button></form>';
   z.querySelector('form').onsubmit = async (e) => {
@@ -13760,7 +13757,7 @@ function recevoir(x, dits) {
   const finis = [0, 1, 2, 3].filter((i) => !ATE.fait[i] && ATE.T[i] && i !== va);
   ATE.tours = va === avant ? ATE.tours + 1 : 0;
   ATE.i = va;
-  ATE.H.push({ q: q.slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
+  ATE.H.push({ q: sansMail(q).slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
   if (ATE.H.length > 4) ATE.H.shift();
   finis.forEach((i, k) => {
     ATE.fait[i] = true;
@@ -14121,7 +14118,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: q.slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T, tours: ATE.tours, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -14224,7 +14221,7 @@ function contenuResume(h, lire) {
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
-      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
+      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" list="mails" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
     `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
   );
 }
@@ -14361,6 +14358,101 @@ async function copierResume() {
     dire(`Écrivez-lui à ${MAIL}.`);
   }
 }
+
+/* ================= REMPLIR EN PARLANT =================
+   Devant un formulaire, on peut tout écrire dans la barre : « lea@gmail.com », « je cherche quelqu'un pour refaire mon site », « réserve ».
+   Ses mots se posent dans le bon champ, sur place, et on peut encore les y changer. Une question reste une question */
+const MAIL_DEDANS = /[^\s@<>()[\],;:"«»]+@[^\s@<>()[\],;:"«»]+\.[a-z]{2,}/i,
+  sansMail = (t) => String(t).replace(new RegExp(MAIL_DEDANS.source, 'gi'), '(son mail)'); // son adresse ne part jamais vers l'IA
+const AUTOUR_DU_MAIL = /\b(mon|ma|le|l|adresse|e|mail|email|c|est|voici|voila|tenez|tiens|et|sur|a|met[sz]?|mettez|tu|vous|peux|pouvez|mettre|note[rz]?|contacte[rz]?|ecris|ecrivez|repond\w*|moi|merci|stp|svp|bonjour)\b/g,
+  POUR_LE_MOT =
+    /^\W*(?:(?:tu peux|peux[- ]tu|vous pouvez|pouvez[- ]vous)\s+)?(?:(?:mets?|mettez|mettre|ajoutez?|ajoutes|ajouter|[ée]cris|[ée]crivez|[ée]crire|notez?|noter)\s+(?:(?:dans|en|comme|pour|au|sur|à)\s+)?(?:le |mon |un |ce |son )?(?:message|mot|champ|note)|(?:mon |le |pour le )?(?:message|mot)(?=\s*[:,]|\s+c['’ ]?est)|(?:dis|dites|dire|pr[ée]cise|pr[ée]cisez)[- ]lui)(?:\s*[:,]|\s+c['’ ]?est|\s+qu(?:e\s|['’]))?\s*/i,
+  VAS_Y_ = /^(oui |ok |allez )?(c est (bon|parti|parfait|tout)|reserve[rz]?|reservez|valide[rz]?|confirme[rz]?|envoie[sz]?|envoye[rz]|transmets|transmettez|oui|ouais|ok|vas y|allez y|go|parfait)( (le|la|les|moi|merci|stp|svp|a ahmet|ca|tout|le rendez vous|le rdv|mon projet))*$/,
+  UNE_QUESTION = /\?\s*$|^(et|mais|qui|que|quoi|quel\w*|combien|comment|pourquoi|quand|ou|est ce|c est (quoi|long|gratuit|payant|en|ou)|ca|il(?! (me|nous) )|elle|ahmet|tu|vous|peux|peut|on peut|faut)\b/,
+  SES_MOTS_A_LUI = /\b(je|j|on|nous|notre|nos|mon|ma|mes|besoin|cherch\w+|projet|pour (un|une|parler|discuter|mon|notre|refaire|creer))\b/;
+/* un champ vient d'être rempli : il s'allume un instant, et le géant acquiesce */
+function rempli(champ, titre, texte) {
+  champ.value = texte;
+  champ.removeAttribute('aria-invalid');
+  if (titre) champ.previousElementSibling.textContent = titre;
+  champ.scrollTop = champ.scrollHeight;
+  if (!calme) champ.closest('.champ').animate([{ boxShadow: 'inset 0 0 0 2.5px var(--encre)' }, { boxShadow: 'inset 0 0 0 2.5px transparent' }], { duration: 1600, easing: 'ease-in' });
+  E.saut.w -= 3;
+  E.agit = Math.max(E.agit, 0.5);
+  sVoix([1, 3], 0.06);
+}
+function remplirMail(mail, prevenir) {
+  const rdv = L.id === 'rdv',
+    champ = $(rdv ? 'rmail' : 'pmail'),
+    e = verifier(mail);
+  Object.assign(RDV, { mail, recu: true });
+  if (champ) {
+    const t = e ? RATES[e] : rdv ? 'C’est noté. Il ne reste qu’à réserver.' : 'C’est noté. Il ne reste qu’à envoyer.';
+    rempli(champ, t, mail);
+    if (e) champ.setAttribute('aria-invalid', 'true');
+    $(rdv ? 'rnote' : 'pnote').textContent = t; // pour un lecteur d'écran
+  } else if (rdv && prevenir) {
+    RDV.note = 'C’est noté. Il ne reste qu’à choisir un moment.';
+    reformer();
+  }
+}
+function remplirMot(t) {
+  const s = t.trim().replace(/^[\s,:.;-]+/, '');
+  if (!s) return;
+  R_.mots = [R_.mots.trim(), majuscule(s)].filter(Boolean).join('\n').slice(0, 600);
+  const champ = $('rmot');
+  if (champ) return rempli(champ, 'Votre message', R_.mots);
+  RDV.note = 'C’est noté, je joins votre message. Il ne reste qu’à choisir un moment.';
+  reformer();
+}
+/* rend vrai si ce qu'on vient d'écrire remplit le formulaire */
+function remplirEnParlant(q, sur, de) {
+  const rdv = L.id === 'rdv';
+  if (sur === true || L.sort || L.occ || !comp.classList.contains('in') || !(rdv || L.id === 'resume') || (rdv && RDV.part) || (!rdv && ATE.part)) return false;
+  const t = plat(q).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(),
+    champ = $(rdv ? 'rmail' : 'pmail'),
+    mail = MAIL_DEDANS.exec(q)?.[0];
+  if (mail) {
+    // « mon mail est lea@... et je voudrais un site » : son message, c'est « je voudrais un site »
+    const autour = q
+        .replace(new RegExp(`(?:(?:mets?|mettez|mon|l['’]|voici|et|c['’ ]?est|est|sur|à|adresse|e-?mail|mail)[\\s,:]*)*${mail.replace(/[^a-z0-9@]/gi, '\\$&')}[\\s,.;:]*(?:et\\s+)?`, 'i'), ' ')
+        .trim(),
+      plus = plat(autour).replace(/[^a-z0-9 ]/g, ' ').replace(AUTOUR_DU_MAIL, ' ').split(' ').filter((m) => m.length > 1).length > 1;
+    remplirMail(mail, !plus);
+    if (plus) rdv ? remplirMot(autour.replace(POUR_LE_MOT, '')) : parler(autour, de);
+    return true;
+  }
+  if (rdv ? RDV.t : champ) {
+    if (VAS_Y_.test(t)) return rdv ? reserver() : envoyerProjet(), true;
+    if (/^(efface\w*|supprime\w*|enleve\w*|vide\w*|retire\w*) (le |mon |ce )?(mail|adresse|email)$/.test(t)) return (RDV.mail = ''), (RDV.recu = false), rempli(champ, rdv ? VOTRE_MAIL : ATELIER.mail, ''), true;
+  }
+  if (!rdv) return false; // le reste corrige son projet : voir corriger_(), dans atelier.js
+  if (/^(efface\w*|supprime\w*|enleve\w*|vide\w*|retire\w*) (le |mon |ce )?(message|mot)$/.test(t)) {
+    R_.mots = '';
+    $('rmot') ? rempli($('rmot'), 'Votre message (facultatif)', '') : reformer();
+    return true;
+  }
+  const dit = POUR_LE_MOT.exec(q);
+  if (dit && q.slice(dit[0].length).trim()) return remplirMot(q.slice(dit[0].length)), true;
+  if (!RDV.t) return false;
+  if (/^(change\w*|modifie\w*|une? autre|pas cette|revenir|choisir)\b.*\b(heure|horaire|creneau|jour|date|moment|calendrier)\b/.test(t)) return changerHeure(), true;
+  // une vraie phrase à lui, qui n'est ni une question, ni une date, ni un ordre du site : c'est son message
+  const n = t.split(' ').length,
+    r = comprendre(q),
+    compris = r.id !== 'inconnu' && r.id !== 'probleme' && !resteAComprendre(r, q);
+  if (n < (r.net ? 5 : 3) || UNE_QUESTION.test(t) || /\?\s*$/.test(q) || compris || suiteRdv(q) || !SES_MOTS_A_LUI.test(t) || /\b(ses|son|sa|ahmet)\b/.test(t)) return false;
+  remplirMot(q);
+  return true;
+}
+/* les fins d'adresse les plus courantes, pendant qu'on écrit la sienne. Ses vraies adresses, seul son navigateur les connaît : il les propose quand on touche le champ vide */
+const CHEZ = 'gmail.com icloud.com outlook.fr hotmail.fr hotmail.com yahoo.fr orange.fr free.fr live.fr laposte.net sfr.fr outlook.com proton.me'.split(' ');
+addEventListener('input', (e) => {
+  const c = e.target;
+  if (c.type !== 'email') return;
+  const [avant, apres_ = '', trop] = c.value.trim().split('@'),
+    l = avant.length > 1 && trop == null ? CHEZ.filter((d) => d.startsWith(apres_.toLowerCase()) && d !== apres_) : [];
+  $('mails').innerHTML = l.slice(0, 4).map((d) => `<option value="${ech(avant + '@' + d)}">`).join('');
+});
 
 /* ================= SON PREMIER TETRIS =================
    Écrit en C, avec la SDL. Ici, le même jeu, traduit fonction par fonction : mêmes règles, mêmes couleurs, mêmes textes,

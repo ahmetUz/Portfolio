@@ -144,7 +144,8 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.autocomplete = (L.id === 'rdv' && RDV.t) || L.id === 'resume' ? 'email' : 'off'; // la barre aussi peut proposer ses adresses
+  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -1093,7 +1094,7 @@ function evident(r, q) {
       return true;
   }
   return (
-    M.length <= 3 &&
+    M.length <= 6 && // « montre-moi ses projets » : chaque mot est compris, l'IA n'a rien à y ajouter
     !r.devine &&
     !/\?/.test(q) &&
     !(M.length > 1 && /^(il|elle|on|je|tu|vous|c|pourquoi|comment|ahmet)$/.test(M[0]))
@@ -1122,7 +1123,7 @@ function retenir(q, rep, vu) {
     : rep.vue || rep.corps
       ? '(le site montre une page)'
       : [rep.v, rep.d].filter(Boolean).join(' : ') || '(un geste)';
-  ECHANGES.push({ q: q.slice(0, 240), r: r.slice(0, 340), ...(vu?.ici && { ou: vu.ou }) }); // ou : ce qu'on lisait en le demandant
+  ECHANGES.push({ q: sansMail(q).slice(0, 240), r: r.slice(0, 340), ...(vu?.ici && { ou: vu.ou }) }); // ou : ce qu'on lisait en le demandant
   if (ECHANGES.length > 4) ECHANGES.shift();
 }
 /* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris ; vu : ce qu'on a sous les yeux, voir lecture.js */
@@ -1133,7 +1134,7 @@ async function demanderIA(q, r_, vu) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q, avant: ECHANGES, ...(vu?.ici && { ecran: { ou: vu.ou, lu: vu.lu } }) }),
+      body: JSON.stringify({ q: sansMail(q), avant: ECHANGES, ...(vu?.ici && { ecran: { ou: vu.ou, lu: vu.lu } }) }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
@@ -1227,6 +1228,7 @@ function demander(txt, sur = false, de) {
   const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
   if (avale) avaler();
   entendu();
+  if (remplirEnParlant(q, sur, de)) return; // devant un formulaire : voir remplir.js
   if (repondreAuGeant(q, sur, de)) return; // « je peux le transmettre à Ahmet ? » : voir atelier.js
   // à l'atelier, tout ce qu'on écrit parle du projet, sauf si on demande à partir. Devant le résumé, ses mots le corrigent
   if (parler_ici() && sur !== true) {
@@ -1254,7 +1256,7 @@ function demander(txt, sur = false, de) {
       if (moi !== demande) return;
       if (!ia) {
         VB.envoi = false;
-        retenir(r.arg?.mail ? 'Voici mon mail' : q, rep, vu); // son adresse ne part jamais vers l'IA
+        retenir(q, rep, vu);
         proposer(suitesDe(r.id, r.arg, rep.act));
         return repondre({ hum: HUMEUR_DE[r.id], ...avecRetour(rep, vu), de });
       }

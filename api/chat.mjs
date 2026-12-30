@@ -12,7 +12,7 @@ import { CONSIGNES, SCHEMA, ACTIONS, CHOIX, HUMEURS } from '../serveur/consignes
 import { TARIF } from '../serveur/contenu.mjs';
 import { CONSIGNES_ATELIER, SCHEMA_ATELIER, MESSAGE_MAX, lireProjet, direProjet, relireAtelier } from '../serveur/atelier.mjs';
 import { direEcran, lieuDe } from '../serveur/ecran.mjs';
-import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
+import { rendre, propre, sansMail, memeSite, adresse } from '../serveur/gardes.mjs';
 
 const MODELE = 'claude-haiku-5-5';
 const QUESTION_MAX = 240, // comme le champ de la page
@@ -129,7 +129,7 @@ export function relire(r, q) {
 }
 
 /* les derniers échanges, tels que la page les envoie : on ne garde que du texte court, sans balise */
-const sansBalise = (s, n) => propre(s).replace(/[<>]/g, ' ').slice(0, n);
+const sansBalise = (s, n) => sansMail(propre(s)).replace(/[<>]/g, ' ').slice(0, n);
 export const souvenirs = (l) =>
   (Array.isArray(l) ? l : [])
     .slice(-AVANT_MAX)
@@ -174,7 +174,7 @@ export async function POST(req) {
     return rendre({ erreur: 'format' }, 400);
   }
   if (typeof q !== 'string') return rendre({ erreur: 'format' }, 400);
-  q = propre(q).replace(/[<>]/g, ' '); // le visiteur ne peut pas refermer la balise qui entoure sa question
+  q = sansMail(propre(q).replace(/[<>]/g, ' ')); // le visiteur ne peut pas refermer la balise qui entoure sa question
   projet = lireProjet(projet);
   if (q.length < 2 || q.length > (projet ? MESSAGE_MAX : QUESTION_MAX)) return rendre({ erreur: 'longueur' }, 400);
   if (tropDeQuestions(adresse(req))) return rendre({ erreur: 'doucement' }, 429);

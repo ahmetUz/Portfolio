@@ -521,7 +521,7 @@ function recevoir(x, dits) {
   const finis = [0, 1, 2, 3].filter((i) => !ATE.fait[i] && ATE.T[i] && i !== va);
   ATE.tours = va === avant ? ATE.tours + 1 : 0;
   ATE.i = va;
-  ATE.H.push({ q: q.slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
+  ATE.H.push({ q: sansMail(q).slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
   if (ATE.H.length > 4) ATE.H.shift();
   finis.forEach((i, k) => {
     ATE.fait[i] = true;
@@ -882,7 +882,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: q.slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T, tours: ATE.tours, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -985,7 +985,7 @@ function contenuResume(h, lire) {
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
-      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
+      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" list="mails" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
     `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
   );
 }
