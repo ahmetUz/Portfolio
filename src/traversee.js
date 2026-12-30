@@ -1,7 +1,7 @@
 /* ================= LA TRAVERSÉE : les projets, l'un derrière l'autre dans le tunnel =================
    Chaque projet est une goutte posée au-dessus de l'eau, à PAS mètres de la précédente. On fait défiler : sa tête glisse
    sur l'eau jusqu'à la suivante, la vue le suit, et la goutte où il s'arrête s'ouvre en fenêtre (voir ui.js). Un clic, et il l'avale : c'est sa carte.
-   Tout au bout attend l'étoile : « Votre problème ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
+   Tout au bout attend l'étoile : « Collaborer ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
    et on le retrouve ; on avance depuis là, et on revient au premier projet.
    Lui et la caméra restent à leur place : c'est le tunnel qui défile, avec l'eau et les gouttes. avz, dans gl.js : les mètres parcourus */
 const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor retombe toujours à la même place
@@ -151,7 +151,7 @@ function accoster(g) {
   sGoutte(520, 0.1);
   [0, 2].forEach((k, i) => sNote(g.n + k, 0.045, i * 0.09));
   if (g.noir) {
-    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : 'Raconter mon problème', 'noir']]);
+    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : g.nom, 'noir']]);
     VOY.mot = true;
   }
   if (clavier && VOY.clavier) (g.s || g.b).focus({ preventScroll: true });

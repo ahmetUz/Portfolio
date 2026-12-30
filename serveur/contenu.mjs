@@ -328,7 +328,7 @@ const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis v
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
-  /* on ouvre « Votre problème » sans rien raconter : il demande ce qui nous amène.
+  /* on touche « Collaboration », ou « Collaborer » au bout des projets, sans rien raconter : il demande ce qui nous amène.
      quoi : projet et outil, il se met en quatre ; renfort, deux questions, et le calendrier s'ouvre */
   ouvre: {
     demande: 'Je vous pose quelques questions, puis je transmets à Ahmet. Qu’est-ce qui vous amène\u00a0?',

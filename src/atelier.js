@@ -1,5 +1,5 @@
 /* ================= L'ATELIER : on lui raconte un projet, et il se met en quatre =================
-   Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
+   Un problème, une idée, un projet, une collaboration : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
    0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il demande ce qui nous amène. Un projet à lancer, un outil à améliorer : il s'y met.
       Un renfort dans l'équipe : deux questions, et le calendrier s'ouvre. Si on lui a déjà raconté quelque chose, il attend seulement un oui
    1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
@@ -99,6 +99,7 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 // « j'ai un projet », « reprendre mon projet » : ça ouvre l'atelier, ça ne dit encore rien
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
+const rienDit = (q) => VIDE_.test(plat(q)) || aPeineDit(deplier(q)); // voir cerveau.js
 /* un projet dont on ne sait encore rien */
 const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], J: [], cas: '', question: '', envoye: false, oui: false, dits: [] });
 
@@ -128,9 +129,9 @@ function commencer(mots = '', rep) {
   if (mots === ATE.dehors) mots = ''; // il vient de sortir de l'atelier avec cette phrase : elle n'y revient pas
   if (L.id === 'atelier') return mots && parler(mots);
   const t = plat(mots),
-    vide = !mots || VIDE_.test(t),
+    vide = !mots || rienDit(mots),
     cas = vide ? '' : casDe(mots);
-  if (ATE.envoye || (VIDE_.test(t) && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
+  if (ATE.envoye || (vide && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
   if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
   const { presque } = ATE;
   ATE.presque = null;
@@ -144,13 +145,14 @@ function commencer(mots = '', rep) {
   if (enCours() || ATE.dits.length || (ATE.oui && !vide)) return lancerAtelier(vide ? '' : mots);
   Object.assign(ATE, { oui: false, cas: cas === 'outil' ? cas : '' });
   if (cas === 'renfort') return inviterProjet({ mots: '', renfort: precise(mots_nus(mots)) ? [sesMots(mots)] : [] }, rep);
-  const projet_ = /\b(projet|idee|appli|site|creer|lancer)/.test(t),
-    nom = mots && (projet_ ? 'Un projet' : 'Un problème');
+  const ensemble = ENSEMBLE_.test(deplier(mots)),
+    projet_ = !ensemble && /\b(projet|idee|appli|site|creer|lancer)/.test(t),
+    nom = ensemble ? 'Une collaboration' : projet_ ? 'Un projet' : mots && (!vide || /\b(problem|souci|difficult|galere|bloque|coince|aide)/.test(t)) ? 'Un problème' : '';
   // rien de raconté : il demande ce qui nous amène. « J'ai un projet », c'est déjà le dire
   inviterProjet({ mots: vide ? '' : mots, nom, ouvre: vide && !projet_ }, rep);
 }
 /* il quitte ce qu'il montrait, ou les projets, sort de l'eau, et se tient debout devant nous. Puis f().
-   Au bout du tunnel, il y a l'étoile, « Votre problème » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
+   Au bout du tunnel, il y a l'étoile, « Collaborer » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
 function seDresser(f, occupe_ = () => {}) {
   const tunnel = vue === 'projets',
     couche = E.f !== 'corps',
@@ -295,7 +297,7 @@ function repondreInvite(q, sur, de) {
   ATE.invite = null;
   ATE.oui = true;
   ATE.cas ||= cas || (quoi === 'oui' && !mots ? 'projet' : '');
-  lancerAtelier([mots, quoi === 'oui' || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
+  lancerAtelier([mots, quoi === 'oui' || rienDit(q) ? '' : q].filter(Boolean).join('\n'));
   return true;
 }
 function pasMaintenant() {

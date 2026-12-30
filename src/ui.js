@@ -74,7 +74,7 @@ function contenu(R) {
   return h(g.nom) + fin();
 }
 const lienMail = (m, sujet) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Collaboration')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 // le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous

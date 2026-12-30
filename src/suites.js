@@ -21,7 +21,7 @@ const QUESTIONS = {
   habite: 'Il habite où ?',
   age_ahmet: 'Quel âge a-t-il ?',
   tarif: 'Combien ça coûte ?',
-  probleme: 'J’ai un problème',
+  probleme: 'Collaboration',
   qui: 'Qui es-tu ?',
   histoire: 'Ton histoire ?',
   tete: 'Pourquoi cette fêlure ?',

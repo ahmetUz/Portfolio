@@ -479,6 +479,7 @@ const FLOUES = [
     /\b(projets?|realisations?|travaux|boulot|creations?|portfolio|sites?|applis?|applications?|oeuvres?|exemples?|references?|qu as tu (fait|cree)|t as fait quoi|tu as fait quoi|montre)\b/,
   ],
   ['rdv', /\b(quand|horaires?|appel|appeler|rencontrer|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/],
+  ['probleme', /\b(collaborer|collaboration|collaborons|collabore|partenariat|partenaire|(travailler|travaillons|bosser) (ensemble|avec (vous|toi|lui|ahmet|nous)))\b/],
   [
     'mission',
     /\b(recrut[a-z]*|embauch[a-z]*|freelance|mission|poste|cdi|cdd|stage|alternance|travailler (avec|ensemble)|collaborer|collaboration|dispo(nible)? pour)\b/,
@@ -504,7 +505,7 @@ const FLOUES = [
 ];
 const BESOIN =
   /\b(j ai (un |des |une |plein |trop |du |enormement )?(d )?(projets?|problemes?|besoin|soucis?|idees?|mal|envie)|je (cherche|voudrais|souhaite|souhaiterais|aimerais|dois|galere|perds|passe|reve|recopie|vends|gere|lance|monte|n arrive|ne (trouve|sais|peux|vois|comprends)|n ai)|je veux (un|une|que|creer|faire|lancer|refaire|avoir|automatiser)|il (me|nous) faut|on (a besoin|cherche|veut|voudrait|aimerait|perd|galere|n arrive|passe|recopie)|nous (avons|cherchons|voulons|perdons|sommes|voudrions)|mon (site|appli|application|client|equipe|entreprise|projet|probleme|commerce|magasin|restaurant|association|chef|stock)|ma (boite|boutique|societe|startup|page|clientele|compta)|mes (clients|ventes|equipes|mails|commandes|employes|factures|stocks|chiffres|donnees)|notre|nos|personne ne|plus personne|impossible de|problemes?|bloquee?|besoins?|soucis?)\b/;
-/* il dit clairement qu'il a un projet, une idée ou un problème : l'atelier s'ouvre tout de suite, sans demander à l'IA (voir atelier.js).
+/* il dit clairement qu'il a un projet, une idée ou un problème, ou qu'il veut collaborer : le géant lui propose ses questions tout de suite, sans demander à l'IA (voir atelier.js).
    « Mon site est lent », « je perds deux heures par jour » : là, c'est l'IA qui tranche */
 const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
   UN_ = '(un |une |des |d autres |deux )(petite?s? |grosse?s? |gros |nouve\\w+ |autres? |vrai )*',
@@ -520,12 +521,35 @@ const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
     new RegExp(`^${UN_}(projets?|idees?)( (d |de |pour |a |qui |sur |web|informatique|perso|pro).*)?$`),
     // « je voudrais créer un site », « il nous faut un outil », « besoin d'une appli »
     /\b(je (voudrais|veux|souhaite\w*|aimerais|cherche)|j (aimerais|ai (envie|besoin)|aurais (envie|besoin))|on (voudrait|veut|aimerait|cherche|a besoin)|nous (voudrions|voulons|souhaitons|aimerions|cherchons|avons besoin)|il (me|nous) (faut|faudrait)|^besoin)\b.*\b(cree\w*|faire faire|realiser|lancer|developper|refaire|construire|automatiser|moderniser|(un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|projets?))\b/,
+    // « une appli pour mes clients », « projet de site », « une refonte »
+    new RegExp(`^(${UN_}(site|appli|application|logiciel|outil|plateforme|boutique|chatbot|saas|mvp|prototype)|(${UN_})?refonte|(nouveau )?projet (d|de|pour|web|mobile|digital|informatique))\\b`),
+    // « créer un site », « refaire notre appli », « automatiser mes devis »
+    /^((creer|refaire|faire( faire)?|developper|lancer|monter|construire|realiser|concevoir|ameliorer) (un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|plateforme|chatbot|saas|mvp)|automatiser|digitaliser|numeriser|moderniser)\b/,
   ],
   // il parle d'Ahmet, d'un poste ou d'un rendez-vous : ce n'est pas un projet à lui
   PAS_LE_SIEN = /\b(ses|son|sa|ton|tes|votre|vos|ce|lui|ahmet|rendez vous|poste|cdi|cdd|stage|alternance|equipe|recrut\w+|embauch\w+|voir|jouer)\b/,
+  // le nom d'un de ses projets, sauf si on parle des siens à soi : « un site pour ma menuiserie »
+  UN_DES_SIENS = (u) => !/\b(mon|ma|mes|notre|nos)\b/.test(u) && PROJETS.some((p) => [plat(p.t), ...(p.mots || [])].some((m) => ` ${u} `.includes(` ${m} `))),
+  /* « projet », « un souci », « on collabore ? », « travailler avec vous » : il le dit, et c'est tout.
+     On retire les mots qui le disent, puis ceux qui n'ajoutent rien : il ne doit rien rester. « Projets », « ses projets », « le projet » : ce sont ceux d'Ahmet */
+  ENSEMBLE_ = /\b((collab|collaboration|collaborer|collaborons|collabore)( avec (vous|toi|lui|ahmet|nous|moi))?|s associer|partenariats?|partenaire|mission|prestation|prestataire|proposition|opportunite|(travailler|travaillons|travaille|bosser|bossons|bosse|associer|associons) (ensemble|avec (vous|toi|lui|ahmet|nous|moi)))\b/,
+  LE_SIEN_ = /\b(projet|problemes?|soucis?|idees?|besoins?|difficultes?|galeres?|defis?|challenges?|demande|bloquee?s?|coincee?s?)\b/,
+  DE_TROP = new Set(
+    'je j on nous vous te t m me s moi un une des du de d mon ma mes notre nos ai a avons aurais aurait aurions suis sommes est serait veux veut voulons voudrais voudrait voudrions souhaite souhaiterais souhaitons aimerais aimerait aimerions cherche cherchons propose proposer proposons parler parlons discuter confier soumettre faire lance lancer demarrer commencer monter creer avoir peut peux pouvons pourrait pourrais pourrions possible envie aide coup main pour avec ensemble comment ce qu que y nouveau nouvelle petit petite gros grosse autre vrai super beau belle futur future eventuel eventuelle bonjour bonsoir salut hello svp stp merci si et'.split(' '),
+  ),
+  aPeineDit = (t) => {
+    const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(),
+      v = [ENSEMBLE_, LE_SIEN_].reduce((s, r) => s.replace(new RegExp(r.source, 'g'), ' '), u);
+    return (
+      v !== u &&
+      !/^(tu|te|vous (?!confier|proposer|parler|soumettre))\b/.test(u) &&
+      v.split(' ').every((m) => !m || DE_TROP.has(m)) &&
+      (!/\?\s*$/.test(t) || ENSEMBLE_.test(u) || /\b(je|j|on|nous|mon|notre)\b/.test(u)) // « une idée ? » lui en demande une
+    );
+  },
   projetNet = (t) => {
     const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-    return IL_A.some((r) => r.test(u)) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r) => r.test(u)));
+    return IL_A.some((r) => r.test(u)) || aPeineDit(t) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r, i) => r.test(u) && (i < 2 || !UN_DES_SIENS(u))));
   };
 const VOCAB = [
     ...new Set(
@@ -638,7 +662,7 @@ function regles(t, brut) {
       T_.find((m) => TECHNOS.includes(m) || saitFaire(m) || outilDe(m));
   if (tk && !recit) return { id: 'techno', arg: tk };
   if (BESOIN.test(u) && !(q && /\b(tes|ton|vos|votre|ta)\b/.test(u))) return { id: 'probleme' };
-  for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };
+  for (const [id, r] of FLOUES) if (r.test(u) && !(id === 'probleme' && /\b(il|elle)\b/.test(u))) return { id, arg: id === 'rdv' ? quand(t) : null };
   return null;
 }
 /* sans accent, sans abréviation : « c koi » devient « c est quoi » */

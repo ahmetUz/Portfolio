@@ -27,7 +27,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Ce que le chat doit savoir sans que la carte le montre (le poste, l'accès, un détail) va dans `aussi`.
 
-Les projets se suivent dans le tunnel, dans l'ordre de la liste, et l'étoile (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`. Reculer encore devant le premier projet ramène au géant ; avancer depuis lui ramène aux projets.
+Les projets se suivent dans le tunnel, dans l'ordre de la liste, et l'étoile (« Collaborer ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`. Reculer encore devant le premier projet ramène au géant ; avancer depuis lui ramène aux projets.
 
 ### Ajouter une étape au parcours
 
@@ -69,7 +69,7 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 ### Changer les questions sur le projet d'un visiteur
 
-Quand on ouvre « Votre problème », le géant demande ce qui nous amène. Si on lui a déjà raconté quelque chose dans le chat, il demande seulement s'il peut continuer.
+Quand on touche « Collaboration », ou « Collaborer » au bout des projets, le géant demande ce qui nous amène. Écrire « projet », « problème », « travailler ensemble » ou un mot proche fait pareil : les mots reconnus sont dans `src/cerveau.js`, autour de `aPeineDit`. Si on lui a déjà raconté quelque chose dans le chat, il demande seulement s'il peut continuer.
 
 - Un projet à lancer, un outil à améliorer : il se met en quatre. Un petit par étape : la situation, le problème, l'impact, le résultat.
 - Un renfort dans l'équipe : deux questions, puis le calendrier s'ouvre. Les réponses sont déjà dans le message du rendez-vous.

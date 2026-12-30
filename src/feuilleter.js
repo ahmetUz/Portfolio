@@ -5,7 +5,7 @@ const TIRE = { n: 0, d: 0, t: 0, g: 0, ou: 0, libre: false, y: null }; // n : la
 const PLEIN = 110, // pixels de molette
   VITE = 280, // et pas plus vite que ça, en millisecondes : on la voit se remplir, et on peut s'arrêter
   PLEIN_DOIGT = 150;
-/* la carte voisine, dans l'ordre du tunnel, « Votre problème » compris. boucle : au bout, on repart du début */
+/* la carte voisine, dans l'ordre du tunnel, « Collaborer » compris. boucle : au bout, on repart du début */
 function voisine(id, d, boucle) {
   const n = ETAPES.length,
     i = ETAPES.findIndex((g) => g.id === id) + d;

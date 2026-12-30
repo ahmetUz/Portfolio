@@ -529,7 +529,7 @@ function raconter() {
       dire(
         S[i] || '',
         i === 3
-          ? [['J’ai un problème', 'noir']]
+          ? [['Collaboration', 'noir']]
           : [],
       );
       f();
@@ -594,7 +594,7 @@ const REP = {
     v: 'Pour les gens',
     d: 'Il aime les écouter, comprendre leur univers et créer des projets avec eux.',
     act: [
-      ['J’ai un problème', 'noir'],
+      ['Collaboration', 'noir'],
       ['Voir ses projets', 'projets'],
     ],
   }),
@@ -776,8 +776,8 @@ const REP = {
         }
       : {
           v: 'Ça dépend',
-          d: 'Un prix sans connaître le problème, ce serait un chiffre au hasard. Racontez-moi le vôtre.',
-          act: [['Raconter mon problème', 'noir']],
+          d: 'Un prix sans connaître le projet, ce serait un chiffre au hasard. Racontez-moi le vôtre.',
+          act: [['Collaboration', 'noir']],
         },
   techno: (a) => {
     const s = a !== 'cpp' && outilDe(a === 'csharp' ? 'c#' : a), // « cpp » n'est pas whisper.cpp
@@ -899,7 +899,7 @@ const REP = {
     fo: FORMES[a],
     corps: (c) =>
       H2(a.charAt(0).toUpperCase() + a.slice(1), c) +
-      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Raconter mon problème</button>${FERMER}</div>`,
+      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Collaboration</button>${FERMER}</div>`,
   }),
   danse: () => ({
     geste() {
@@ -971,7 +971,7 @@ const REP = {
   bug: () => ({
     v: 'Où ça' + NB + '?',
     d: 'Montrez-moi. Les problèmes, je les récupère tous.',
-    act: [['Raconter mon problème', 'noir']],
+    act: [['Collaboration', 'noir']],
   }),
   code: () => ({
     v: Math.round(document.documentElement.outerHTML.length / 1024) + ' Ko',
@@ -1107,7 +1107,7 @@ const ACTES_IA = {
   parcours: () => VOIR.parcours,
   linkedin: () => VOIR.linkedin,
   github: () => VOIR.github,
-  probleme: () => ['Raconter mon problème', 'noir'],
+  probleme: () => ['Collaboration', 'noir'],
   mail: (q) => ['Lui écrire', lienQuestion(q)],
 };
 const acteIA = (k, q) => {

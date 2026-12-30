@@ -381,7 +381,7 @@ try {
 const GT = [
   ...PROJETS.map((p, i) => ({ id: 'p' + i, nom: p.t, ...p })),
   { id: 'tetris', nom: TROUVE.t, ...TROUVE, jeu: true },
-  { id: 'noir', nom: 'Votre problème', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
+  { id: 'noir', nom: 'Collaborer', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
   {
     id: 'parcours',
     nom: 'Parcours',
@@ -422,7 +422,7 @@ function maisons() {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
     g.rh = g.q ? (p ? 0.4 : 0.46) : g === noire ? (p ? 0.56 : 0.72) : 0.35;
   }
-  // la dernière étape, « Votre problème » : là où est l'étoile. Voir montree(), dans sculptures.js
+  // la dernière étape, « Collaborer » : là où est l'étoile. Voir montree(), dans sculptures.js
   noire.h = [VOY.sxn, 0.33 * VOY.ss + noire.rh + 0.14, -1];
 }
 function vol(g, d, e) {
@@ -940,7 +940,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          direEnBas('On continue\u00a0? L’étoile, tout au bout, attend votre problème.', 'On continue\u00a0?');
+          direEnBas('On continue\u00a0? L’étoile, tout au bout, attend votre projet.', 'On continue\u00a0?');
       });
     } else devise();
   });

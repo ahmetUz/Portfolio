@@ -27,7 +27,7 @@ export function lieuDe(ou) {
   const AUTRES = {
       contact: ['le panneau « Contact » : les moments libres d’Ahmet pour un appel, et son mail', 'le calendrier'],
       tetris: ['son tout premier projet, le Tetris', 'son premier Tetris'],
-      bout: ['le bout du tunnel des projets : une étoile, « Votre problème », et un bouton pour le raconter', 'le bout des projets'],
+      bout: ['le bout du tunnel des projets : une étoile et un bouton, « Collaborer », pour raconter son projet', 'le bout des projets'],
       page: ['une page du site', 'une page du site'],
     };
   return Object.hasOwn(AUTRES, k) && !i ? AUTRES[k] : null;

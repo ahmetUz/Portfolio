@@ -2,7 +2,7 @@
    Dans le tunnel, chacune attend sous sa goutte, les pieds dans l'eau, l'une derrière l'autre jusqu'à la lumière.
    Quand on ouvre une carte, celle du projet replonge et ressort à côté.
    fo, dans src/contenu.js, dit laquelle : 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie.
-   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). Au bout, « Votre problème » est une étoile : voir montree().
+   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). Au bout, « Collaborer » est une étoile : voir montree().
    Chacune mesure environ 2,3 de haut, socle compris, et tient dans un cylindre de 0,95 de rayon.
    On peut les toucher : voir amuser(), plus bas */
 /* sous Windows, tout se mesure au même endroit, comme pour lui : voir « Windows » dans shaders.js */
@@ -302,7 +302,7 @@ function sculpter(dt) {
     }
   }
 }
-/* au bout des projets, « Votre problème » est l'étoile de l'atelier : ce que devient un projet. Elle a les quatre couleurs des étapes (voir etabli.js).
+/* au bout des projets, « Collaborer » est l'étoile de l'atelier : ce que devient un projet. Elle a les quatre couleurs des étapes (voir etabli.js).
    Tant que son programme n'est pas prêt, c'est une goutte noire au-dessus d'un socle vide */
 const etoileAuBout = () => chauds && !!P[progOutil(20)],
   montree = (S) => (S.g.noir && etoileAuBout() ? ETAB.E.g : S.g);

@@ -547,7 +547,7 @@ const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis v
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
-  /* on ouvre « Votre problème » sans rien raconter : il demande ce qui nous amène.
+  /* on touche « Collaboration », ou « Collaborer » au bout des projets, sans rien raconter : il demande ce qui nous amène.
      quoi : projet et outil, il se met en quatre ; renfort, deux questions, et le calendrier s'ouvre */
   ouvre: {
     demande: 'Je vous pose quelques questions, puis je transmets à Ahmet. Qu’est-ce qui vous amène\u00a0?',
@@ -1240,6 +1240,7 @@ const FLOUES = [
     /\b(projets?|realisations?|travaux|boulot|creations?|portfolio|sites?|applis?|applications?|oeuvres?|exemples?|references?|qu as tu (fait|cree)|t as fait quoi|tu as fait quoi|montre)\b/,
   ],
   ['rdv', /\b(quand|horaires?|appel|appeler|rencontrer|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/],
+  ['probleme', /\b(collaborer|collaboration|collaborons|collabore|partenariat|partenaire|(travailler|travaillons|bosser) (ensemble|avec (vous|toi|lui|ahmet|nous)))\b/],
   [
     'mission',
     /\b(recrut[a-z]*|embauch[a-z]*|freelance|mission|poste|cdi|cdd|stage|alternance|travailler (avec|ensemble)|collaborer|collaboration|dispo(nible)? pour)\b/,
@@ -1265,7 +1266,7 @@ const FLOUES = [
 ];
 const BESOIN =
   /\b(j ai (un |des |une |plein |trop |du |enormement )?(d )?(projets?|problemes?|besoin|soucis?|idees?|mal|envie)|je (cherche|voudrais|souhaite|souhaiterais|aimerais|dois|galere|perds|passe|reve|recopie|vends|gere|lance|monte|n arrive|ne (trouve|sais|peux|vois|comprends)|n ai)|je veux (un|une|que|creer|faire|lancer|refaire|avoir|automatiser)|il (me|nous) faut|on (a besoin|cherche|veut|voudrait|aimerait|perd|galere|n arrive|passe|recopie)|nous (avons|cherchons|voulons|perdons|sommes|voudrions)|mon (site|appli|application|client|equipe|entreprise|projet|probleme|commerce|magasin|restaurant|association|chef|stock)|ma (boite|boutique|societe|startup|page|clientele|compta)|mes (clients|ventes|equipes|mails|commandes|employes|factures|stocks|chiffres|donnees)|notre|nos|personne ne|plus personne|impossible de|problemes?|bloquee?|besoins?|soucis?)\b/;
-/* il dit clairement qu'il a un projet, une idée ou un problème : l'atelier s'ouvre tout de suite, sans demander à l'IA (voir atelier.js).
+/* il dit clairement qu'il a un projet, une idée ou un problème, ou qu'il veut collaborer : le géant lui propose ses questions tout de suite, sans demander à l'IA (voir atelier.js).
    « Mon site est lent », « je perds deux heures par jour » : là, c'est l'IA qui tranche */
 const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
   UN_ = '(un |une |des |d autres |deux )(petite?s? |grosse?s? |gros |nouve\\w+ |autres? |vrai )*',
@@ -1281,12 +1282,35 @@ const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
     new RegExp(`^${UN_}(projets?|idees?)( (d |de |pour |a |qui |sur |web|informatique|perso|pro).*)?$`),
     // « je voudrais créer un site », « il nous faut un outil », « besoin d'une appli »
     /\b(je (voudrais|veux|souhaite\w*|aimerais|cherche)|j (aimerais|ai (envie|besoin)|aurais (envie|besoin))|on (voudrait|veut|aimerait|cherche|a besoin)|nous (voudrions|voulons|souhaitons|aimerions|cherchons|avons besoin)|il (me|nous) (faut|faudrait)|^besoin)\b.*\b(cree\w*|faire faire|realiser|lancer|developper|refaire|construire|automatiser|moderniser|(un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|projets?))\b/,
+    // « une appli pour mes clients », « projet de site », « une refonte »
+    new RegExp(`^(${UN_}(site|appli|application|logiciel|outil|plateforme|boutique|chatbot|saas|mvp|prototype)|(${UN_})?refonte|(nouveau )?projet (d|de|pour|web|mobile|digital|informatique))\\b`),
+    // « créer un site », « refaire notre appli », « automatiser mes devis »
+    /^((creer|refaire|faire( faire)?|developper|lancer|monter|construire|realiser|concevoir|ameliorer) (un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|plateforme|chatbot|saas|mvp)|automatiser|digitaliser|numeriser|moderniser)\b/,
   ],
   // il parle d'Ahmet, d'un poste ou d'un rendez-vous : ce n'est pas un projet à lui
   PAS_LE_SIEN = /\b(ses|son|sa|ton|tes|votre|vos|ce|lui|ahmet|rendez vous|poste|cdi|cdd|stage|alternance|equipe|recrut\w+|embauch\w+|voir|jouer)\b/,
+  // le nom d'un de ses projets, sauf si on parle des siens à soi : « un site pour ma menuiserie »
+  UN_DES_SIENS = (u) => !/\b(mon|ma|mes|notre|nos)\b/.test(u) && PROJETS.some((p) => [plat(p.t), ...(p.mots || [])].some((m) => ` ${u} `.includes(` ${m} `))),
+  /* « projet », « un souci », « on collabore ? », « travailler avec vous » : il le dit, et c'est tout.
+     On retire les mots qui le disent, puis ceux qui n'ajoutent rien : il ne doit rien rester. « Projets », « ses projets », « le projet » : ce sont ceux d'Ahmet */
+  ENSEMBLE_ = /\b((collab|collaboration|collaborer|collaborons|collabore)( avec (vous|toi|lui|ahmet|nous|moi))?|s associer|partenariats?|partenaire|mission|prestation|prestataire|proposition|opportunite|(travailler|travaillons|travaille|bosser|bossons|bosse|associer|associons) (ensemble|avec (vous|toi|lui|ahmet|nous|moi)))\b/,
+  LE_SIEN_ = /\b(projet|problemes?|soucis?|idees?|besoins?|difficultes?|galeres?|defis?|challenges?|demande|bloquee?s?|coincee?s?)\b/,
+  DE_TROP = new Set(
+    'je j on nous vous te t m me s moi un une des du de d mon ma mes notre nos ai a avons aurais aurait aurions suis sommes est serait veux veut voulons voudrais voudrait voudrions souhaite souhaiterais souhaitons aimerais aimerait aimerions cherche cherchons propose proposer proposons parler parlons discuter confier soumettre faire lance lancer demarrer commencer monter creer avoir peut peux pouvons pourrait pourrais pourrions possible envie aide coup main pour avec ensemble comment ce qu que y nouveau nouvelle petit petite gros grosse autre vrai super beau belle futur future eventuel eventuelle bonjour bonsoir salut hello svp stp merci si et'.split(' '),
+  ),
+  aPeineDit = (t) => {
+    const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(),
+      v = [ENSEMBLE_, LE_SIEN_].reduce((s, r) => s.replace(new RegExp(r.source, 'g'), ' '), u);
+    return (
+      v !== u &&
+      !/^(tu|te|vous (?!confier|proposer|parler|soumettre))\b/.test(u) &&
+      v.split(' ').every((m) => !m || DE_TROP.has(m)) &&
+      (!/\?\s*$/.test(t) || ENSEMBLE_.test(u) || /\b(je|j|on|nous|mon|notre)\b/.test(u)) // « une idée ? » lui en demande une
+    );
+  },
   projetNet = (t) => {
     const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-    return IL_A.some((r) => r.test(u)) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r) => r.test(u)));
+    return IL_A.some((r) => r.test(u)) || aPeineDit(t) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r, i) => r.test(u) && (i < 2 || !UN_DES_SIENS(u))));
   };
 const VOCAB = [
     ...new Set(
@@ -1399,7 +1423,7 @@ function regles(t, brut) {
       T_.find((m) => TECHNOS.includes(m) || saitFaire(m) || outilDe(m));
   if (tk && !recit) return { id: 'techno', arg: tk };
   if (BESOIN.test(u) && !(q && /\b(tes|ton|vos|votre|ta)\b/.test(u))) return { id: 'probleme' };
-  for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };
+  for (const [id, r] of FLOUES) if (r.test(u) && !(id === 'probleme' && /\b(il|elle)\b/.test(u))) return { id, arg: id === 'rdv' ? quand(t) : null };
   return null;
 }
 /* sans accent, sans abréviation : « c koi » devient « c est quoi » */
@@ -6040,7 +6064,7 @@ try {
 const GT = [
   ...PROJETS.map((p, i) => ({ id: 'p' + i, nom: p.t, ...p })),
   { id: 'tetris', nom: TROUVE.t, ...TROUVE, jeu: true },
-  { id: 'noir', nom: 'Votre problème', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
+  { id: 'noir', nom: 'Collaborer', ...NOIR, noir: 1, fo: 8, css: '#17141d', n: 5 },
   {
     id: 'parcours',
     nom: 'Parcours',
@@ -6081,7 +6105,7 @@ function maisons() {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
     g.rh = g.q ? (p ? 0.4 : 0.46) : g === noire ? (p ? 0.56 : 0.72) : 0.35;
   }
-  // la dernière étape, « Votre problème » : là où est l'étoile. Voir montree(), dans sculptures.js
+  // la dernière étape, « Collaborer » : là où est l'étoile. Voir montree(), dans sculptures.js
   noire.h = [VOY.sxn, 0.33 * VOY.ss + noire.rh + 0.14, -1];
 }
 function vol(g, d, e) {
@@ -6599,7 +6623,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          direEnBas('On continue\u00a0? L’étoile, tout au bout, attend votre problème.', 'On continue\u00a0?');
+          direEnBas('On continue\u00a0? L’étoile, tout au bout, attend votre projet.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -8436,7 +8460,7 @@ function contenu(R) {
   return h(g.nom) + fin();
 }
 const lienMail = (m, sujet) =>
-  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Un problème à résoudre')}&body=${encodeURIComponent(m)}`;
+  `mailto:${MAIL}?subject=${encodeURIComponent(sujet || 'Collaboration')}&body=${encodeURIComponent(m)}`;
 // le bas d'une carte. s : elle laisse la place d'une ligne de suggestions
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 // le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
@@ -9296,7 +9320,7 @@ cv.addEventListener('webglcontextlost', (e) => {
 /* ================= LA TRAVERSÉE : les projets, l'un derrière l'autre dans le tunnel =================
    Chaque projet est une goutte posée au-dessus de l'eau, à PAS mètres de la précédente. On fait défiler : sa tête glisse
    sur l'eau jusqu'à la suivante, la vue le suit, et la goutte où il s'arrête s'ouvre en fenêtre (voir ui.js). Un clic, et il l'avale : c'est sa carte.
-   Tout au bout attend l'étoile : « Votre problème ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
+   Tout au bout attend l'étoile : « Collaborer ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
    et on le retrouve ; on avance depuis là, et on revient au premier projet.
    Lui et la caméra restent à leur place : c'est le tunnel qui défile, avec l'eau et les gouttes. avz, dans gl.js : les mètres parcourus */
 const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor retombe toujours à la même place
@@ -9446,7 +9470,7 @@ function accoster(g) {
   sGoutte(520, 0.1);
   [0, 2].forEach((k, i) => sNote(g.n + k, 0.045, i * 0.09));
   if (g.noir) {
-    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : 'Raconter mon problème', 'noir']]);
+    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : g.nom, 'noir']]);
     VOY.mot = true;
   }
   if (clavier && VOY.clavier) (g.s || g.b).focus({ preventScroll: true });
@@ -9648,7 +9672,7 @@ marquerEtape();
    Dans le tunnel, chacune attend sous sa goutte, les pieds dans l'eau, l'une derrière l'autre jusqu'à la lumière.
    Quand on ouvre une carte, celle du projet replonge et ressort à côté.
    fo, dans src/contenu.js, dit laquelle : 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie.
-   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). Au bout, « Votre problème » est une étoile : voir montree().
+   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). Au bout, « Collaborer » est une étoile : voir montree().
    Chacune mesure environ 2,3 de haut, socle compris, et tient dans un cylindre de 0,95 de rayon.
    On peut les toucher : voir amuser(), plus bas */
 /* sous Windows, tout se mesure au même endroit, comme pour lui : voir « Windows » dans shaders.js */
@@ -9948,7 +9972,7 @@ function sculpter(dt) {
     }
   }
 }
-/* au bout des projets, « Votre problème » est l'étoile de l'atelier : ce que devient un projet. Elle a les quatre couleurs des étapes (voir etabli.js).
+/* au bout des projets, « Collaborer » est l'étoile de l'atelier : ce que devient un projet. Elle a les quatre couleurs des étapes (voir etabli.js).
    Tant que son programme n'est pas prêt, c'est une goutte noire au-dessus d'un socle vide */
 const etoileAuBout = () => chauds && !!P[progOutil(20)],
   montree = (S) => (S.g.noir && etoileAuBout() ? ETAB.E.g : S.g);
@@ -10666,7 +10690,7 @@ function raconter() {
       dire(
         S[i] || '',
         i === 3
-          ? [['J’ai un problème', 'noir']]
+          ? [['Collaboration', 'noir']]
           : [],
       );
       f();
@@ -10731,7 +10755,7 @@ const REP = {
     v: 'Pour les gens',
     d: 'Il aime les écouter, comprendre leur univers et créer des projets avec eux.',
     act: [
-      ['J’ai un problème', 'noir'],
+      ['Collaboration', 'noir'],
       ['Voir ses projets', 'projets'],
     ],
   }),
@@ -10913,8 +10937,8 @@ const REP = {
         }
       : {
           v: 'Ça dépend',
-          d: 'Un prix sans connaître le problème, ce serait un chiffre au hasard. Racontez-moi le vôtre.',
-          act: [['Raconter mon problème', 'noir']],
+          d: 'Un prix sans connaître le projet, ce serait un chiffre au hasard. Racontez-moi le vôtre.',
+          act: [['Collaboration', 'noir']],
         },
   techno: (a) => {
     const s = a !== 'cpp' && outilDe(a === 'csharp' ? 'c#' : a), // « cpp » n'est pas whisper.cpp
@@ -11036,7 +11060,7 @@ const REP = {
     fo: FORMES[a],
     corps: (c) =>
       H2(a.charAt(0).toUpperCase() + a.slice(1), c) +
-      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Raconter mon problème</button>${FERMER}</div>`,
+      `<p class="dit">Je peux devenir à peu près tout.</p><p>Il suffit qu’on me dise quoi. Et vous, il vous faudrait quoi${NB}?</p><div class="actes"><button class="a" style="--c:${c}" type="button" data-a="noir">Collaboration</button>${FERMER}</div>`,
   }),
   danse: () => ({
     geste() {
@@ -11108,7 +11132,7 @@ const REP = {
   bug: () => ({
     v: 'Où ça' + NB + '?',
     d: 'Montrez-moi. Les problèmes, je les récupère tous.',
-    act: [['Raconter mon problème', 'noir']],
+    act: [['Collaboration', 'noir']],
   }),
   code: () => ({
     v: Math.round(document.documentElement.outerHTML.length / 1024) + ' Ko',
@@ -11244,7 +11268,7 @@ const ACTES_IA = {
   parcours: () => VOIR.parcours,
   linkedin: () => VOIR.linkedin,
   github: () => VOIR.github,
-  probleme: () => ['Raconter mon problème', 'noir'],
+  probleme: () => ['Collaboration', 'noir'],
   mail: (q) => ['Lui écrire', lienQuestion(q)],
 };
 const acteIA = (k, q) => {
@@ -11707,11 +11731,13 @@ function projetVu(vu) {
 /* ces sujets-là parlent de ce qu'on lit : devant UniCSE, « quels outils ? », ce sont ceux d'UniCSE. Dès qu'on dit « ses » ou « Ahmet », ce sont les siens.
    Rend vrai si la réponse toute faite du site tomberait à côté */
 const DE_LA_CARTE = new Set('outils projets combien tarif date lieu habite qui code methode motif age reponse42'.split(' ')),
+  UN_MOT = /^(et )?(le |la |les |l.)?(projet|problemes?|soucis?|idees?|besoins?|difficultes?|galeres?|defis?|challenges?|demande|mission|prestation|proposition)\W*$/,
   D_ELLE = /^(et )?(quand|(quel |le |un )?(poste|stage|metier|diplome))\W*$/; // devant le calendrier, « quand » et « un stage » parlent du rendez-vous
 function parleDeCeQuOnLit(r, q, vu) {
   const t = plat(q);
   if (!vu) return false;
   if (vu.ou !== 'contact' && D_ELLE.test(t)) return true;
+  if (r.id === 'probleme') return vu.ou !== 'contact' && vu.ou !== 'bout' && UN_MOT.test(t); // « j'ai un projet », « collaborer » : ça parle de lui
   if (!DE_LA_CARTE.has(r.id) || /\b(ses|son|sa|ahmet|tous|toutes|tu|toi|ton|ta|tes|vous|votre)\b/.test(t)) return false;
   if (r.id === 'projets') return !/projet|realisation|travaux|portfolio|creation/.test(t);
   if (r.id === 'reponse42') return vu.ou.startsWith('parcours'); // devant son parcours, 42 est son école
@@ -11764,7 +11790,7 @@ const QUESTIONS = {
   habite: 'Il habite où ?',
   age_ahmet: 'Quel âge a-t-il ?',
   tarif: 'Combien ça coûte ?',
-  probleme: 'J’ai un problème',
+  probleme: 'Collaboration',
   qui: 'Qui es-tu ?',
   histoire: 'Ton histoire ?',
   tete: 'Pourquoi cette fêlure ?',
@@ -11975,7 +12001,7 @@ const TIRE = { n: 0, d: 0, t: 0, g: 0, ou: 0, libre: false, y: null }; // n : la
 const PLEIN = 110, // pixels de molette
   VITE = 280, // et pas plus vite que ça, en millisecondes : on la voit se remplir, et on peut s'arrêter
   PLEIN_DOIGT = 150;
-/* la carte voisine, dans l'ordre du tunnel, « Votre problème » compris. boucle : au bout, on repart du début */
+/* la carte voisine, dans l'ordre du tunnel, « Collaborer » compris. boucle : au bout, on repart du début */
 function voisine(id, d, boucle) {
   const n = ETAPES.length,
     i = ETAPES.findIndex((g) => g.id === id) + d;
@@ -13304,7 +13330,7 @@ function nommerPetits() {
 }
 
 /* ================= L'ATELIER : on lui raconte un projet, et il se met en quatre =================
-   Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
+   Un problème, une idée, un projet, une collaboration : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
    0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il demande ce qui nous amène. Un projet à lancer, un outil à améliorer : il s'y met.
       Un renfort dans l'équipe : deux questions, et le calendrier s'ouvre. Si on lui a déjà raconté quelque chose, il attend seulement un oui
    1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
@@ -13404,6 +13430,7 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 // « j'ai un projet », « reprendre mon projet » : ça ouvre l'atelier, ça ne dit encore rien
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
+const rienDit = (q) => VIDE_.test(plat(q)) || aPeineDit(deplier(q)); // voir cerveau.js
 /* un projet dont on ne sait encore rien */
 const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], J: [], cas: '', question: '', envoye: false, oui: false, dits: [] });
 
@@ -13433,9 +13460,9 @@ function commencer(mots = '', rep) {
   if (mots === ATE.dehors) mots = ''; // il vient de sortir de l'atelier avec cette phrase : elle n'y revient pas
   if (L.id === 'atelier') return mots && parler(mots);
   const t = plat(mots),
-    vide = !mots || VIDE_.test(t),
+    vide = !mots || rienDit(mots),
     cas = vide ? '' : casDe(mots);
-  if (ATE.envoye || (VIDE_.test(t) && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
+  if (ATE.envoye || (vide && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
   if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
   const { presque } = ATE;
   ATE.presque = null;
@@ -13449,13 +13476,14 @@ function commencer(mots = '', rep) {
   if (enCours() || ATE.dits.length || (ATE.oui && !vide)) return lancerAtelier(vide ? '' : mots);
   Object.assign(ATE, { oui: false, cas: cas === 'outil' ? cas : '' });
   if (cas === 'renfort') return inviterProjet({ mots: '', renfort: precise(mots_nus(mots)) ? [sesMots(mots)] : [] }, rep);
-  const projet_ = /\b(projet|idee|appli|site|creer|lancer)/.test(t),
-    nom = mots && (projet_ ? 'Un projet' : 'Un problème');
+  const ensemble = ENSEMBLE_.test(deplier(mots)),
+    projet_ = !ensemble && /\b(projet|idee|appli|site|creer|lancer)/.test(t),
+    nom = ensemble ? 'Une collaboration' : projet_ ? 'Un projet' : mots && (!vide || /\b(problem|souci|difficult|galere|bloque|coince|aide)/.test(t)) ? 'Un problème' : '';
   // rien de raconté : il demande ce qui nous amène. « J'ai un projet », c'est déjà le dire
   inviterProjet({ mots: vide ? '' : mots, nom, ouvre: vide && !projet_ }, rep);
 }
 /* il quitte ce qu'il montrait, ou les projets, sort de l'eau, et se tient debout devant nous. Puis f().
-   Au bout du tunnel, il y a l'étoile, « Votre problème » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
+   Au bout du tunnel, il y a l'étoile, « Collaborer » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
 function seDresser(f, occupe_ = () => {}) {
   const tunnel = vue === 'projets',
     couche = E.f !== 'corps',
@@ -13600,7 +13628,7 @@ function repondreInvite(q, sur, de) {
   ATE.invite = null;
   ATE.oui = true;
   ATE.cas ||= cas || (quoi === 'oui' && !mots ? 'projet' : '');
-  lancerAtelier([mots, quoi === 'oui' || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
+  lancerAtelier([mots, quoi === 'oui' || rienDit(q) ? '' : q].filter(Boolean).join('\n'));
   return true;
 }
 function pasMaintenant() {
