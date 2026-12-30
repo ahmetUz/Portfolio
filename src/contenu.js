@@ -325,7 +325,7 @@ const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis v
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
   // d'abord, il demande. Rien ne commence sans un oui
-  invite: 'Je vous pose quatre petites questions, et je transmets tout à Ahmet. Vous voulez qu’on s’y mette\u00a0?',
+  invite: 'Je vous pose quelques questions pour bien comprendre, puis je transmets à Ahmet. On s’y met\u00a0?',
   oui_non: ['Oui, on y va', 'Pas maintenant'],
   champ_oui: 'Oui, ou racontez déjà', // dans la barre
   clone: 'Parfait, je me clone pour aller plus vite.', // c'est vrai : voir diviser(), dans atelier.js
@@ -336,10 +336,10 @@ const ATELIER = {
       nom: 'Situation',
       ou: 'à la situation',
       fo: 16, // une loupe
-      demande: 'Racontez-moi. Où en êtes-vous aujourd’hui\u00a0?',
-      encore: 'Dites-m’en un peu plus. Ça se passe comment, concrètement\u00a0?',
+      demande: 'Vous faites quoi, et qu’est-ce qui coince\u00a0? Par exemple, « je suis artisan, je recopie mes devis à la main ».',
+      encore: 'Dites-m’en un peu plus. Ça arrive quand, et ça concerne qui\u00a0?',
       attend: 'Je regarde de près.',
-      idees: ['Je perds du temps', 'J’ai une idée d’appli', 'Mon site a vieilli'],
+      idees: ['Je recopie tout', 'Une idée d’appli', 'Mon site a vieilli'],
       enc: [0.012, 0.03, 0.42],
       enb: [0.3, 0.42, 0.95],
       css: '#1c2fb8',
@@ -348,10 +348,10 @@ const ATELIER = {
       nom: 'Objectif',
       ou: 'à l’objectif',
       fo: 17, // une longue-vue
-      demande: 'Et dans l’idéal, vous aimeriez quoi\u00a0?',
-      encore: 'Si tout était possible, ça changerait quoi pour vous\u00a0?',
+      demande: 'Et à la place, vous aimeriez quoi\u00a0? Par exemple, « que le devis se remplisse tout seul ».',
+      encore: 'Imaginez que ce soit réglé. Qu’est-ce que vous ne feriez plus\u00a0?',
       attend: 'Je regarde plus loin.',
-      idees: ['Gagner du temps', 'Avoir plus de clients', 'Je ne sais pas encore'],
+      idees: ['Que ça aille vite', 'Qu’on me trouve', 'Je ne sais pas encore'],
       enc: [0.86, 0.17, 0.01],
       enb: [0.97, 0.5, 0.05],
       css: '#b44300',
@@ -360,10 +360,10 @@ const ATELIER = {
       nom: 'Actions',
       ou: 'aux actions',
       fo: 18, // un marteau
-      demande: 'Pour y arriver, qu’est-ce qu’il faudrait pouvoir faire\u00a0?',
+      demande: 'L’outil, il devrait savoir faire quoi\u00a0? Par exemple, « envoyer un rappel au client ».',
       encore: 'Donnez-moi un exemple. Vous ouvrez l’outil, et ensuite\u00a0?',
       attend: 'Je m’y mets.',
-      idees: ['Tout au même endroit', 'Que ça se fasse tout seul', 'Je ne sais pas encore'],
+      idees: ['Envoyer un rappel', 'Tout voir d’un coup', 'Je ne sais pas encore'],
       enc: [0.72, 0.01, 0.22],
       enb: [0.97, 0.36, 0.3],
       css: '#b0104f',
@@ -372,10 +372,10 @@ const ATELIER = {
       nom: 'Résultat',
       ou: 'au résultat',
       fo: 19, // une balance
-      demande: 'Et à quoi verrez-vous que c’est réussi\u00a0?',
-      encore: 'Dans six mois, qu’est-ce qui aura changé\u00a0?',
+      demande: 'Et qu’est-ce qui vous dira que ça marche\u00a0? Par exemple, « le téléphone sonne moins ».',
+      encore: 'Dans quelques mois, qu’est-ce que vous remarquerez en premier\u00a0?',
       attend: 'Je pèse chaque mot.',
-      idees: ['Du temps gagné', 'Des clients contents', 'Je ne sais pas encore'],
+      idees: ['Je finis plus tôt', 'J’ai plus de clients', 'Je ne sais pas encore'],
       enc: [0.16, 0.01, 0.5],
       enb: [0.62, 0.3, 0.92],
       css: '#5a1aa8',

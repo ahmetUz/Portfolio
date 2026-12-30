@@ -24,6 +24,7 @@ const ETAPES_ = ATELIER.etapes,
     fait: [false, false, false, false], // les étapes claires, et vus : ceux qui sont déjà rentrés sous l'eau
     vus: [false, false, false, false],
     tours: 0, // combien de fois de suite on a parlé de cette étape
+    total: 0, // combien de fois il a répondu, en tout
     dits: [], // ce que le visiteur vient d'écrire, et qu'on n'a pas encore compris
     moi: 0, // la réponse attendue : un nouveau message l'annule
     cherche: false,
@@ -86,7 +87,7 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
 /* un projet dont on ne sait encore rien */
-const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
 /* on veut raconter un projet, ou y revenir. rep : la réponse du chat qui nous amène, voir repondre(), dans dialogue.js. Rien : un bouton, ou le menu */
 function commencer(mots = '', rep) {
   mots = mots.trim();
@@ -520,6 +521,7 @@ function recevoir(x, dits) {
   if (va > 3) ATE.T = ATE.T.map((t) => t || ATELIER.plus_tard);
   const finis = [0, 1, 2, 3].filter((i) => !ATE.fait[i] && ATE.T[i] && i !== va);
   ATE.tours = va === avant ? ATE.tours + 1 : 0;
+  ATE.total++;
   ATE.i = va;
   ATE.H.push({ q: sansMail(q).slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
   if (ATE.H.length > 4) ATE.H.shift();
@@ -882,7 +884,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -985,7 +987,7 @@ function contenuResume(h, lire) {
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
-      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" list="mails" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
+      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
     `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
   );
 }

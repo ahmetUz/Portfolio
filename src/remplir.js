@@ -83,12 +83,3 @@ function remplirEnParlant(q, sur, de) {
   remplirMot(q);
   return true;
 }
-/* les fins d'adresse les plus courantes, pendant qu'on écrit la sienne. Ses vraies adresses, seul son navigateur les connaît : il les propose quand on touche le champ vide */
-const CHEZ = 'gmail.com icloud.com outlook.fr hotmail.fr hotmail.com yahoo.fr orange.fr free.fr live.fr laposte.net sfr.fr outlook.com proton.me'.split(' ');
-addEventListener('input', (e) => {
-  const c = e.target;
-  if (c.type !== 'email') return;
-  const [avant, apres_ = '', trop] = c.value.trim().split('@'),
-    l = avant.length > 1 && trop == null ? CHEZ.filter((d) => d.startsWith(apres_.toLowerCase()) && d !== apres_) : [];
-  $('mails').innerHTML = l.slice(0, 4).map((d) => `<option value="${ech(avant + '@' + d)}">`).join('');
-});
