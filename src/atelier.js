@@ -57,22 +57,22 @@ function cadreEtabli() {
     k = p ? clamp(asp / 0.5, 0.86, 1.5) : clamp(asp / 1.68, 0.6, 1.1);
   // sur un grand écran, on regarde d'un peu plus haut : la file se lit dans la profondeur
   Object.assign(CT, { x: 0, y: p ? 2.2 : bas ? 1.3 : 1.9, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
-  // le texte prend la gauche. La lumière du fond est à droite, et la file serpente jusqu'à elle
-  const jour_ = p ? 0.5 : bas ? 0.83 : 0.745;
+  // celui de devant est au milieu du tunnel. Les autres attendent derrière, à droite, à gauche, de plus en plus loin, comme les projets
+  const jour_ = p ? 0.5 : bas ? 0.83 : 0.5;
   if (!p) CT.shx = -pxp(W_ * jour_, 0)[0];
   const rang = (p
     ? [[0.265, -0.2, 0.66, 0.96], [0.79, -6, 0.46, 0.7], [0.52, -10.5, 0.46, 0.7], [0.85, -15, 0.46, 0.7]]
     : bas
       ? [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
       : // tous de la même taille : c'est la distance qui les rapetisse
-        [[0.365, 0.5, 0.82, 1.16], [0.638, -3.4, 0.76, 1.08], [0.878, -9, 0.76, 1.08], [0.788, -17.5, 0.76, 1.08]]
+        [[0.435, 0.5, 0.82, 1.16], [0.765, -4, 0.76, 1.08], [0.17, -9, 0.76, 1.08], [0.292, -17, 0.76, 1.08]]
   ).map(([x, z, h, s]) => {
     const a = mond(pxp(x * W_, 0)[0], 0, z, CT)[0];
     return { p: [a, 0, z], o: [a + (0.92 * h + 0.79 * s + 0.12) * k, 0, z + 0.1], h: h * k, s: s * k };
   });
   // la boule flotte dans la lumière du fond, au-dessus de l'eau
-  const boule = mond(...pxp(W_ * jour_, eau - H_ * (p ? 0.062 : bas ? 0.125 : 0.135)), -1, CT);
-  ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + (p || bas ? 0.8 : 1.35) * k, rang[0].p[2] - 0.9] };
+  const boule = mond(...pxp(W_ * (p || bas ? jour_ : 0.55), eau - H_ * (p ? 0.062 : bas ? 0.125 : 0.2)), -1, CT);
+  ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + (p || bas ? 0.8 : 0.1) * k, rang[0].p[2] - 0.9] };
 }
 
 /* ---- il se met en quatre ----
