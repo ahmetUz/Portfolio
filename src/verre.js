@@ -164,6 +164,26 @@ function viserVerre() {
     y,
     vv = window.visualViewport,
     bas = vv ? vv.height + vv.offsetTop : H_;
+  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent.
+  // Si ce sont les réponses à sa question (voir rapides, dans contenu.js), on les voit toutes : la barre monte d'autant
+  const S = VB.g.slice(1).filter((s) => s.e),
+    L_ = [],
+    mx = Math.min(W_ - (p ? 24 : 40), 760),
+    clav = bas < H_ - 120,
+    toutes = m === 'bas' && !!VB.suite?.toutes,
+    une = m === 'bas' && !toutes,
+    ec = p ? 9 : 11; // entre deux lignes
+  let l = null;
+  for (const s of S) {
+    if (!s.q || s.boule) continue;
+    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
+    if (!l || l.w + s.L + 12 > mx) {
+      l = { w: -12, s: [] };
+      L_.push(l);
+    }
+    l.s.push(s);
+    l.w += s.L + 12;
+  }
   if (m === 'centre') {
     w = Math.min(clamp(W_ * 0.44, 620, 820), W_ - (p ? 28 : 48));
     h = p ? 60 : H_ < 480 ? 50 : W_ > 1500 ? 76 : 66;
@@ -179,7 +199,7 @@ function viserVerre() {
     w = Math.min(p ? W_ - 20 : L.genre === 'atelier' ? clamp(W_ * 0.46, 520, 800) : clamp(W_ * 0.34, 480, 620), W_ - 24); // à l'atelier, on a plus à écrire
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = H_ - (p ? 8 : 20) - h / 2;
-    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
+    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - (toutes ? Math.max(0, L_.length - 1) * (44 + ec) : 0) - 11 - h / 2;
     // devant une carte, la barre ne monte pas dessus : c'est toute la page qui se lève. Voir leverPage()
     if (bas < H_ - 120 && L.genre !== 'fiche') y = bas - h / 2 - 8;
   } else {
@@ -188,35 +208,18 @@ function viserVerre() {
     y = m === 'absente' ? -60 : H_ + 60;
   }
   Object.assign(B, { cx: x, cy: y, cw: w, ch: h, vis: m !== 'absente' || B.y.v > -50 });
-  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent
-  const S = VB.g.slice(1).filter((s) => s.e),
-    L_ = [],
-    mx = Math.min(W_ - (p ? 24 : 40), 760),
-    clav = bas < H_ - 120,
-    une = m === 'bas',
-    vues = VB.sug && !clav && (m === 'centre' || (une && sousReponse() && !L.occ));
-  let l = null;
-  for (const s of S) {
-    if (!s.q || s.boule) continue;
-    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
-    if (!l || l.w + s.L + 12 > mx) {
-      l = { w: -12, s: [] };
-      L_.push(l);
-    }
-    l.s.push(s);
-    l.w += s.L + 12;
-  }
+  const vues = VB.sug && !clav && (m === 'centre' || (m === 'bas' && sousReponse() && !L.occ));
   for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
-  let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
+  let Y = y + h / 2 + (m === 'bas' ? 11 : p ? 13 : 16);
   if (vues)
-    for (const l of p ? L_.slice(0, 2) : L_) {
+    for (const l of p && !toutes ? L_.slice(0, 2) : L_) {
       if (p && Y + 44 > H_) break; // sur un téléphone : deux lignes au plus, dans l'écran
       let X = x - l.w / 2;
       for (const s of l.s) {
         Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
         X += s.L + 12;
       }
-      Y += 44 + (p ? 9 : 11);
+      Y += 44 + ec;
     }
 }
 /* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.

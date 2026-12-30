@@ -317,10 +317,12 @@ const PARCOURS = [
 const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
 
 /* L'ATELIER : quand un visiteur parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape, chacun avec son outil et sa couleur.
-   La conversation suit la méthode STAR, comme les cartes des projets : la situation, l'objectif, les actions, le résultat. Voir src/atelier.js.
+   La situation, le problème, l'impact, le résultat. On ne demande jamais au visiteur ce qu'il faut construire : ça, c'est le travail d'Ahmet.
+   On lui demande ce qu'il sait par coeur : ce qu'il fait, ce qui lui complique la vie, ce que ça lui fait perdre, et ce que ça changerait si c'était réglé. Voir src/atelier.js.
+   Une question se comprend du premier coup, et n'en pose qu'une. Son exemple montre quoi répondre : les quatre racontent la même histoire, celle d'un artisan et de ses devis.
    Avec l'IA, c'est elle qui pose les questions, avec les mots du visiteur. Celles d'ici servent à commencer, et quand l'IA ne répond pas.
    nom : écrit sous le petit, et dans le résumé ; ou : où on en est, quand on reprend
-   demande : la question de l'étape ; encore : si on n'a pas eu de vraie réponse ; idees : des réponses à toucher, pour se lancer
+   demande : la question de l'étape ; encore : pour en savoir un peu plus ; idees : des réponses à toucher, pour se lancer. Courtes : sur un téléphone, il n'y a qu'une ligne
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
@@ -331,56 +333,74 @@ const ATELIER = {
   clone: 'Parfait, je me clone pour aller plus vite.', // c'est vrai : voir diviser(), dans atelier.js
   reclone: 'On reprend. Je me clone pour aller plus vite.',
   pas: 'Pas de souci. Je suis là si vous changez d’avis.',
+  css: '#1c2fb8', // la carte de la fin, et ce qu'on y touche
   etapes: [
     {
       nom: 'Situation',
-      ou: 'à la situation',
-      fo: 16, // une loupe
-      demande: 'Vous faites quoi, et qu’est-ce qui coince\u00a0? Par exemple, « je suis artisan, je recopie mes devis à la main ».',
-      encore: 'Dites-m’en un peu plus. Ça arrive quand, et ça concerne qui\u00a0?',
-      attend: 'Je regarde de près.',
-      idees: ['Je recopie tout', 'Une idée d’appli', 'Mon site a vieilli'],
-      enc: [0.012, 0.03, 0.42],
-      enb: [0.3, 0.42, 0.95],
-      css: '#1c2fb8',
-    },
-    {
-      nom: 'Objectif',
-      ou: 'à l’objectif',
-      fo: 17, // une longue-vue
-      demande: 'Et à la place, vous aimeriez quoi\u00a0? Par exemple, « que le devis se remplisse tout seul ».',
-      encore: 'Imaginez que ce soit réglé. Qu’est-ce que vous ne feriez plus\u00a0?',
-      attend: 'Je regarde plus loin.',
-      idees: ['Que ça aille vite', 'Qu’on me trouve', 'Je ne sais pas encore'],
-      enc: [0.86, 0.17, 0.01],
-      enb: [0.97, 0.5, 0.05],
-      css: '#b44300',
-    },
-    {
-      nom: 'Actions',
-      ou: 'aux actions',
+      ou: 'à votre métier',
       fo: 18, // un marteau
-      demande: 'L’outil, il devrait savoir faire quoi\u00a0? Par exemple, « envoyer un rappel au client ».',
-      encore: 'Donnez-moi un exemple. Vous ouvrez l’outil, et ensuite\u00a0?',
+      demande: 'Pour commencer, vous faites quoi dans la vie\u00a0? Par exemple, « je suis artisan, je fais mes devis à la main ».',
+      encore: 'Et une journée de travail, ça ressemble à quoi\u00a0?',
       attend: 'Je m’y mets.',
-      idees: ['Envoyer un rappel', 'Tout voir d’un coup', 'Je ne sais pas encore'],
+      idees: ['Je suis artisan', 'J’ai un commerce', 'Je gère une équipe'],
       enc: [0.72, 0.01, 0.22],
       enb: [0.97, 0.36, 0.3],
       css: '#b0104f',
     },
     {
-      nom: 'Résultat',
-      ou: 'au résultat',
+      nom: 'Problème',
+      ou: 'à ce qui vous complique la vie',
+      fo: 16, // une loupe
+      demande: 'Et au quotidien, qu’est-ce qui vous complique la vie\u00a0? Par exemple, « je recopie mes devis tous les soirs ».',
+      encore: 'Vous me racontez la dernière fois que ça vous a embêté\u00a0?',
+      attend: 'Je regarde de près.',
+      idees: ['Trop de papiers', 'Mon site a vieilli', 'Je recopie tout'],
+      enc: [0.012, 0.03, 0.42],
+      enb: [0.3, 0.42, 0.95],
+      css: '#1c2fb8',
+    },
+    {
+      nom: 'Impact',
+      ou: 'à ce que ça vous fait perdre',
       fo: 19, // une balance
-      demande: 'Et qu’est-ce qui vous dira que ça marche\u00a0? Par exemple, « le téléphone sonne moins ».',
-      encore: 'Dans quelques mois, qu’est-ce que vous remarquerez en premier\u00a0?',
+      demande: 'Et ça vous fait perdre quoi\u00a0? Par exemple, « une heure tous les soirs ».',
+      encore: 'À peu près combien, par semaine\u00a0?',
       attend: 'Je pèse chaque mot.',
-      idees: ['Je finis plus tôt', 'J’ai plus de clients', 'Je ne sais pas encore'],
+      idees: ['Du temps', 'De l’argent', 'Des clients'],
       enc: [0.16, 0.01, 0.5],
       enb: [0.62, 0.3, 0.92],
       css: '#5a1aa8',
     },
+    {
+      nom: 'Résultat',
+      ou: 'à ce que ça changerait',
+      fo: 17, // une longue-vue
+      demande: 'Et si c’était réglé demain, ça changerait quoi pour vous\u00a0? Par exemple, « je dînerais avec mes enfants ».',
+      encore: 'Et la première chose qui changerait, ce serait quoi\u00a0?',
+      attend: 'Je regarde plus loin.',
+      idees: ['Des soirées libres', 'Plus de commandes', 'Moins de stress'],
+      enc: [0.86, 0.17, 0.01],
+      enb: [0.97, 0.5, 0.05],
+      css: '#b44300',
+    },
   ],
+  /* avant de transmettre, deux questions qu'on règle d'un doigt. Toutes leurs réponses se voient, et on peut aussi l'écrire. Déjà dit en route : il ne redemande pas.
+     nom : écrit dans le résumé et dans le mail ; si : ce qu'il répond à « pourquoi ? » ou « c'est obligatoire ? » */
+  rapides: [
+    {
+      nom: 'Délai',
+      demande: 'Merci, j’ai bien compris. C’est pour quand\u00a0?',
+      si: 'C’est pour qu’Ahmet s’organise. À peu près, ça suffit.',
+      choix: ['Dès que possible', 'D’ici 3 mois', 'Rien ne presse'],
+    },
+    {
+      nom: 'Budget',
+      demande: 'Et côté budget, vous pensez à combien\u00a0? Même à la louche.',
+      si: 'Le prix dépend du projet, et il se discute avec Ahmet. Votre idée l’aide à viser juste.',
+      choix: ['Moins de 1\u00a0000\u00a0€', '1\u00a0000 à 5\u00a0000\u00a0€', 'Plus de 5\u00a0000\u00a0€', 'Je ne sais pas'],
+    },
+  ],
+  champ_rapide: 'Ou avec vos mots', // dans la barre, pendant ces deux questions
   champ: ['Avec vos mots, même si c’est flou', 'Avec vos mots'], // dans la barre vide ; à droite, sur un petit téléphone
   note: ['C’est noté.', 'Je vois.', 'D’accord.', 'Bien reçu.'], // quand l'IA n'est pas là pour reformuler
   garde: 'Pas de souci, je garde vos mots.', // quand on le corrige

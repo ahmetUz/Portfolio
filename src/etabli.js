@@ -368,7 +368,7 @@ function formePetit(Q) {
    P : les petits ; O : leurs outils, qui se dessinent comme les sculptures des projets (voir sculptures.js) ; vu : l'un d'eux est hors de l'eau */
 const ETAB = {
   P: [0, 1, 2, 3].map(petit_),
-  O: [16, 17, 18, 19].map((fo, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
+  O: ATELIER.etapes.map(({ fo }, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
   E: { ...enSculpture({ fo: 20, n: 2, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0.9, 0.9, 0.88] }), q: 1, seule: 0 }, // l'étoile, à côté du résumé. seule : depuis quand elle n'a pas bougé d'elle-même
   B: { ...enSculpture({ fo: 21, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [1, 0, 0] }), X: [nb(), nb(2), nb(-1)], but: [0, 2, -1], r: nb(), rb: 0, n: 0, nc: 0, L: [], q: 1, mn: 0, hr: 0, la: false, tenue: false }, // la boule : voir vivreBoule()
   G: [], // les gouttes en vol
@@ -408,9 +408,11 @@ function vivreBoule(dt) {
   B.s = B.r.v / 0.86;
   B.P = [B.X[0].v, B.X[1].v - 1.15 * B.s, B.X[2].v];
 }
+/* les étapes, dans l'ordre de ces outils : pour mélanger leurs couleurs toujours de la même façon */
+const parOutil = (...F) => F.map((fo) => ATELIER.etapes.findIndex((e) => e.fo === fo));
 /* les encres des étapes, dans l'ordre de la boule ; l'étoile a toujours les quatre */
 const encresDe = (S) => {
-  const L_ = S.L || [0, 1, 2, 3],
+  const L_ = S.L || parOutil(16, 17, 18, 19),
     e = (k) => [0, 1, 2, 3].flatMap((i) => ATELIER.etapes[L_[i] ?? L_.at(-1) ?? 0][k]);
   return { qa_: e('enc'), qb_: e('enb'), nq_: S.n ?? 4 };
 };
@@ -437,13 +439,14 @@ function dessinerPetits(U0, UE, mir, h) {
 const FRAPPE = 0.7; // secondes entre deux coups de marteau
 function geste(i, Q, S, dt) {
   const w = Q.w,
+    { fo } = S.g, // son outil, quelle que soit sa place
     [x, , z] = S.P,
     s = S.s,
     h = Q.h.v,
     b = calme ? 0 : 1,
     main_ = (p, m = w) => (m > 0.15 ? p : null);
   Q.mains = [null, null];
-  if (i === 0) {
+  if (fo === 16) {
     // la loupe : il passe derrière, et regarde à travers. Son oeil grossit
     S.mn += dt * 2.6;
     const cx = x + (0.36 - 1.1 * Math.sin(0.34 + 0.16 * S.hr * Math.sin(S.mn))) * s - 0.02 * s;
@@ -451,13 +454,13 @@ function geste(i, Q, S, dt) {
     Q.wc = 1 + 0.3 * w;
     Q.mains[1] = main_([x + 0.27 * s, 0.7 * s, z + 0.06]);
     Q.vise = [cx + 1.6 * Math.sin(T * 1.7) * b, 1 + 0.5 * Math.sin(T * 1.1), z + 4];
-  } else if (i === 1) {
+  } else if (fo === 17) {
     // la longue-vue : il colle un oeil dessus, et la fait tourner
     S.mn += dt * 1.7;
     Q.but = [mix(Q.but[0], x - 0.84 * s - 0.62 * h, w), Q.but[1] + 0.1 * w, mix(Q.but[2], z - 0.04, w)];
     Q.mains[1] = main_([x - 0.16 * s, 1.36 * s, z + 0.24 * s]);
     Q.vise = [x + 3, 2.1, z + 0.5];
-  } else if (i === 2) {
+  } else if (fo === 18) {
     // le marteau : il le lève, il tape, et des gouttes sautent
     const u = ((Q.t = (Q.t || 0) + dt * (w > 0.4 ? 1 : 0)) % FRAPPE) / FRAPPE,
       a = w < 0.4 ? 0.1 : u < 0.5 ? mix(0.98, 0, ezi(u / 0.5)) : u < 0.6 ? 0 : u < 0.74 ? mix(0, 0.98, Math.pow((u - 0.6) / 0.14, 2)) : 0.98;
@@ -484,7 +487,7 @@ function geste(i, Q, S, dt) {
     Q.mains[1] = main_([x - 0.68 * s, (1.3 - 0.66 * Math.sin(a)) * s, z + 0.12]);
     Q.vise = [x + 0.7 * s * Math.sin(S.mn * 0.5), 1.1 * s, z + 1];
   }
-  if (i !== 2) S.hb = w > 0.3 ? 1 : 0;
+  if (fo !== 18) S.hb = w > 0.3 ? 1 : 0;
   // content : les deux bras en l'air
   if (Q.bravo) Q.mains = [-1, 1].map((c) => [Q.X[0].v + c * 0.95 * h, Q.X[1].v + Q.saut.v + 2.75 * h, Q.X[2].v + 0.1]);
 }
@@ -502,9 +505,10 @@ function regardPetit(i, Q) {
   if (i === ATE.v) return n < 4 ? [Q.X[0].v * 0.4, 1.4, 9] : barre_();
   return n === 1 ? [ETAB.O[i].P[0], 0.9, Q.X[2].v + 1] : n === 3 && A ? [A.X[0].v, 0.9, A.X[2].v] : [Q.X[0].v * 0.6 + 2 * Math.sin(n * 2.1 + i), 1.3, 9];
 }
+const ORDRE_ = parOutil(16, 17, 19, 18); // du bleu à l'orange, au violet, au rose : jamais deux voisines
 /* les couleurs des quatre étapes, deux à la fois : elles se suivent sur lui. d : de combien on est en avance */
 function quatreCouleurs(d = 0) {
-  const O_ = [0, 1, 3, 2], // du bleu à l'orange, au violet, au rose : jamais deux voisines
+  const O_ = ORDRE_,
     e = (j) => ATELIER.etapes[O_[j % 4]],
     t = (((calme ? 0 : T * 0.18) + d) % 4 + 4) % 4,
     i = Math.floor(t),
@@ -518,7 +522,7 @@ function vivreEtoile(dt) {
     la = L.id === 'resume',
     { v } = S;
   if (la && E.f === 'panneau' && !L.sort) Object.assign(E, quatreCouleurs());
-  if (la || ATE.demande) ENC = { ...quatreCouleurs(), css: ATELIER.etapes[0].css };
+  if (la || ATE.demande) ENC = { ...quatreCouleurs(), css: ATELIER.css };
   // la boule a éclaté sur lui : ses quatre couleurs lui restent, jusqu'à ce qu'on parle d'autre chose
   if (ATE.teint && (L.id || L.occ || VB.envoi || E.f !== 'corps' || !E.qc)) ATE.teint = false;
   if (ATE.teint) {

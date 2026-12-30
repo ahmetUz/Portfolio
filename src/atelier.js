@@ -2,15 +2,17 @@
    Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
    0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il attend un oui. Si on raconte déjà, c'est un oui
    1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
-      un par étape de la méthode STAR. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
+      un par étape : la situation, le problème, l'impact, le résultat. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
    2. le premier vient devant. C'est lui qui écoute, et qui parle. On répond dans la barre : nos mots partent en goutte vers lui, et il se met au travail aussitôt.
       L'attente de l'IA, c'est ça. Puis il redit le besoin avec les mots du visiteur
    3. l'étape est claire : son outil replonge, il rentre sous l'eau, et sa couleur rejoint la boule, au milieu. Le suivant vient devant poser la question d'après
-   4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus. « Je peux le transmettre à Ahmet ? »
+   4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus.
+      Il pose encore deux questions qu'on règle d'un doigt, pour quand et le budget, puis « Je peux le transmettre à Ahmet ? »
    5. oui : la carte montre le projet, avec les mots du visiteur, et il laisse son mail. Tout part vers Ahmet : voir api/projet.mjs
    Ses textes sont dans ATELIER, dans src/contenu.js ; ce qu'on voit, dans etabli.js ; ce que dit l'IA, dans serveur/atelier.mjs.
    Rien n'est enregistré : tout s'efface quand on quitte la page */
 const ETAPES_ = ATELIER.etapes,
+  PLUS_ = ATELIER.rapides, // pour quand, et le budget
   ATE = {
     on: false,
     fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
@@ -21,6 +23,8 @@ const ETAPES_ = ATELIER.etapes,
     i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
     v: 0, // celui qui est devant : le même, une fois que celui d'avant est rentré sous l'eau
     T: ['', '', '', ''], // ce qu'on a compris, avec les mots du visiteur
+    plus: ['', ''], // pour quand, et le budget : voir demanderVite()
+    rapide: -1, // celle de ces deux questions qu'il vient de poser
     fait: [false, false, false, false], // les étapes claires, et vus : ceux qui sont déjà rentrés sous l'eau
     vus: [false, false, false, false],
     tours: 0, // combien de fois de suite on a parlé de cette étape
@@ -40,6 +44,8 @@ const ETAPES_ = ATELIER.etapes,
     envoye: false,
     dehors: null, // la phrase qui nous a fait sortir d'ici
   };
+/* i, de 0 à 3 : une étape ; 4 : pour quand ; 5 : le budget. Il en parle parfois de lui-même, au milieu d'une phrase */
+const noter_ = (i, t) => void (i < 4 ? (ATE.T[i] = t) : (ATE.plus[i - 4] = t));
 /* un projet commencé, et pas encore envoyé : voir suites.js */
 const enCours = () => !ATE.envoye && ATE.T.some(Boolean);
 /* ce qu'on programme d'ici porte le même fil */
@@ -87,7 +93,7 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
 /* un projet dont on ne sait encore rien */
-const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
 /* on veut raconter un projet, ou y revenir. rep : la réponse du chat qui nous amène, voir repondre(), dans dialogue.js. Rien : un bouton, ou le menu */
 function commencer(mots = '', rep) {
   mots = mots.trim();
@@ -346,7 +352,7 @@ function diviser() {
       vivrePetit(Q, 1e-3);
       Q.saut.w += 9;
       Object.assign(S.g, { enc: c.enc, enb: c.enb, acc: c.enb.map((v, j) => mix(v, c.enc[j], 0.35)) });
-      Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: i === 2 ? 0.1 : 0 });
+      Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: c.fo === 18 ? 0.1 : 0 });
       sPlouf(0.13);
       sNote(4 + r, 0.06);
       onde(a[0], a[2], 0.6, 14);
@@ -513,7 +519,7 @@ function recevoir(x, dits) {
     quitterAtelier(() => {});
     return demander(q, 'ia');
   }
-  for (const [i, t] of x.ecrit) ATE.T[i] = t;
+  for (const [i, t] of x.ecrit) noter_(i, t);
   if (x.ecrit.some(([i]) => ATE.vus[i])) ETAB.B.hr = 1; // un détail de plus sur une étape finie : la boule frémit
   const avant = ATE.i,
     // on ne revient pas à une étape finie, et rien ne reste vide à la fin
@@ -656,7 +662,7 @@ function attraper() {
   };
   if (calme) {
     eclater();
-    return demanderOui();
+    return demanderVite();
   }
   // là où il la prend, sous la lampe, puis là où il nous la montre
   const A_ = p ? [-0.96, 2.4, 0.1] : [-1.75, 2.5, -0.1],
@@ -731,7 +737,7 @@ function attraper() {
           },
           () => {
             eclater();
-            apres(0.6, demanderOui);
+            apres(0.6, () => demanderVite());
           },
         );
       });
@@ -764,9 +770,53 @@ function eclater() {
   apres(0.4, () => ressentir('content'));
 }
 
+/* ---- deux questions qu'on règle d'un doigt ----
+   Pour quand, et le budget. Toutes les réponses sont sous la barre, et on peut aussi l'écrire. Ce qu'on a déjà dit en route, il ne le redemande pas.
+   t : ce qu'il dit à la place de la question, s'il la répète */
+function demanderVite(t) {
+  ATE.rite = false;
+  const i = ATE.plus.findIndex((x) => !x);
+  if (i < 0 || H_ < 480) return demanderOui(); // sur un téléphone couché, il n'y a pas la place des réponses
+  if (L.id || L.occ || scene !== 'atelier') return;
+  Object.assign(ATE, { demande: true, rapide: i });
+  dire(t || PLUS_[i].demande);
+  proposer(Object.assign(PLUS_[i].choix.map((t) => ({ t })), { toutes: true }));
+  inviter();
+}
+const POURQUOI_ = /\b(pourquoi|oblig\w*|sert|servir|necessaire|important|besoin de savoir|c est quoi|combien|coute\w*|cher|prix|tarifs?)\b/,
+  // « ses projets », « danse » : il demande autre chose. « Mardi », « 2 000 euros », « gratuit » sont des réponses
+  AILLEURS_ = /^(projets?|cv|contact|linkedin|github|tetris|fermer|remonter|danse|saute|chante|plonge|pluie|fete|couleur|forme|outils|techno|langues|age_ahmet|salut)$/;
+/* rend faux si on lui parle d'autre chose */
+function repondreVite(q, sur, de) {
+  const i = ATE.rapide,
+    { choix, si, demande } = PLUS_[i],
+    t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
+    n = t.split(' ').length,
+    r = comprendre(q);
+  let dit = majuscule(q.trim()).slice(0, 160);
+  // un bouton, c'est une réponse. Une phrase, il faut la lire
+  if (sur !== true) {
+    if (/\?\s*$/.test(q) || /^(pourquoi|c est (oblig|quoi))/.test(t)) {
+      if (!POURQUOI_.test(t)) return false;
+      entendu();
+      dire(si);
+      return true;
+    }
+    if (AILLEURS_.test(r.id) && evident(r, q)) return false;
+    if (n < 7 && /\b(envoi\w*|envoy\w*|transmet\w*)\b/.test(t)) return ouvrirEnvoi(de, true), true; // il n'en dira pas plus
+    if (OUI_.test(t) && !t.replace(OUI_, '').replace(/\b(merci|ok|oui|vas y|stp|svp)\b/g, '').trim()) return dire(demande), true;
+    if (IA_ && n > 7) return changer(q, de), true; // elle parle peut-être d'autre chose dans son projet : on range, comme pour une correction
+    if (/^(non|nan|no|nope|rien|(on )?passe\w*|suivant\w*)( merci)?$/.test(t)) dit = i ? choix.at(-1) : ATELIER.plus_tard;
+  }
+  noter_(4 + i, dit);
+  R_.mots = enBref();
+  avalerMots(de, 0.5).then((moi) => moi && demanderVite());
+  return true;
+}
+
 /* ---- « Je peux le transmettre à Ahmet ? » ---- */
 function demanderOui(t) {
-  ATE.rite = false;
+  Object.assign(ATE, { rite: false, rapide: -1 });
   if (L.id || L.occ || scene !== 'atelier') return;
   ATE.demande = true;
   dire(typeof t === 'string' ? t : ATELIER.tout, H_ < 480 ? [[ATELIER.reponses[0], 'envoi']] : []);
@@ -782,6 +832,7 @@ function repondreAuGeant(q, sur, de) {
   const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
     court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
   if (ATE.invite) return repondreInvite(q, sur);
+  if (ATE.rapide >= 0) return repondreVite(q, sur, de);
   if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
   else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
   else if (NON_.test(t)) {
@@ -791,31 +842,38 @@ function repondreAuGeant(q, sur, de) {
   else changer(q, de);
   return true;
 }
-/* il a encore quelque chose à dire : le géant avale ses mots, les garde tels quels, et redemande */
-async function changer(q, de) {
+/* le géant avale ce qu'on vient de lui dire, aux quatre couleurs. Rend 0 si on est passé à autre chose entre-temps */
+async function avalerMots(de, d = 0.7) {
   const moi = ++ATE.moi,
-    g = gde('question'),
-    x = corrections(q);
-  ATE.demande = false;
+    g = gde('question');
+  Object.assign(ATE, { demande: false, rapide: -1 });
   proposer([]);
-  Object.assign(g, { ...quatreCouleurs(), css: ETAPES_[0].css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
+  Object.assign(g, { ...quatreCouleurs(), css: ATELIER.css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
   occuper();
   lancer({ g }, de);
   E.oc = 1.5;
   cibleR = () => g.P;
-  await new Promise((r) => (g.m === 'lancee' ? vol(g, calme ? 0.05 : 0.7, r) : r()));
-  if (moi !== ATE.moi || L.id) return;
+  await new Promise((r) => (g.m === 'lancee' ? vol(g, calme ? 0.05 : d, r) : r()));
+  if (moi !== ATE.moi || L.id) return 0;
   cibleR = null;
   g.m = 'absent';
   E.oc = 0.6;
   boire(g);
   L.occ = false;
+  return moi;
+}
+/* il a encore quelque chose à dire : le géant garde ses mots tels quels, et redemande */
+async function changer(q, de) {
+  const vite = ATE.rapide >= 0,
+    x = corrections(q),
+    moi = await avalerMots(de);
+  if (!moi) return;
   const y = await x;
   if (moi !== ATE.moi || L.id || scene !== 'atelier') return;
   if (!y) return demander(q, 'ia'); // ça ne parlait pas du projet
-  for (const [i, t] of y) ATE.T[i] = t;
+  for (const [i, t] of y) noter_(i, t);
   R_.mots = enBref();
-  demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
+  vite && ATE.plus.includes('') ? demanderVite() : demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
 }
 /* ce que cette phrase change dans le projet : [[étape, ses mots]], ou null si elle parle d'autre chose */
 async function corrections(q) {
@@ -830,6 +888,7 @@ async function corrections(q) {
   let i = nom;
   if (i < 0) {
     if (/\?\s*$/.test(q)) return null;
+    if (/\bbudget\b|\beuros?\b/.test(t) || /€/.test(q)) return [[5, sesMots(q)]];
     const N = ATE.T.map(communs),
       n = Math.max(...N);
     i = n ? N.indexOf(n) : 3;
@@ -868,9 +927,9 @@ function sansIA(dits) {
   }
   if (SAIS_PAS_.test(t) && t.split(' ').length < 9)
     return { ecrit: [[i, ATELIER.plus_tard]], redit: ATELIER.sais_pas, ...poser(suivante(i + 1)) };
-  // trop court pour une situation : on demande une fois d'en dire plus
-  if (i === 0 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [], redit: '', demande: 0, question: ETAPES_[0].encore, idees: ETAPES_[0].idees };
-  const texte = sesMots(q);
+  // deux mots, ou un bouton : on les garde, et on demande une fois d'en dire un peu plus
+  const texte = [ATE.tours ? ATE.T[i] : '', sesMots(q)].filter(Boolean).join(' ');
+  if (i < 3 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [[i, texte]], redit: '', demande: i, question: ETAPES_[i].encore, idees: [] };
   return { ecrit: [[i, texte]], redit: ATELIER.note[(i + ATE.H.length) % ATELIER.note.length], ...poser([0, 1, 2, 3].find((j) => j !== i && !ATE.fait[j] && !ATE.T[j]) ?? 4) };
 }
 
@@ -884,7 +943,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), plus: ATE.plus.map(sansMail), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -892,7 +951,7 @@ async function demanderAtelier(q, relire_ = false) {
     const j = await r.json();
     if (!Array.isArray(j.ecrit)) return null; // un serveur d'avant l'atelier
     return {
-      ecrit: j.ecrit.filter(([i, t]) => i >= 0 && i < 4 && t).map(([i, t]) => [i, String(t)]),
+      ecrit: j.ecrit.filter(([i, t]) => i >= 0 && i < 6 && t).map(([i, t]) => [i, String(t)]),
       corrige: !!j.corrige,
       ailleurs: !!j.ailleurs,
       redit: (j.corrige ? ATELIER.garde + ' ' : '') + String(j.redit || ''),
@@ -968,7 +1027,7 @@ function ouvrirEnvoi(de, vite = false) {
   vue = 'parle';
   VOY.n = 0;
   Object.assign(ATE, { demande: false, note: '', neufs: null, rate: false, vite });
-  Object.assign(RESUME, { ...quatreCouleurs(), css: ETAPES_[0].css, n: 2, noir: 0, m: 'absent', r: 0 });
+  Object.assign(RESUME, { ...quatreCouleurs(), css: ATELIER.css, n: 2, noir: 0, m: 'absent', r: 0 });
   LUES.add('probleme');
   proposer([]);
   const R = { id: 'resume', genre: 'fiche', g: RESUME };
@@ -980,10 +1039,12 @@ function ouvrirEnvoi(de, vite = false) {
 }
 /* note : ce qu'il répond quand on corrige ; neufs : ce qui vient de changer */
 function contenuResume(h, lire) {
-  const c = ETAPES_[0].css;
+  const c = ATELIER.css,
+    ligne = (i, nom, css, t) => `<section class="point${ATE.neufs?.includes(i) ? ' neuf' : ''}${i > 3 ? ' vite' : ''}" style="--c:${css}"><h3>${nom}</h3><p>${fr_(t)}</p></section>`;
   return (
     `<div class="defile" tabindex="0">${h(ATELIER.titre, c)}<p class="note" role="status"${ATE.note ? '' : ' hidden'}>${fr_(ATE.note || '')}</p>` +
-    ETAPES_.map((e, i) => `<section class="point${ATE.neufs?.includes(i) ? ' neuf' : ''}" style="--c:${e.css}"><h3>${e.nom}</h3><p>${fr_(texteDuResume(i))}</p></section>`).join('') +
+    ETAPES_.map((e, i) => ligne(i, e.nom, e.css, texteDuResume(i))).join('') +
+    PLUS_.map((e, i) => (ATE.plus[i] ? ligne(4 + i, e.nom, c, ATE.plus[i]) : '')).join('') +
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
@@ -991,13 +1052,16 @@ function contenuResume(h, lire) {
     `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
   );
 }
-const lettreResume = () => [ATELIER.bonjour, ...ETAPES_.map((e, i) => `${e.nom}\n${texteDuResume(i)}`)].join('\n\n'),
+/* pour quand, et le budget : [nom, ce qu'il a dit], s'il l'a dit */
+const plusDits = () => PLUS_.map((e, i) => [e.nom, ATE.plus[i]]).filter(([, t]) => t),
+  lettreResume = () => [ATELIER.bonjour, ...ETAPES_.map((e, i) => `${e.nom}\n${texteDuResume(i)}`), ...plusDits().map(([n, t]) => `${n}\n${t}`)].join('\n\n'),
   lienResume = () => `mailto:${MAIL}?subject=${encodeURIComponent(ATELIER.objet)}&body=${encodeURIComponent(lettreResume().replace(/\n/g, '\r\n'))}`,
   /* le même, assez court pour accompagner un rendez-vous : voir rdv.js */
   enBref = () => {
     const P_ = ETAPES_.map((e, i) => [e.nom, ATE.T[i]]).filter(([, t]) => t && t !== ATELIER.plus_tard),
-      n = Math.floor(580 / Math.max(1, P_.length)) - 14;
-    return P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`).join('\n');
+      fin_ = plusDits().map(([a, t]) => `${a}, ${t}`),
+      n = Math.floor((580 - fin_.join('\n').length) / Math.max(1, P_.length)) - 14;
+    return [...P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`), ...fin_].join('\n');
   };
 /* la carte est affichée : le curseur attend dans le champ, sauf sur un téléphone, où le clavier la cacherait */
 function montrerResume() {
@@ -1012,7 +1076,7 @@ async function corriger_(q) {
   const x = await corrections(q);
   if (moi !== ATE.moi || L.id !== 'resume') return;
   if (!x) return demander(q, 'ia');
-  for (const [i, t] of x) ATE.T[i] = t;
+  for (const [i, t] of x) noter_(i, t);
   Object.assign(ATE, { note: ATELIER.garde, neufs: x.map(([i]) => i) });
   R_.mots = enBref();
   refaireResume();
@@ -1045,7 +1109,7 @@ async function transmettre(mail) {
     const r = await fetch('/api/projet', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)) }),
+        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)), plus: ATE.plus }),
         signal: c.signal,
       }),
       j = await r.json();
@@ -1098,7 +1162,7 @@ function transmis() {
   if (scene !== 'atelier') return;
   if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);
   proposer(suitesDe('probleme'));
-  repondre({ ...ATELIER.parti, hum: 'content', ink: { ...quatreCouleurs(), css: ETAPES_[0].css }, de: la ? [r.left + r.width / 2, r.top + r.height * 0.6] : null });
+  repondre({ ...ATELIER.parti, hum: 'content', ink: { ...quatreCouleurs(), css: ATELIER.css }, de: la ? [r.left + r.width / 2, r.top + r.height * 0.6] : null });
 }
 /* sans serveur : le mail est prêt dans l'application du visiteur, il n'a plus qu'à l'envoyer */
 function parMessagerie() {

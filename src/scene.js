@@ -394,7 +394,7 @@ const GT = [
   },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
-  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[0].enc, enb: ATELIER.etapes[3].enb, css: ATELIER.etapes[0].css, fo: 0, n: 2, resume: true }, // voir atelier.js
+  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[1].enc, enb: ATELIER.etapes[2].enb, css: ATELIER.css, fo: 0, n: 2, resume: true }, // voir atelier.js
 ];
 GT.forEach((g, i) =>
   Object.assign(g, {
@@ -576,7 +576,7 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 /* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
 function couper() {
   cesser();
-  ATE.demande = false;
+  Object.assign(ATE, { demande: false, rapide: -1 });
   if (ATE.invite) {
     // il attendait un oui : sa question s'efface avec ses deux réponses
     ATE.invite = null;

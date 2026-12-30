@@ -100,6 +100,7 @@ window.lui = {
   EL,
   auRepos,
   finale,
+  demanderVite,
   ouvrirEnvoi,
   parler,
   preparerOutils,

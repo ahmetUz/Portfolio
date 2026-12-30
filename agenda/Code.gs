@@ -130,23 +130,24 @@ function prevenir(t, mail, mot) {
   }
 }
 
-/* un projet raconté sur le site : il vous arrive par mail, et y répondre écrit au visiteur */
+/* un projet raconté sur le site : il vous arrive par mail, et y répondre écrit au visiteur.
+   texte : le projet, déjà mis en page par le site, avec le nom de chaque étape. Si elles changent, ce script n'a pas à changer */
 function transmettre(r) {
   const verrou = LockService.getScriptLock();
   verrou.waitLock(15000);
   try {
     const mail = String(r.mail || ''),
-      P = (Array.isArray(r.projet) ? r.projet : []).map((t) => String(t || '').trim()),
+      texte = String(r.texte || '').trim().slice(0, 8000),
       memoire = CacheService.getScriptCache(),
       n = Number(memoire.get('projets') || 0);
-    if (!/^[^\s@]+@[^\s@]+$/.test(mail) || !P.some(Boolean)) return { erreur: 'vide' };
+    if (!/^[^\s@]+@[^\s@]+$/.test(mail) || !texte) return { erreur: 'vide' };
     if (n >= PROJETS_MAX) return { erreur: 'trop' };
     MailApp.sendEmail(
       Session.getEffectiveUser().getEmail(),
       'Nouveau projet de ' + mail,
       mail +
         ' a raconté un projet sur votre portfolio.\n\n' +
-        ['Situation', 'Objectif', 'Actions', 'Résultat'].map((e, i) => e.toUpperCase() + '\n' + (P[i] || 'À voir ensemble.')).join('\n\n') +
+        texte +
         '\n\nPour lui répondre, répondez simplement à ce mail.',
       { replyTo: mail },
     );

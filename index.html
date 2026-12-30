@@ -59,7 +59,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 /* l'atelier : ce que le visiteur vient d'écrire, ce que le géant en a compris, et sa question. Voir src/atelier.js */
 #dire.atelier{font-size:clamp(17px,min(1.62vw,2.9vh),27px);line-height:1.2;letter-spacing:-.01em}#dire.atelier.long{font-size:clamp(16px,min(1.38vw,2.45vh),23px)}#dire .vous{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-bottom:.75em;font-size:.72em;line-height:1.3;font-weight:500;letter-spacing:0;opacity:.72;overflow-wrap:anywhere}#dire .redit{font-weight:500}@media(max-aspect-ratio:95/100){#dire.atelier{text-shadow:0 0 12px #000c,0 0 4px #000a,0 0 2px #0009}}@media(max-aspect-ratio:95/100) and (max-height:619px){#dire .vous{display:none}}#dire .redit+.question{margin-top:.5em}
 #etabli span{position:fixed;left:0;top:0;z-index:2;padding:4px 12px 5px;border-radius:20px;color:#fff;background:#0c0d10b3;font-size:14px;line-height:1.15;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s,background .5s;will-change:transform}#etabli .in{opacity:.78;visibility:visible;transition:opacity .5s,visibility 0s,background .5s}#etabli .in.actif{opacity:1;font-size:16px;background:var(--c)}.leve #etabli{display:none}
-.fiche.resume h2{margin-bottom:.36em}.fiche.resume .note{margin:-4px 0 10px;font-weight:700}.envoi{flex:none;padding:8px var(--pad) calc(var(--pad)*.8)}.fiche.resume .defile{padding:calc(var(--pad)*.8) var(--pad) 2px}.fiche .envoi .champ:only-of-type{border-radius:18px;padding:9px 18px 9px}.envoi .actes{margin-top:11px}.fiche.resume .envoi .note{margin:0}.point{display:grid;grid-template-columns:118px 1fr;column-gap:14px;align-items:baseline;margin-bottom:9px;border-radius:4px}.fiche.resume .point h3{margin:0;font-size:17px;color:var(--c)}.fiche.resume .point p{margin:0;font-size:17px;line-height:1.36;font-weight:500;overflow-wrap:anywhere}.point.neuf{animation:neuf 1.8s ease-out}@keyframes neuf{0%,40%{background:color-mix(in srgb,var(--c) 15%,#fff);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 15%,#fff)}}@media(max-aspect-ratio:95/100){.point{display:block;margin-bottom:13px}.fiche.resume .point h3{margin-bottom:1px}}@media(max-height:479px) and (min-aspect-ratio:95/100){#dire.atelier .vous{display:none}.fiche.resume h2{font-size:21px;margin-bottom:4px}.point{grid-template-columns:104px 1fr;margin-bottom:5px}.fiche.resume .point :is(h3,p){font-size:15px;line-height:1.3}.envoi{display:flex;gap:12px;align-items:stretch;padding-top:6px}.envoi>.champ,.envoi>.note{flex:1 1 0;min-width:0}.fiche .envoi .champ:only-of-type{padding:5px 15px}.fiche .envoi .champ{font-size:13px}.fiche .envoi .champ input{height:24px;margin-top:0;font-size:16px}.envoi .actes{flex:none;margin:0}.envoi [data-a=corriger]{display:none}}
+.fiche.resume h2{margin-bottom:.36em}.fiche.resume .note{margin:-4px 0 10px;font-weight:700}.envoi{flex:none;padding:8px var(--pad) calc(var(--pad)*.8)}.fiche.resume .defile{padding:calc(var(--pad)*.8) var(--pad) 2px}.fiche .envoi .champ:only-of-type{border-radius:18px;padding:9px 18px 9px}.envoi .actes{margin-top:11px}.fiche.resume .envoi .note{margin:0}.point{display:grid;grid-template-columns:138px 1fr;column-gap:12px;align-items:baseline;margin-bottom:9px;border-radius:4px}.fiche.resume .point h3{margin:0;font-size:17px;color:var(--c)}.fiche.resume .point p{margin:0;font-size:17px;line-height:1.36;font-weight:500;overflow-wrap:anywhere}.point.neuf{animation:neuf 1.8s ease-out}@keyframes neuf{0%,40%{background:color-mix(in srgb,var(--c) 15%,#fff);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 15%,#fff)}}@media(max-aspect-ratio:95/100){.point{display:block;margin-bottom:13px}.fiche.resume .point h3{margin-bottom:1px}.point.vite{display:flex;gap:12px;margin-bottom:8px}}@media(max-height:479px) and (min-aspect-ratio:95/100){#dire.atelier .vous{display:none}.fiche.resume h2{font-size:21px;margin-bottom:4px}.point{grid-template-columns:122px 1fr;margin-bottom:5px}.fiche.resume .point :is(h3,p){font-size:15px;line-height:1.3}.envoi{display:flex;gap:12px;align-items:stretch;padding-top:6px}.envoi>.champ,.envoi>.note{flex:1 1 0;min-width:0}.fiche .envoi .champ:only-of-type{padding:5px 15px}.fiche .envoi .champ{font-size:13px}.fiche .envoi .champ input{height:24px;margin-top:0;font-size:16px}.envoi .actes{flex:none;margin:0}.envoi [data-a=corriger]{display:none}}
 /* le verre est dessiné dans la scène ; ici, seulement le texte et les zones à toucher */
 /* le clavier d'un téléphone est ouvert : tout se lève d'autant. Voir leverPage(), dans verre.js */
 .leve :is(#c,#comp,#chat,.sug,#dire){translate:0 var(--leve)}.leve :is(#titre,#nav,#lien){opacity:0;visibility:hidden}.leve .champs{flex:0 1 auto}.leve .champ.grand{flex:0 1 108px}
@@ -537,10 +537,12 @@ const PARCOURS = [
 const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
 
 /* L'ATELIER : quand un visiteur parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape, chacun avec son outil et sa couleur.
-   La conversation suit la méthode STAR, comme les cartes des projets : la situation, l'objectif, les actions, le résultat. Voir src/atelier.js.
+   La situation, le problème, l'impact, le résultat. On ne demande jamais au visiteur ce qu'il faut construire : ça, c'est le travail d'Ahmet.
+   On lui demande ce qu'il sait par coeur : ce qu'il fait, ce qui lui complique la vie, ce que ça lui fait perdre, et ce que ça changerait si c'était réglé. Voir src/atelier.js.
+   Une question se comprend du premier coup, et n'en pose qu'une. Son exemple montre quoi répondre : les quatre racontent la même histoire, celle d'un artisan et de ses devis.
    Avec l'IA, c'est elle qui pose les questions, avec les mots du visiteur. Celles d'ici servent à commencer, et quand l'IA ne répond pas.
    nom : écrit sous le petit, et dans le résumé ; ou : où on en est, quand on reprend
-   demande : la question de l'étape ; encore : si on n'a pas eu de vraie réponse ; idees : des réponses à toucher, pour se lancer
+   demande : la question de l'étape ; encore : pour en savoir un peu plus ; idees : des réponses à toucher, pour se lancer. Courtes : sur un téléphone, il n'y a qu'une ligne
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
@@ -551,56 +553,74 @@ const ATELIER = {
   clone: 'Parfait, je me clone pour aller plus vite.', // c'est vrai : voir diviser(), dans atelier.js
   reclone: 'On reprend. Je me clone pour aller plus vite.',
   pas: 'Pas de souci. Je suis là si vous changez d’avis.',
+  css: '#1c2fb8', // la carte de la fin, et ce qu'on y touche
   etapes: [
     {
       nom: 'Situation',
-      ou: 'à la situation',
-      fo: 16, // une loupe
-      demande: 'Vous faites quoi, et qu’est-ce qui coince\u00a0? Par exemple, « je suis artisan, je recopie mes devis à la main ».',
-      encore: 'Dites-m’en un peu plus. Ça arrive quand, et ça concerne qui\u00a0?',
-      attend: 'Je regarde de près.',
-      idees: ['Je recopie tout', 'Une idée d’appli', 'Mon site a vieilli'],
-      enc: [0.012, 0.03, 0.42],
-      enb: [0.3, 0.42, 0.95],
-      css: '#1c2fb8',
-    },
-    {
-      nom: 'Objectif',
-      ou: 'à l’objectif',
-      fo: 17, // une longue-vue
-      demande: 'Et à la place, vous aimeriez quoi\u00a0? Par exemple, « que le devis se remplisse tout seul ».',
-      encore: 'Imaginez que ce soit réglé. Qu’est-ce que vous ne feriez plus\u00a0?',
-      attend: 'Je regarde plus loin.',
-      idees: ['Que ça aille vite', 'Qu’on me trouve', 'Je ne sais pas encore'],
-      enc: [0.86, 0.17, 0.01],
-      enb: [0.97, 0.5, 0.05],
-      css: '#b44300',
-    },
-    {
-      nom: 'Actions',
-      ou: 'aux actions',
+      ou: 'à votre métier',
       fo: 18, // un marteau
-      demande: 'L’outil, il devrait savoir faire quoi\u00a0? Par exemple, « envoyer un rappel au client ».',
-      encore: 'Donnez-moi un exemple. Vous ouvrez l’outil, et ensuite\u00a0?',
+      demande: 'Pour commencer, vous faites quoi dans la vie\u00a0? Par exemple, « je suis artisan, je fais mes devis à la main ».',
+      encore: 'Et une journée de travail, ça ressemble à quoi\u00a0?',
       attend: 'Je m’y mets.',
-      idees: ['Envoyer un rappel', 'Tout voir d’un coup', 'Je ne sais pas encore'],
+      idees: ['Je suis artisan', 'J’ai un commerce', 'Je gère une équipe'],
       enc: [0.72, 0.01, 0.22],
       enb: [0.97, 0.36, 0.3],
       css: '#b0104f',
     },
     {
-      nom: 'Résultat',
-      ou: 'au résultat',
+      nom: 'Problème',
+      ou: 'à ce qui vous complique la vie',
+      fo: 16, // une loupe
+      demande: 'Et au quotidien, qu’est-ce qui vous complique la vie\u00a0? Par exemple, « je recopie mes devis tous les soirs ».',
+      encore: 'Vous me racontez la dernière fois que ça vous a embêté\u00a0?',
+      attend: 'Je regarde de près.',
+      idees: ['Trop de papiers', 'Mon site a vieilli', 'Je recopie tout'],
+      enc: [0.012, 0.03, 0.42],
+      enb: [0.3, 0.42, 0.95],
+      css: '#1c2fb8',
+    },
+    {
+      nom: 'Impact',
+      ou: 'à ce que ça vous fait perdre',
       fo: 19, // une balance
-      demande: 'Et qu’est-ce qui vous dira que ça marche\u00a0? Par exemple, « le téléphone sonne moins ».',
-      encore: 'Dans quelques mois, qu’est-ce que vous remarquerez en premier\u00a0?',
+      demande: 'Et ça vous fait perdre quoi\u00a0? Par exemple, « une heure tous les soirs ».',
+      encore: 'À peu près combien, par semaine\u00a0?',
       attend: 'Je pèse chaque mot.',
-      idees: ['Je finis plus tôt', 'J’ai plus de clients', 'Je ne sais pas encore'],
+      idees: ['Du temps', 'De l’argent', 'Des clients'],
       enc: [0.16, 0.01, 0.5],
       enb: [0.62, 0.3, 0.92],
       css: '#5a1aa8',
     },
+    {
+      nom: 'Résultat',
+      ou: 'à ce que ça changerait',
+      fo: 17, // une longue-vue
+      demande: 'Et si c’était réglé demain, ça changerait quoi pour vous\u00a0? Par exemple, « je dînerais avec mes enfants ».',
+      encore: 'Et la première chose qui changerait, ce serait quoi\u00a0?',
+      attend: 'Je regarde plus loin.',
+      idees: ['Des soirées libres', 'Plus de commandes', 'Moins de stress'],
+      enc: [0.86, 0.17, 0.01],
+      enb: [0.97, 0.5, 0.05],
+      css: '#b44300',
+    },
   ],
+  /* avant de transmettre, deux questions qu'on règle d'un doigt. Toutes leurs réponses se voient, et on peut aussi l'écrire. Déjà dit en route : il ne redemande pas.
+     nom : écrit dans le résumé et dans le mail ; si : ce qu'il répond à « pourquoi ? » ou « c'est obligatoire ? » */
+  rapides: [
+    {
+      nom: 'Délai',
+      demande: 'Merci, j’ai bien compris. C’est pour quand\u00a0?',
+      si: 'C’est pour qu’Ahmet s’organise. À peu près, ça suffit.',
+      choix: ['Dès que possible', 'D’ici 3 mois', 'Rien ne presse'],
+    },
+    {
+      nom: 'Budget',
+      demande: 'Et côté budget, vous pensez à combien\u00a0? Même à la louche.',
+      si: 'Le prix dépend du projet, et il se discute avec Ahmet. Votre idée l’aide à viser juste.',
+      choix: ['Moins de 1\u00a0000\u00a0€', '1\u00a0000 à 5\u00a0000\u00a0€', 'Plus de 5\u00a0000\u00a0€', 'Je ne sais pas'],
+    },
+  ],
+  champ_rapide: 'Ou avec vos mots', // dans la barre, pendant ces deux questions
   champ: ['Avec vos mots, même si c’est flou', 'Avec vos mots'], // dans la barre vide ; à droite, sur un petit téléphone
   note: ['C’est noté.', 'Je vois.', 'D’accord.', 'Bien reçu.'], // quand l'IA n'est pas là pour reformuler
   garde: 'Pas de souci, je garde vos mots.', // quand on le corrige
@@ -4567,6 +4587,26 @@ function viserVerre() {
     y,
     vv = window.visualViewport,
     bas = vv ? vv.height + vv.offsetTop : H_;
+  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent.
+  // Si ce sont les réponses à sa question (voir rapides, dans contenu.js), on les voit toutes : la barre monte d'autant
+  const S = VB.g.slice(1).filter((s) => s.e),
+    L_ = [],
+    mx = Math.min(W_ - (p ? 24 : 40), 760),
+    clav = bas < H_ - 120,
+    toutes = m === 'bas' && !!VB.suite?.toutes,
+    une = m === 'bas' && !toutes,
+    ec = p ? 9 : 11; // entre deux lignes
+  let l = null;
+  for (const s of S) {
+    if (!s.q || s.boule) continue;
+    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
+    if (!l || l.w + s.L + 12 > mx) {
+      l = { w: -12, s: [] };
+      L_.push(l);
+    }
+    l.s.push(s);
+    l.w += s.L + 12;
+  }
   if (m === 'centre') {
     w = Math.min(clamp(W_ * 0.44, 620, 820), W_ - (p ? 28 : 48));
     h = p ? 60 : H_ < 480 ? 50 : W_ > 1500 ? 76 : 66;
@@ -4582,7 +4622,7 @@ function viserVerre() {
     w = Math.min(p ? W_ - 20 : L.genre === 'atelier' ? clamp(W_ * 0.46, 520, 800) : clamp(W_ * 0.34, 480, 620), W_ - 24); // à l'atelier, on a plus à écrire
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = H_ - (p ? 8 : 20) - h / 2;
-    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
+    if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - (toutes ? Math.max(0, L_.length - 1) * (44 + ec) : 0) - 11 - h / 2;
     // devant une carte, la barre ne monte pas dessus : c'est toute la page qui se lève. Voir leverPage()
     if (bas < H_ - 120 && L.genre !== 'fiche') y = bas - h / 2 - 8;
   } else {
@@ -4591,35 +4631,18 @@ function viserVerre() {
     y = m === 'absente' ? -60 : H_ + 60;
   }
   Object.assign(B, { cx: x, cy: y, cw: w, ch: h, vis: m !== 'absente' || B.y.v > -50 });
-  // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent
-  const S = VB.g.slice(1).filter((s) => s.e),
-    L_ = [],
-    mx = Math.min(W_ - (p ? 24 : 40), 760),
-    clav = bas < H_ - 120,
-    une = m === 'bas',
-    vues = VB.sug && !clav && (m === 'centre' || (une && sousReponse() && !L.occ));
-  let l = null;
-  for (const s of S) {
-    if (!s.q || s.boule) continue;
-    if (une && l && (l.w + s.L + 12 > mx || l.s.length > 2)) continue;
-    if (!l || l.w + s.L + 12 > mx) {
-      l = { w: -12, s: [] };
-      L_.push(l);
-    }
-    l.s.push(s);
-    l.w += s.L + 12;
-  }
+  const vues = VB.sug && !clav && (m === 'centre' || (m === 'bas' && sousReponse() && !L.occ));
   for (const s of S) if (!s.boule) Object.assign(s, { cx: x + (s.x.v - x) * 0.25, cy: y, cw: 24, ch: 20, vis: false });
-  let Y = y + h / 2 + (une ? 11 : p ? 13 : 16);
+  let Y = y + h / 2 + (m === 'bas' ? 11 : p ? 13 : 16);
   if (vues)
-    for (const l of p ? L_.slice(0, 2) : L_) {
+    for (const l of p && !toutes ? L_.slice(0, 2) : L_) {
       if (p && Y + 44 > H_) break; // sur un téléphone : deux lignes au plus, dans l'écran
       let X = x - l.w / 2;
       for (const s of l.s) {
         Object.assign(s, { cx: X + s.L / 2, cy: Y + s.H / 2, cw: s.L + s.sur * 8, ch: s.H + s.sur * 5, vis: true });
         X += s.L + 12;
       }
-      Y += 44 + (p ? 9 : 11);
+      Y += 44 + ec;
     }
 }
 /* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.
@@ -5993,7 +6016,7 @@ const GT = [
   },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
-  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[0].enc, enb: ATELIER.etapes[3].enb, css: ATELIER.etapes[0].css, fo: 0, n: 2, resume: true }, // voir atelier.js
+  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[1].enc, enb: ATELIER.etapes[2].enb, css: ATELIER.css, fo: 0, n: 2, resume: true }, // voir atelier.js
 ];
 GT.forEach((g, i) =>
   Object.assign(g, {
@@ -6175,7 +6198,7 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 /* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
 function couper() {
   cesser();
-  ATE.demande = false;
+  Object.assign(ATE, { demande: false, rapide: -1 });
   if (ATE.invite) {
     // il attendait un oui : sa question s'efface avec ses deux réponses
     ATE.invite = null;
@@ -10222,7 +10245,7 @@ function barre(m) {
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
   champQ.autocomplete = (L.id === 'rdv' && RDV.t) || L.id === 'resume' ? 'email' : 'off'; // la barre aussi peut proposer ses adresses
-  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : ATE.rapide >= 0 ? ATELIER.champ_rapide : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -12937,7 +12960,7 @@ function formePetit(Q) {
    P : les petits ; O : leurs outils, qui se dessinent comme les sculptures des projets (voir sculptures.js) ; vu : l'un d'eux est hors de l'eau */
 const ETAB = {
   P: [0, 1, 2, 3].map(petit_),
-  O: [16, 17, 18, 19].map((fo, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
+  O: ATELIER.etapes.map(({ fo }, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
   E: { ...enSculpture({ fo: 20, n: 2, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0.9, 0.9, 0.88] }), q: 1, seule: 0 }, // l'étoile, à côté du résumé. seule : depuis quand elle n'a pas bougé d'elle-même
   B: { ...enSculpture({ fo: 21, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [1, 0, 0] }), X: [nb(), nb(2), nb(-1)], but: [0, 2, -1], r: nb(), rb: 0, n: 0, nc: 0, L: [], q: 1, mn: 0, hr: 0, la: false, tenue: false }, // la boule : voir vivreBoule()
   G: [], // les gouttes en vol
@@ -12977,9 +13000,11 @@ function vivreBoule(dt) {
   B.s = B.r.v / 0.86;
   B.P = [B.X[0].v, B.X[1].v - 1.15 * B.s, B.X[2].v];
 }
+/* les étapes, dans l'ordre de ces outils : pour mélanger leurs couleurs toujours de la même façon */
+const parOutil = (...F) => F.map((fo) => ATELIER.etapes.findIndex((e) => e.fo === fo));
 /* les encres des étapes, dans l'ordre de la boule ; l'étoile a toujours les quatre */
 const encresDe = (S) => {
-  const L_ = S.L || [0, 1, 2, 3],
+  const L_ = S.L || parOutil(16, 17, 18, 19),
     e = (k) => [0, 1, 2, 3].flatMap((i) => ATELIER.etapes[L_[i] ?? L_.at(-1) ?? 0][k]);
   return { qa_: e('enc'), qb_: e('enb'), nq_: S.n ?? 4 };
 };
@@ -13006,13 +13031,14 @@ function dessinerPetits(U0, UE, mir, h) {
 const FRAPPE = 0.7; // secondes entre deux coups de marteau
 function geste(i, Q, S, dt) {
   const w = Q.w,
+    { fo } = S.g, // son outil, quelle que soit sa place
     [x, , z] = S.P,
     s = S.s,
     h = Q.h.v,
     b = calme ? 0 : 1,
     main_ = (p, m = w) => (m > 0.15 ? p : null);
   Q.mains = [null, null];
-  if (i === 0) {
+  if (fo === 16) {
     // la loupe : il passe derrière, et regarde à travers. Son oeil grossit
     S.mn += dt * 2.6;
     const cx = x + (0.36 - 1.1 * Math.sin(0.34 + 0.16 * S.hr * Math.sin(S.mn))) * s - 0.02 * s;
@@ -13020,13 +13046,13 @@ function geste(i, Q, S, dt) {
     Q.wc = 1 + 0.3 * w;
     Q.mains[1] = main_([x + 0.27 * s, 0.7 * s, z + 0.06]);
     Q.vise = [cx + 1.6 * Math.sin(T * 1.7) * b, 1 + 0.5 * Math.sin(T * 1.1), z + 4];
-  } else if (i === 1) {
+  } else if (fo === 17) {
     // la longue-vue : il colle un oeil dessus, et la fait tourner
     S.mn += dt * 1.7;
     Q.but = [mix(Q.but[0], x - 0.84 * s - 0.62 * h, w), Q.but[1] + 0.1 * w, mix(Q.but[2], z - 0.04, w)];
     Q.mains[1] = main_([x - 0.16 * s, 1.36 * s, z + 0.24 * s]);
     Q.vise = [x + 3, 2.1, z + 0.5];
-  } else if (i === 2) {
+  } else if (fo === 18) {
     // le marteau : il le lève, il tape, et des gouttes sautent
     const u = ((Q.t = (Q.t || 0) + dt * (w > 0.4 ? 1 : 0)) % FRAPPE) / FRAPPE,
       a = w < 0.4 ? 0.1 : u < 0.5 ? mix(0.98, 0, ezi(u / 0.5)) : u < 0.6 ? 0 : u < 0.74 ? mix(0, 0.98, Math.pow((u - 0.6) / 0.14, 2)) : 0.98;
@@ -13053,7 +13079,7 @@ function geste(i, Q, S, dt) {
     Q.mains[1] = main_([x - 0.68 * s, (1.3 - 0.66 * Math.sin(a)) * s, z + 0.12]);
     Q.vise = [x + 0.7 * s * Math.sin(S.mn * 0.5), 1.1 * s, z + 1];
   }
-  if (i !== 2) S.hb = w > 0.3 ? 1 : 0;
+  if (fo !== 18) S.hb = w > 0.3 ? 1 : 0;
   // content : les deux bras en l'air
   if (Q.bravo) Q.mains = [-1, 1].map((c) => [Q.X[0].v + c * 0.95 * h, Q.X[1].v + Q.saut.v + 2.75 * h, Q.X[2].v + 0.1]);
 }
@@ -13071,9 +13097,10 @@ function regardPetit(i, Q) {
   if (i === ATE.v) return n < 4 ? [Q.X[0].v * 0.4, 1.4, 9] : barre_();
   return n === 1 ? [ETAB.O[i].P[0], 0.9, Q.X[2].v + 1] : n === 3 && A ? [A.X[0].v, 0.9, A.X[2].v] : [Q.X[0].v * 0.6 + 2 * Math.sin(n * 2.1 + i), 1.3, 9];
 }
+const ORDRE_ = parOutil(16, 17, 19, 18); // du bleu à l'orange, au violet, au rose : jamais deux voisines
 /* les couleurs des quatre étapes, deux à la fois : elles se suivent sur lui. d : de combien on est en avance */
 function quatreCouleurs(d = 0) {
-  const O_ = [0, 1, 3, 2], // du bleu à l'orange, au violet, au rose : jamais deux voisines
+  const O_ = ORDRE_,
     e = (j) => ATELIER.etapes[O_[j % 4]],
     t = (((calme ? 0 : T * 0.18) + d) % 4 + 4) % 4,
     i = Math.floor(t),
@@ -13087,7 +13114,7 @@ function vivreEtoile(dt) {
     la = L.id === 'resume',
     { v } = S;
   if (la && E.f === 'panneau' && !L.sort) Object.assign(E, quatreCouleurs());
-  if (la || ATE.demande) ENC = { ...quatreCouleurs(), css: ATELIER.etapes[0].css };
+  if (la || ATE.demande) ENC = { ...quatreCouleurs(), css: ATELIER.css };
   // la boule a éclaté sur lui : ses quatre couleurs lui restent, jusqu'à ce qu'on parle d'autre chose
   if (ATE.teint && (L.id || L.occ || VB.envoi || E.f !== 'corps' || !E.qc)) ATE.teint = false;
   if (ATE.teint) {
@@ -13241,15 +13268,17 @@ function nommerPetits() {
    Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
    0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il attend un oui. Si on raconte déjà, c'est un oui
    1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
-      un par étape de la méthode STAR. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
+      un par étape : la situation, le problème, l'impact, le résultat. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
    2. le premier vient devant. C'est lui qui écoute, et qui parle. On répond dans la barre : nos mots partent en goutte vers lui, et il se met au travail aussitôt.
       L'attente de l'IA, c'est ça. Puis il redit le besoin avec les mots du visiteur
    3. l'étape est claire : son outil replonge, il rentre sous l'eau, et sa couleur rejoint la boule, au milieu. Le suivant vient devant poser la question d'après
-   4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus. « Je peux le transmettre à Ahmet ? »
+   4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus.
+      Il pose encore deux questions qu'on règle d'un doigt, pour quand et le budget, puis « Je peux le transmettre à Ahmet ? »
    5. oui : la carte montre le projet, avec les mots du visiteur, et il laisse son mail. Tout part vers Ahmet : voir api/projet.mjs
    Ses textes sont dans ATELIER, dans src/contenu.js ; ce qu'on voit, dans etabli.js ; ce que dit l'IA, dans serveur/atelier.mjs.
    Rien n'est enregistré : tout s'efface quand on quitte la page */
 const ETAPES_ = ATELIER.etapes,
+  PLUS_ = ATELIER.rapides, // pour quand, et le budget
   ATE = {
     on: false,
     fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
@@ -13260,6 +13289,8 @@ const ETAPES_ = ATELIER.etapes,
     i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
     v: 0, // celui qui est devant : le même, une fois que celui d'avant est rentré sous l'eau
     T: ['', '', '', ''], // ce qu'on a compris, avec les mots du visiteur
+    plus: ['', ''], // pour quand, et le budget : voir demanderVite()
+    rapide: -1, // celle de ces deux questions qu'il vient de poser
     fait: [false, false, false, false], // les étapes claires, et vus : ceux qui sont déjà rentrés sous l'eau
     vus: [false, false, false, false],
     tours: 0, // combien de fois de suite on a parlé de cette étape
@@ -13279,6 +13310,8 @@ const ETAPES_ = ATELIER.etapes,
     envoye: false,
     dehors: null, // la phrase qui nous a fait sortir d'ici
   };
+/* i, de 0 à 3 : une étape ; 4 : pour quand ; 5 : le budget. Il en parle parfois de lui-même, au milieu d'une phrase */
+const noter_ = (i, t) => void (i < 4 ? (ATE.T[i] = t) : (ATE.plus[i - 4] = t));
 /* un projet commencé, et pas encore envoyé : voir suites.js */
 const enCours = () => !ATE.envoye && ATE.T.some(Boolean);
 /* ce qu'on programme d'ici porte le même fil */
@@ -13326,7 +13359,7 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
 /* un projet dont on ne sait encore rien */
-const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
 /* on veut raconter un projet, ou y revenir. rep : la réponse du chat qui nous amène, voir repondre(), dans dialogue.js. Rien : un bouton, ou le menu */
 function commencer(mots = '', rep) {
   mots = mots.trim();
@@ -13585,7 +13618,7 @@ function diviser() {
       vivrePetit(Q, 1e-3);
       Q.saut.w += 9;
       Object.assign(S.g, { enc: c.enc, enb: c.enb, acc: c.enb.map((v, j) => mix(v, c.enc[j], 0.35)) });
-      Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: i === 2 ? 0.1 : 0 });
+      Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: c.fo === 18 ? 0.1 : 0 });
       sPlouf(0.13);
       sNote(4 + r, 0.06);
       onde(a[0], a[2], 0.6, 14);
@@ -13752,7 +13785,7 @@ function recevoir(x, dits) {
     quitterAtelier(() => {});
     return demander(q, 'ia');
   }
-  for (const [i, t] of x.ecrit) ATE.T[i] = t;
+  for (const [i, t] of x.ecrit) noter_(i, t);
   if (x.ecrit.some(([i]) => ATE.vus[i])) ETAB.B.hr = 1; // un détail de plus sur une étape finie : la boule frémit
   const avant = ATE.i,
     // on ne revient pas à une étape finie, et rien ne reste vide à la fin
@@ -13895,7 +13928,7 @@ function attraper() {
   };
   if (calme) {
     eclater();
-    return demanderOui();
+    return demanderVite();
   }
   // là où il la prend, sous la lampe, puis là où il nous la montre
   const A_ = p ? [-0.96, 2.4, 0.1] : [-1.75, 2.5, -0.1],
@@ -13970,7 +14003,7 @@ function attraper() {
           },
           () => {
             eclater();
-            apres(0.6, demanderOui);
+            apres(0.6, () => demanderVite());
           },
         );
       });
@@ -14003,9 +14036,53 @@ function eclater() {
   apres(0.4, () => ressentir('content'));
 }
 
+/* ---- deux questions qu'on règle d'un doigt ----
+   Pour quand, et le budget. Toutes les réponses sont sous la barre, et on peut aussi l'écrire. Ce qu'on a déjà dit en route, il ne le redemande pas.
+   t : ce qu'il dit à la place de la question, s'il la répète */
+function demanderVite(t) {
+  ATE.rite = false;
+  const i = ATE.plus.findIndex((x) => !x);
+  if (i < 0 || H_ < 480) return demanderOui(); // sur un téléphone couché, il n'y a pas la place des réponses
+  if (L.id || L.occ || scene !== 'atelier') return;
+  Object.assign(ATE, { demande: true, rapide: i });
+  dire(t || PLUS_[i].demande);
+  proposer(Object.assign(PLUS_[i].choix.map((t) => ({ t })), { toutes: true }));
+  inviter();
+}
+const POURQUOI_ = /\b(pourquoi|oblig\w*|sert|servir|necessaire|important|besoin de savoir|c est quoi|combien|coute\w*|cher|prix|tarifs?)\b/,
+  // « ses projets », « danse » : il demande autre chose. « Mardi », « 2 000 euros », « gratuit » sont des réponses
+  AILLEURS_ = /^(projets?|cv|contact|linkedin|github|tetris|fermer|remonter|danse|saute|chante|plonge|pluie|fete|couleur|forme|outils|techno|langues|age_ahmet|salut)$/;
+/* rend faux si on lui parle d'autre chose */
+function repondreVite(q, sur, de) {
+  const i = ATE.rapide,
+    { choix, si, demande } = PLUS_[i],
+    t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
+    n = t.split(' ').length,
+    r = comprendre(q);
+  let dit = majuscule(q.trim()).slice(0, 160);
+  // un bouton, c'est une réponse. Une phrase, il faut la lire
+  if (sur !== true) {
+    if (/\?\s*$/.test(q) || /^(pourquoi|c est (oblig|quoi))/.test(t)) {
+      if (!POURQUOI_.test(t)) return false;
+      entendu();
+      dire(si);
+      return true;
+    }
+    if (AILLEURS_.test(r.id) && evident(r, q)) return false;
+    if (n < 7 && /\b(envoi\w*|envoy\w*|transmet\w*)\b/.test(t)) return ouvrirEnvoi(de, true), true; // il n'en dira pas plus
+    if (OUI_.test(t) && !t.replace(OUI_, '').replace(/\b(merci|ok|oui|vas y|stp|svp)\b/g, '').trim()) return dire(demande), true;
+    if (IA_ && n > 7) return changer(q, de), true; // elle parle peut-être d'autre chose dans son projet : on range, comme pour une correction
+    if (/^(non|nan|no|nope|rien|(on )?passe\w*|suivant\w*)( merci)?$/.test(t)) dit = i ? choix.at(-1) : ATELIER.plus_tard;
+  }
+  noter_(4 + i, dit);
+  R_.mots = enBref();
+  avalerMots(de, 0.5).then((moi) => moi && demanderVite());
+  return true;
+}
+
 /* ---- « Je peux le transmettre à Ahmet ? » ---- */
 function demanderOui(t) {
-  ATE.rite = false;
+  Object.assign(ATE, { rite: false, rapide: -1 });
   if (L.id || L.occ || scene !== 'atelier') return;
   ATE.demande = true;
   dire(typeof t === 'string' ? t : ATELIER.tout, H_ < 480 ? [[ATELIER.reponses[0], 'envoi']] : []);
@@ -14021,6 +14098,7 @@ function repondreAuGeant(q, sur, de) {
   const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
     court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
   if (ATE.invite) return repondreInvite(q, sur);
+  if (ATE.rapide >= 0) return repondreVite(q, sur, de);
   if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
   else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
   else if (NON_.test(t)) {
@@ -14030,31 +14108,38 @@ function repondreAuGeant(q, sur, de) {
   else changer(q, de);
   return true;
 }
-/* il a encore quelque chose à dire : le géant avale ses mots, les garde tels quels, et redemande */
-async function changer(q, de) {
+/* le géant avale ce qu'on vient de lui dire, aux quatre couleurs. Rend 0 si on est passé à autre chose entre-temps */
+async function avalerMots(de, d = 0.7) {
   const moi = ++ATE.moi,
-    g = gde('question'),
-    x = corrections(q);
-  ATE.demande = false;
+    g = gde('question');
+  Object.assign(ATE, { demande: false, rapide: -1 });
   proposer([]);
-  Object.assign(g, { ...quatreCouleurs(), css: ETAPES_[0].css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
+  Object.assign(g, { ...quatreCouleurs(), css: ATELIER.css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
   occuper();
   lancer({ g }, de);
   E.oc = 1.5;
   cibleR = () => g.P;
-  await new Promise((r) => (g.m === 'lancee' ? vol(g, calme ? 0.05 : 0.7, r) : r()));
-  if (moi !== ATE.moi || L.id) return;
+  await new Promise((r) => (g.m === 'lancee' ? vol(g, calme ? 0.05 : d, r) : r()));
+  if (moi !== ATE.moi || L.id) return 0;
   cibleR = null;
   g.m = 'absent';
   E.oc = 0.6;
   boire(g);
   L.occ = false;
+  return moi;
+}
+/* il a encore quelque chose à dire : le géant garde ses mots tels quels, et redemande */
+async function changer(q, de) {
+  const vite = ATE.rapide >= 0,
+    x = corrections(q),
+    moi = await avalerMots(de);
+  if (!moi) return;
   const y = await x;
   if (moi !== ATE.moi || L.id || scene !== 'atelier') return;
   if (!y) return demander(q, 'ia'); // ça ne parlait pas du projet
-  for (const [i, t] of y) ATE.T[i] = t;
+  for (const [i, t] of y) noter_(i, t);
   R_.mots = enBref();
-  demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
+  vite && ATE.plus.includes('') ? demanderVite() : demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
 }
 /* ce que cette phrase change dans le projet : [[étape, ses mots]], ou null si elle parle d'autre chose */
 async function corrections(q) {
@@ -14069,6 +14154,7 @@ async function corrections(q) {
   let i = nom;
   if (i < 0) {
     if (/\?\s*$/.test(q)) return null;
+    if (/\bbudget\b|\beuros?\b/.test(t) || /€/.test(q)) return [[5, sesMots(q)]];
     const N = ATE.T.map(communs),
       n = Math.max(...N);
     i = n ? N.indexOf(n) : 3;
@@ -14107,9 +14193,9 @@ function sansIA(dits) {
   }
   if (SAIS_PAS_.test(t) && t.split(' ').length < 9)
     return { ecrit: [[i, ATELIER.plus_tard]], redit: ATELIER.sais_pas, ...poser(suivante(i + 1)) };
-  // trop court pour une situation : on demande une fois d'en dire plus
-  if (i === 0 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [], redit: '', demande: 0, question: ETAPES_[0].encore, idees: ETAPES_[0].idees };
-  const texte = sesMots(q);
+  // deux mots, ou un bouton : on les garde, et on demande une fois d'en dire un peu plus
+  const texte = [ATE.tours ? ATE.T[i] : '', sesMots(q)].filter(Boolean).join(' ');
+  if (i < 3 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [[i, texte]], redit: '', demande: i, question: ETAPES_[i].encore, idees: [] };
   return { ecrit: [[i, texte]], redit: ATELIER.note[(i + ATE.H.length) % ATELIER.note.length], ...poser([0, 1, 2, 3].find((j) => j !== i && !ATE.fait[j] && !ATE.T[j]) ?? 4) };
 }
 
@@ -14123,7 +14209,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), plus: ATE.plus.map(sansMail), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -14131,7 +14217,7 @@ async function demanderAtelier(q, relire_ = false) {
     const j = await r.json();
     if (!Array.isArray(j.ecrit)) return null; // un serveur d'avant l'atelier
     return {
-      ecrit: j.ecrit.filter(([i, t]) => i >= 0 && i < 4 && t).map(([i, t]) => [i, String(t)]),
+      ecrit: j.ecrit.filter(([i, t]) => i >= 0 && i < 6 && t).map(([i, t]) => [i, String(t)]),
       corrige: !!j.corrige,
       ailleurs: !!j.ailleurs,
       redit: (j.corrige ? ATELIER.garde + ' ' : '') + String(j.redit || ''),
@@ -14207,7 +14293,7 @@ function ouvrirEnvoi(de, vite = false) {
   vue = 'parle';
   VOY.n = 0;
   Object.assign(ATE, { demande: false, note: '', neufs: null, rate: false, vite });
-  Object.assign(RESUME, { ...quatreCouleurs(), css: ETAPES_[0].css, n: 2, noir: 0, m: 'absent', r: 0 });
+  Object.assign(RESUME, { ...quatreCouleurs(), css: ATELIER.css, n: 2, noir: 0, m: 'absent', r: 0 });
   LUES.add('probleme');
   proposer([]);
   const R = { id: 'resume', genre: 'fiche', g: RESUME };
@@ -14219,10 +14305,12 @@ function ouvrirEnvoi(de, vite = false) {
 }
 /* note : ce qu'il répond quand on corrige ; neufs : ce qui vient de changer */
 function contenuResume(h, lire) {
-  const c = ETAPES_[0].css;
+  const c = ATELIER.css,
+    ligne = (i, nom, css, t) => `<section class="point${ATE.neufs?.includes(i) ? ' neuf' : ''}${i > 3 ? ' vite' : ''}" style="--c:${css}"><h3>${nom}</h3><p>${fr_(t)}</p></section>`;
   return (
     `<div class="defile" tabindex="0">${h(ATELIER.titre, c)}<p class="note" role="status"${ATE.note ? '' : ' hidden'}>${fr_(ATE.note || '')}</p>` +
-    ETAPES_.map((e, i) => `<section class="point${ATE.neufs?.includes(i) ? ' neuf' : ''}" style="--c:${e.css}"><h3>${e.nom}</h3><p>${fr_(texteDuResume(i))}</p></section>`).join('') +
+    ETAPES_.map((e, i) => ligne(i, e.nom, e.css, texteDuResume(i))).join('') +
+    PLUS_.map((e, i) => (ATE.plus[i] ? ligne(4 + i, e.nom, c, ATE.plus[i]) : '')).join('') +
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
@@ -14230,13 +14318,16 @@ function contenuResume(h, lire) {
     `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
   );
 }
-const lettreResume = () => [ATELIER.bonjour, ...ETAPES_.map((e, i) => `${e.nom}\n${texteDuResume(i)}`)].join('\n\n'),
+/* pour quand, et le budget : [nom, ce qu'il a dit], s'il l'a dit */
+const plusDits = () => PLUS_.map((e, i) => [e.nom, ATE.plus[i]]).filter(([, t]) => t),
+  lettreResume = () => [ATELIER.bonjour, ...ETAPES_.map((e, i) => `${e.nom}\n${texteDuResume(i)}`), ...plusDits().map(([n, t]) => `${n}\n${t}`)].join('\n\n'),
   lienResume = () => `mailto:${MAIL}?subject=${encodeURIComponent(ATELIER.objet)}&body=${encodeURIComponent(lettreResume().replace(/\n/g, '\r\n'))}`,
   /* le même, assez court pour accompagner un rendez-vous : voir rdv.js */
   enBref = () => {
     const P_ = ETAPES_.map((e, i) => [e.nom, ATE.T[i]]).filter(([, t]) => t && t !== ATELIER.plus_tard),
-      n = Math.floor(580 / Math.max(1, P_.length)) - 14;
-    return P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`).join('\n');
+      fin_ = plusDits().map(([a, t]) => `${a}, ${t}`),
+      n = Math.floor((580 - fin_.join('\n').length) / Math.max(1, P_.length)) - 14;
+    return [...P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`), ...fin_].join('\n');
   };
 /* la carte est affichée : le curseur attend dans le champ, sauf sur un téléphone, où le clavier la cacherait */
 function montrerResume() {
@@ -14251,7 +14342,7 @@ async function corriger_(q) {
   const x = await corrections(q);
   if (moi !== ATE.moi || L.id !== 'resume') return;
   if (!x) return demander(q, 'ia');
-  for (const [i, t] of x) ATE.T[i] = t;
+  for (const [i, t] of x) noter_(i, t);
   Object.assign(ATE, { note: ATELIER.garde, neufs: x.map(([i]) => i) });
   R_.mots = enBref();
   refaireResume();
@@ -14284,7 +14375,7 @@ async function transmettre(mail) {
     const r = await fetch('/api/projet', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)) }),
+        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)), plus: ATE.plus }),
         signal: c.signal,
       }),
       j = await r.json();
@@ -14337,7 +14428,7 @@ function transmis() {
   if (scene !== 'atelier') return;
   if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);
   proposer(suitesDe('probleme'));
-  repondre({ ...ATELIER.parti, hum: 'content', ink: { ...quatreCouleurs(), css: ETAPES_[0].css }, de: la ? [r.left + r.width / 2, r.top + r.height * 0.6] : null });
+  repondre({ ...ATELIER.parti, hum: 'content', ink: { ...quatreCouleurs(), css: ATELIER.css }, de: la ? [r.left + r.width / 2, r.top + r.height * 0.6] : null });
 }
 /* sans serveur : le mail est prêt dans l'application du visiteur, il n'a plus qu'à l'envoyer */
 function parMessagerie() {
@@ -16996,6 +17087,7 @@ window.lui = {
   EL,
   auRepos,
   finale,
+  demanderVite,
   ouvrirEnvoi,
   parler,
   preparerOutils,

@@ -67,6 +67,15 @@ Windows traduit chaque programme graphique pour DirectX, et recopie une forme à
 
 Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniversaire), son lieu, ses langues, son permis, sa situation et ses liens. `OUTILS` contient tout ce qu'il maîtrise, par famille. Son statut, son salaire et son numéro n'y sont pas : le chat renvoie vers un rendez-vous ou un mail.
 
+### Changer les questions sur le projet d'un visiteur
+
+Quand on lui parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape : la situation, le problème, l'impact, le résultat. Tout est dans `ATELIER`, dans `src/contenu.js`.
+
+- Une question se comprend du premier coup, et n'en pose qu'une. On demande au visiteur ce qu'il sait par cœur, jamais ce qu'il faut construire.
+- `etapes` : le nom, l'outil, la couleur, la question, son exemple et ses boutons. Avec l'IA, ces questions servent à commencer ; les suivantes, elle les pose avec les mots du visiteur, en suivant `serveur/atelier.mjs`.
+- `rapides` : les deux questions de la fin, le délai et le budget, avec leurs boutons. C'est là qu'on change les fourchettes.
+- Pour essayer sans IA : ouvrir la page sur son ordinateur. Pour les essais du mail : `api/projet.mjs`.
+
 ### Comment le géant réagit
 
 Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer » sur une carte, la flèche du haut, ou un toucher à côté). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
@@ -170,6 +179,10 @@ Pour le brancher :
 3. **Déployer > Nouveau déploiement > Application Web**, exécutée en tant que soi, accessible à tout le monde. Copier l'adresse, qui finit par `/exec`.
 4. L'ouvrir dans un navigateur : elle liste les créneaux libres.
 5. Sur Vercel, ajouter `AGENDA_SCRIPT` avec cette adresse, puis redéployer. Elle ne va jamais dans le code.
+
+Si `agenda/Code.gs` change : recoller le code, puis **Déployer > Gérer les déploiements**, le crayon, **Nouvelle version**. L'adresse reste la même. « Nouveau déploiement » en crée une autre, à remettre dans `AGENDA_SCRIPT`.
+
+Le même script envoie à Ahmet, par mail, les projets racontés au géant. Le texte du mail est écrit par le site (`api/projet.mjs`) : changer une question ne demande pas de toucher au script.
 
 Sans `AGENDA_SCRIPT`, ou si l'agenda ne répond pas, le panneau montre la page Google Agenda (`AGENDA_CADRE`, dans `src/contenu.js`).
 
