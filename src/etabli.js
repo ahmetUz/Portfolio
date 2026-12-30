@@ -532,7 +532,16 @@ function vivreEtabli(dt) {
   for (let i = 0; i < 4; i++) {
     const Q = PP[i],
       S = OO[i],
-      pl = la ? ATE.L.rang[F.indexOf(i)] : null;
+      r = la ? F.indexOf(i) : -1;
+    // une place se libère : celui qui attendait derrière la prend, puis le suivant prend la sienne, jusqu'au bout de la file
+    if (r < 0 || !Q.la || Q.rg == null || Q.rg < 0) Object.assign(Q, { rg: r, att: 0 });
+    else if (r !== Q.rg && (Q.att += dt) > (calme ? 0 : 0.2 * r)) {
+      Object.assign(Q, { rg: r, att: 0 });
+      if (!calme) Q.saut.w += 5;
+      onde(Q.X[0].v, Q.X[2].v, 0.6, 12);
+      sGoutte(380 + 60 * i, 0.06);
+    }
+    const pl = la ? ATE.L.rang[Q.rg] : null;
     if (pl && S.la) Object.assign(S, { but: [...pl.o], sb: pl.s });
     vivreOutil(S, dt);
     if (pl && Q.la) {

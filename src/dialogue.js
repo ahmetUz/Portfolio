@@ -98,7 +98,7 @@ function placerParole() {
     (L.genre === 'atelier'
       ? p
         ? W_ - 2 * m
-        : clamp(W_ * 0.5 - m - H_ * 0.12, 230, 520) // à gauche de la lampe : voir atelier.js
+        : clamp(W_ * (H_ < 480 ? 0.5 : 0.44) - m - H_ * 0.12, 230, 500) // à gauche de la lampe : voir atelier.js
       : p
       ? e.classList.contains('bas')
         ? vue === 'projets'

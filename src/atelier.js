@@ -53,23 +53,26 @@ function cadreEtabli() {
   const p = portrait(),
     bas = H_ < 480,
     // sous le petit de devant, il reste la place du nom de l'étape, puis la barre
-    eau = p ? Math.min(H_ * 0.5, H_ * 0.7556 - 188) : bas ? H_ * 0.55 : Math.min(H_ * 0.585, H_ * 0.8358 - 190),
+    eau = p ? Math.min(H_ * 0.5, H_ * 0.7556 - 188) : bas ? H_ * 0.55 : Math.min(H_ * 0.5, H_ * 0.76 - 190),
     k = p ? clamp(asp / 0.5, 0.86, 1.5) : clamp(asp / 1.68, 0.6, 1.1);
-  Object.assign(CT, { x: 0, y: p ? 2.2 : 1.3, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
-  // sur un grand écran, la lumière du fond se lève à côté de celui qui est devant : il n'est pas blanc sur blanc.
-  // sur un téléphone couché, le texte prend toute la gauche : elle passe à droite
-  const jour_ = p ? 0.5 : bas ? 0.83 : 0.275;
+  // sur un grand écran, on regarde d'un peu plus haut : la file se lit dans la profondeur
+  Object.assign(CT, { x: 0, y: p ? 2.2 : bas ? 1.3 : 1.9, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
+  // le texte prend la gauche. La lumière du fond est à droite, et la file serpente jusqu'à elle
+  const jour_ = p ? 0.5 : bas ? 0.83 : 0.745;
   if (!p) CT.shx = -pxp(W_ * jour_, 0)[0];
   const rang = (p
     ? [[0.265, -0.2, 0.66, 0.96], [0.79, -6, 0.46, 0.7], [0.52, -10.5, 0.46, 0.7], [0.85, -15, 0.46, 0.7]]
-    : [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
+    : bas
+      ? [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
+      : // tous de la même taille : c'est la distance qui les rapetisse
+        [[0.365, 0.5, 0.82, 1.16], [0.665, -3.4, 0.76, 1.08], [0.855, -9, 0.76, 1.08], [0.715, -17.5, 0.76, 1.08]]
   ).map(([x, z, h, s]) => {
     const a = mond(pxp(x * W_, 0)[0], 0, z, CT)[0];
     return { p: [a, 0, z], o: [a + (0.92 * h + 0.79 * s + 0.12) * k, 0, z + 0.1], h: h * k, s: s * k };
   });
   // la boule flotte dans la lumière du fond, au-dessus de l'eau
-  const boule = mond(...pxp(W_ * jour_, eau - H_ * (p ? 0.062 : bas ? 0.125 : 0.058)), -1, CT);
-  ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + 0.8 * k, rang[0].p[2] - 0.9] };
+  const boule = mond(...pxp(W_ * jour_, eau - H_ * (p ? 0.062 : bas ? 0.125 : 0.135)), -1, CT);
+  ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + (p || bas ? 0.8 : 1.35) * k, rang[0].p[2] - 0.9] };
 }
 
 /* ---- il se met en quatre ----
