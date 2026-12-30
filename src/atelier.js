@@ -1134,7 +1134,6 @@ function contenuResume(h, lire) {
     `<div class="defile" tabindex="0">${h(ATELIER.titre, c)}<p class="note" role="status"${ATE.note ? '' : ' hidden'}>${fr_(ATE.note || '')}</p>` +
     ETAPES_.map((e, i) => ligne(i, e.nom, e.css, texteDuResume(i))).join('') +
     PLUS_.map((e, i) => (ATE.plus[i] ? ligne(4 + i, e.nom, c, ATE.plus[i]) : '')).join('') +
-    (ATE.J.length && !ATE.rate ? `<p class="exact">${ATELIER.exact}</p>` : '') + // il sait ce qui part. Par sa messagerie, il n'y a que le résumé
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`

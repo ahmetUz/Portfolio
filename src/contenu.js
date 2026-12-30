@@ -458,7 +458,6 @@ const ATELIER = {
   messagerie: 'Ouvrir ma messagerie',
   objet: 'Mon projet, en quatre points',
   // l'IA remet au propre ce qu'il raconte. Ses phrases à lui partent aussi, avec la question à laquelle il répondait
-  exact: 'Vos réponses partent aussi, mot pour mot.', // sur la carte
   mot_pour_mot: 'Ses réponses, mot pour mot', // dans le mail
   avant: 'Au départ', // ce qu'il a raconté avant la première question
   apres: 'En relisant', // et ce qu'il a changé à la fin
