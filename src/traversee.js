@@ -99,8 +99,8 @@ function voyager(dt) {
   if (VOY.entre > 0) VOY.entre = (!VOY.route && etape().o > 0.9 ? Math.min(VOY.entre, 0.3) : VOY.entre) - dt;
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
-    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.2 * e, m * 1.1, dt);
-    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.65 * e, m, dt);
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 3.9 * e, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.45 * e, m, dt);
   }
   const z = VOY.z0 + PAS * VOY.p;
   defileLieu(z - avz);

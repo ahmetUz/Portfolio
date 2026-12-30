@@ -577,6 +577,7 @@ addEventListener('keydown', (e) => {
     if (body.classList.contains('menu')) ouvrirMenu(false);
     else if (L.id) fermer();
     else if (!$('texte').hidden) texte(false);
+    else if (ATE.invite) auRepos();
     else if ($('dire').classList.contains('in') && scene === 'atelier') taire();
   }
 });

@@ -37,7 +37,7 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
   M.forEach((m, i) => {
     const s = document.createElement('span');
     s.textContent = m;
-    s.style.animationDelay = (calme ? 0 : i * 0.04).toFixed(3) + 's';
+    s.style.animationDelay = (calme ? 0 : i * 0.045).toFixed(3) + 's';
     p.append(s, i < M.length - 1 ? ' ' : '');
   });
   e.append(p);

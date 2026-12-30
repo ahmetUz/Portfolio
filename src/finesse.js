@@ -36,6 +36,30 @@ function choisir(a, b, e = ECRAN.e) {
   }
 }
 
+/* f() dessine le tunnel pendant qu'on est encore dans la chambre : elle est redessinée tout de suite après, on ne voit rien */
+function enCachette(f) {
+  const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp, LA: { ...LA } };
+  try {
+    scene = 'atelier';
+    neuf = true;
+    Object.assign(E, { f: 'corps', x: 0, z: -3, oy: 0 });
+    cadreAtelier();
+    Object.assign(C, CT);
+    LUM.lamp = 1;
+    Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
+    vivre(1 / 60, etats(0));
+    f();
+  } finally {
+    scene = sv.scene;
+    Object.assign(C, sv.C);
+    Object.assign(CT, sv.CT);
+    LUM.lamp = sv.lamp;
+    Object.assign(LA, sv.LA);
+    neuf = true;
+    nba = 0;
+    dessine(); // la chambre reste à l'écran
+  }
+}
 /* pendant qu'on regarde la chambre : quelques images d'essai du tunnel, qu'on ne montre pas */
 async function etalonner(avance) {
   if (location.hash === '#net') {
@@ -76,31 +100,13 @@ async function etalonner(avance) {
       [g.m, g.r, g.P, VB.mode, B.x.v, B.y.v, B.w.v, B.h.v] = sv;
     },
     essai = (mp, n, tout) => {
-      const sv = { scene, C: { ...C }, CT: { ...CT }, lamp: LUM.lamp, LA: { ...LA } };
       let t = 0;
-      try {
-        scene = 'atelier';
-        neuf = true;
-        Object.assign(E, { f: 'corps', x: 0, z: -3, oy: 0 });
-        cadreAtelier();
-        Object.assign(C, CT);
-        LUM.lamp = 1;
-        Object.assign(LA, { l: 2.8, ote: portrait() ? 1 : 0 });
-        vivre(1 / 60, etats(0));
+      enCachette(() => {
         taille(mp);
         if (tout) repeter();
         dessine();
         t = duree(n, dessine);
-      } finally {
-        scene = sv.scene;
-        Object.assign(C, sv.C);
-        Object.assign(CT, sv.CT);
-        LUM.lamp = sv.lamp;
-        Object.assign(LA, sv.LA);
-        neuf = true;
-        nba = 0;
-        dessine(); // la chambre reste à l'écran
-      }
+      });
       return t;
     };
   essai(0.25, 2, true); // la carte se réveille

@@ -91,6 +91,8 @@ window.lui = {
   CLONE,
   VAGUE,
   passer,
+  lireInvite,
+  chauffer,
   HD,
   EL,
   auRepos,

@@ -15,6 +15,7 @@ const ETAPES_ = ATELIER.etapes,
     on: false,
     fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
     invite: null, // il a demandé s'il pouvait s'en occuper, et attend la réponse. mots : ce qu'on lui a déjà raconté
+    presque: null, // on lui a répondu, et c'est l'IA qui dira si c'est un projet. q : ce qu'on a écrit ; mots : ce qu'on avait dit avant
     oui: false, // on lui a dit oui : pour ce projet, il ne redemande pas
     pret: false, // il a fini de se cloner
     i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
@@ -96,6 +97,13 @@ function commencer(mots = '', rep) {
     vide = !mots || VIDE_.test(t);
   if (ATE.envoye || (VIDE_.test(t) && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
   if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
+  const { presque } = ATE;
+  ATE.presque = null;
+  if (presque && presque.q === mots) {
+    // on lui a répondu quelque chose qu'il n'a pas compris tout de suite, et c'était bien un projet
+    ATE.oui = true;
+    if (presque.mots) mots = presque.mots + '\n' + mots;
+  }
   if (enCours() || ATE.oui) return lancerAtelier(vide ? '' : mots);
   inviterProjet(vide ? '' : mots, /\b(projet|idee|appli|site|creer|lancer)/.test(t) ? 'Un projet' : 'Un problème', rep);
 }
@@ -146,12 +154,12 @@ function inviterProjet(mots, nom, rep) {
   const g = gde('question'),
     demande_ = () => {
       L.occ = false;
-      ATE.invite = { mots };
       dire(`${nom}${NB}? ${ATELIER.invite}`);
       proposer(ATELIER.oui_non.map((t) => ({ t })));
       inviter();
       Object.assign(HUM, { n: 'curieux', t: 3 });
       if (!matchMedia('(pointer:coarse)').matches) champQ.focus({ preventScroll: true });
+      apres(0.7, chauffer); // il ne bouge pas, on lit : c'est le bon moment. Voir etabli.js
     };
   proposer([]);
   LUES.add('probleme');
@@ -177,15 +185,39 @@ function inviterProjet(mots, nom, rep) {
       compo(false);
       marque();
       occuper();
+      ATE.invite = { mots };
     },
   );
 }
-/* ce qu'on répond à « Vous voulez qu'on s'y mette ? ». Rend faux si on lui parle d'autre chose */
-function repondreInvite(q, sur, t, court) {
+/* ce qu'on répond à « Vous voulez qu'on s'y mette ? » : 'oui', 'non', 'projet' si on raconte déjà, ou 'autre'.
+   « Un site pour mon restaurant », « mes clients... » : c'est son projet. « Montre-moi ses projets », « c'est long ? », « son mail » : c'est autre chose.
+   Ce qui est trop court pour qu'on sache compte aussi pour autre chose : l'IA tranche, et si c'est un projet, il ne redemande pas */
+function lireInvite(q, sur) {
+  const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
+    oui = OUI_.test(t),
+    reste = t.replace(OUI_, '').replace(/^( ?(mais|et|alors|vite|merci|stp|svp|volontiers|allez|on y va|c est parti|bien sur|avec plaisir|s il vous plait)\b)+/, '').trim(),
+    n = reste ? reste.split(' ').length : 0,
+    chose = /^(un|une|des|le|la|les|mes|mon|ma|nos|notre|creer|faire|refaire|\w{3,}(er|ir)) /.test(reste);
+  if (NON_.test(t)) return 'non';
+  if (oui && n < 3) return 'oui';
+  if (sur === true) return 'autre';
+  if (/\?\s*$/.test(q) || /^(qui|que|quoi|quel\w*|combien|comment|pourquoi|quand|est ce|c est (quoi|long|gratuit|payant|combien)|ca (prend|coute|dure)|vous (etes|faites|pouvez)|tu|il (fait|sait|est|a))\b/.test(reste)) return 'autre';
+  const r = comprendre(oui ? reste : q);
+  if (r.id !== 'inconnu' && r.id !== 'probleme') {
+    if (r.id === 'situation' || /\b(son|sa|ses|ahmet|montre\w*|ouvre\w*|affiche\w*)\b/.test(reste)) return 'autre';
+    if (!chose && !/\b(mes|mon|ma|nos|notre|nous)\b/.test(reste) && (evident(r, q) || r.id === 'rdv')) return 'autre';
+  }
+  return n > 3 || chose || r.id === 'probleme' ? 'projet' : 'autre';
+}
+function repondreInvite(q, sur) {
   const { mots } = ATE.invite,
-    r = comprendre(q);
-  if (NON_.test(t)) {
-    ATE.invite = null;
+    quoi = lireInvite(q, sur);
+  if (quoi === 'autre') {
+    ATE.presque = { q, mots }; // si l'IA y voit un projet, c'est un oui : voir commencer()
+    return false;
+  }
+  ATE.invite = null;
+  if (quoi === 'non') {
     entendu();
     dire(ATELIER.pas);
     if (E.qc) rincer();
@@ -193,11 +225,8 @@ function repondreInvite(q, sur, t, court) {
     inviter();
     return true;
   }
-  const oui = OUI_.test(t) && court;
-  if (!oui && r.id !== 'probleme' && (sur === true || evident(r, q) || /\?\s*$/.test(q))) return false; // « ses projets », « c'est gratuit ? »
-  ATE.invite = null;
   ATE.oui = true;
-  lancerAtelier([mots, oui || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
+  lancerAtelier([mots, quoi === 'oui' || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
   return true;
 }
 /* ---- il se met au travail ----
@@ -206,6 +235,7 @@ function lancerAtelier(mots) {
   const reprend = enCours(),
     dit = [...ATE.dits, mots].filter(Boolean).join('\n');
   preparerOutils();
+  chauffer(); // si on a répondu avant qu'il ait eu le temps : mieux vaut maintenant qu'au milieu du geste
   proposer([]);
   seDresser(
     () => ici_(diviser),
@@ -233,7 +263,7 @@ function lancerAtelier(mots) {
 const TEMPS_C = { rentre: 0.08, remue: 0.48, separe: 1.22, etale: 1.56, leve: 1.76, outil: 2.28, parle: 2.38 };
 function diviser() {
   const F = file_(),
-    n = F.length,
+    n = Math.max(1, F.length),
     e = ETAPES_[ATE.i],
     t = calme ? Object.fromEntries(Object.keys(TEMPS_C).map((k) => [k, 0])) : TEMPS_C,
     loin = portrait() || H_ < 480 ? 0.6 : 1, // sur un téléphone, les derniers attendent très loin : leur morceau retombe plus près, et ils y vont à la nage
@@ -738,7 +768,7 @@ function repondreAuGeant(q, sur, de) {
   if (!(ATE.demande || ATE.invite) || L.id || L.occ) return false;
   const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
     court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
-  if (ATE.invite) return repondreInvite(q, sur, t, court);
+  if (ATE.invite) return repondreInvite(q, sur);
   if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
   else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
   else if (NON_.test(t)) {

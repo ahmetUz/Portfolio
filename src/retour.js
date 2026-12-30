@@ -22,6 +22,7 @@ function ecran() {
   if (scene === 'passe') return { k: 'passe' };
   if (scene === 'remonte' || (scene === 'haut' && !RM.part)) return { k: 'haut' };
   if (scene !== 'atelier' || T < RET.route) return { k: 'entree' }; // on traverse l'écran de l'ordi
+  if (ATE.invite) return null; // il demande s'il peut s'occuper d'un projet : « Retour » ramène à ce qu'on regardait avant
   if (!L.id || L.sort || L.genre === 'geste') return vue === 'projets' ? { k: 'projets', j: VOY.vise } : { k: 'repos' };
   if (L.genre === 'attente') return null;
   // t : l'heure choisie. Le calendrier, puis le formulaire : deux écrans

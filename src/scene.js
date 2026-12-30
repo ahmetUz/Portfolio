@@ -577,7 +577,13 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 function couper() {
   cesser();
   ATE.demande = false;
-  ATE.invite = null;
+  if (ATE.invite) {
+    // il attendait un oui : sa question s'efface avec ses deux réponses
+    ATE.invite = null;
+    taire();
+    proposer(suitesDe('probleme'));
+    inviter();
+  }
   if (!L.occ) return;
   TL = TL.filter((a) => a.fil !== L.fil);
   fil = 0;
@@ -1110,7 +1116,7 @@ function plongerDans(suite) {
     RM.part = false;
     return direct();
   }
-  apres(0.2, () => plonger(dejaVu));
+  apres(0.3, () => plonger(dejaVu));
 }
 let dejaVu = false;
 /* on traverse l'écran */
@@ -1132,7 +1138,7 @@ function plonger(c) {
   });
   let av = m0;
   anim(
-    1.3,
+    1.65,
     (u) => {
       const e = Math.pow(u, 2.1);
       RM.m = m0 * Math.exp(Math.log(5.2 / m0) * e);
@@ -1193,7 +1199,7 @@ function voler() {
   Object.assign(CT, { ...a, z: Z, sh: 0 });
   Object.assign(C, CT);
   for (const q in CV) CV[q] = 0;
-  const V_ = apresPlongee ? 3.2 : court ? 2.4 : 1.7; // on sait où il va : on y file
+  const V_ = apresPlongee ? 3.2 : court ? 1.5 : 1; // on sait où il va : on y file
   LUM.pt = [Z - D0, ky, 1, 1];
   anim(
     VOL.D / V_,
@@ -1276,38 +1282,38 @@ function rencontre() {
   E.oy = -2.6;
   neuf = true;
   cibleR = () => [0, 1.2, 8];
-  apres(0.1, () => {
-    anim(0.6, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
+  apres(0.15, () => {
+    anim(0.9, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
     onde(-0.5, -16.5, 0.8, 10);
     sGoutte(300, 0.1);
     E.oc = 0.12;
     E.cc = 0;
   });
-  apres(0.6, () => {
+  apres(1.1, () => {
     E.nb = 0;
     sVoix([0, 2], 0.05);
   });
   anim(
-    1.3,
+    1.9,
     (u) => {
       const e = ezi(u);
       E.z = mix(-19, -4.6, e);
       E.x = mix(-0.5, portrait() ? 0.9 : 1.5, e) + Math.sin(u * PI) * (portrait() ? 0.2 : 0.5);
     },
     null,
-    0.4,
+    0.75,
   );
-  apres(1.6, () => {
+  apres(2.6, () => {
     E.penche = 0.24;
   });
-  apres(1.95, () => {
+  apres(3.0, () => {
     E.penche = -0.2;
     E.nb = 0;
   });
-  apres(2.3, () => (E.penche = 0.06));
-  apres(2.55, () => {
+  apres(3.5, () => (E.penche = 0.06));
+  apres(4.6, () => {
     E.penche = 0;
-    anim(0.4, (u) => (E.oy = mix(0, -3, u * u)), grandir);
+    anim(0.55, (u) => (E.oy = mix(0, -3, u * u)), grandir);
     onde(E.x, -4.6, 0.8, 12);
     sGoutte(220, 0.16);
   });
@@ -1332,7 +1338,7 @@ function grandir() {
     o.stop(t + 2.7);
   });
   anim(
-    1.45,
+    2.05,
     (u) => {
       E.oy = mix(-7.0, 0, ezb(u));
       E.agit = Math.max(E.agit, 0.75 * (1 - u));
@@ -1351,10 +1357,10 @@ function grandir() {
     () => {
       E.v1 = 0;
       CK = 2.2;
-      tirer(true, () => apres(0.1, ouvert));
+      apres(0.35, () => tirer(true, () => apres(0.25, ouvert)));
     },
   );
-  apres(0.95, () => (cibleR = () => CORDE())); // il remarque la lampe
+  apres(1.4, () => (cibleR = () => CORDE())); // il remarque la lampe
 }
 /* la plongée se termine : la lampe descend de la voûte, au bout de son fil */
 function descendre() {
@@ -1392,11 +1398,11 @@ function tirer(on, fin) {
   montrerLampe(true);
   cibleR = () => CORDE();
   const B = { i: 0, p: CORDE(), m: 0, r: 0.19 };
-  apres(0.08, () => {
+  apres(0.15, () => {
     const a = mainLa();
     E.bras = [B];
     anim(
-      0.6,
+      0.85,
       (u) => {
         const q = CORDE();
         const e = ezi(u);
@@ -1455,13 +1461,13 @@ function ouvert() {
     VB.sug = true;
     return;
   }
-  apres(calme ? 0.2 : 0.3, () => barre('centre'));
-  apres(calme ? 0.5 : 1, () => {
+  apres(calme ? 0.2 : 0.5, () => barre('centre'));
+  apres(calme ? 0.5 : 1.5, () => {
     VB.sug = true;
     sGoutte(700, 0.08);
   });
   if (court) return devise();
-  apres(0.3, () => {
+  apres(0.5, () => {
     if (libre()) {
       dire(ESPRIT.repos); // jusque-là, il n'a rien dit
       E.agit = Math.max(E.agit, 0.3);
@@ -1722,10 +1728,10 @@ function entendu() {
 }
 /* ---- son allure ----
    Il prend son temps, sans à-coup. C'est ici qu'on le presse ou qu'on le ralentit partout d'un coup */
-const ALLURE = { v: 1, pose: 0.9, b: null }; // v : combien de secondes passent pour lui en une seconde ; pose : pendant qu'il fait quelque chose ; b : le dernier bouton touché
+const ALLURE = { v: 1, pose: 0.82, b: null }; // v : combien de secondes passent pour lui en une seconde ; pose : pendant qu'il fait quelque chose ; b : le dernier bouton touché
 const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (ATE.on && !ATE.pret) || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
 function allure(s) {
-  const c = !calme && (L.occ || ATE.rite || (ATE.on && !ATE.pret) || VOY.attend > 0 || scene === 'remonte') ? ALLURE.pose : 1;
+  const c = !calme && (L.occ || ATE.rite || ATE.on || VOY.attend > 0 || scene === 'remonte') ? ALLURE.pose : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
 }

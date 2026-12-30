@@ -145,7 +145,25 @@ function preparerOutils() {
       P[k] = finir(p);
       V[k] = vao(k, [['q', car, 2]]);
     }
+    if (scene === 'haut' && !RM.part) enCachette(chauffer);
+    else if (ATE.on) chauffer();
   })().catch((e) => console.error(e))); // au pire, les petits travaillent à mains nues
+}
+/* La première fois qu'une carte dessine quelque chose, elle s'arrête pour le préparer : un téléphone se figeait au milieu du clonage, quand le premier outil sort de l'eau.
+   Chaque outil passe donc une fois à l'image avant, grand comme un point : dans la chambre si on y est encore, sinon pendant qu'on lit sa question (voir inviterProjet, dans atelier.js).
+   L'image suivante l'efface aussitôt */
+let chauds = false;
+function chauffer() {
+  const Q = [...ETAB.O, ETAB.E, ETAB.B].filter((S) => P[progScu(S.g)]);
+  if (chauds || !Q.length || Q.some((S) => S.vu)) return;
+  chauds = true;
+  const av = Q.map(({ vu, P: p, s }) => ({ vu, P: p, s })),
+    k = DX ? 3 : 1; // sous Windows, chacun a son programme ; ailleurs, un seul pour tous
+  for (let i = 0; i < (DX ? Q.length : 1); i += k) {
+    Q.forEach((S, j) => Object.assign(S, { vu: j >= i && j < i + k, P: [(j - i) * 0.02, 1.2, C.z - 3], s: 0.004 }));
+    dessine();
+  }
+  Q.forEach((S, j) => Object.assign(S, av[j]));
 }
 
 /* ---- les petits ----
