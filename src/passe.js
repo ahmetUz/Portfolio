@@ -533,12 +533,12 @@ function versLePasse() {
   cibleR = () => ORI.P;
   E.nb = 0.3;
   sVoix([0, 2], 0.05);
-  apres(0.75, () => {
+  apres(0.6, () => {
     cibleR = () => [0, 1.5, 9];
     E.saut.w += 2;
   });
-  apres(1.15, () =>
-    approcher(1.3, () => {
+  apres(0.95, () =>
+    approcher(1.1, () => {
       const p = portrait(),
         g = [...ORI.P],
         R = ORI.R,
@@ -599,7 +599,7 @@ function rejoindre() {
     () => (E.penche = 0),
     p ? 0.1 : 0.85,
   );
-  apres(p ? 1 : 1.9, goutte);
+  apres(p ? 0.9 : 1.6, goutte);
 }
 /* devant la goutte : on regarde le mur de gauche, elle est au milieu, et lui à côté */
 function cadreGoutte(P_ = ORI.P) {
@@ -613,12 +613,12 @@ function goutte() {
   dire(PREMIER.goutte[0]);
   sNote(0, 0.06, 0, 3);
   sNote(4, 0.04, 0.25, 3);
-  apres(3.1, () => {
+  apres(2.5, () => {
     cibleR = () => [C.x + ((C.shx * 6) / C.F) * 1.0, 1.6, 6];
     E.nb = 0.2;
     dire(PREMIER.goutte[1]);
   });
-  apres(4.3, () => {
+  apres(3.5, () => {
     cibleR = () => [ORI.P[0], ORI.P[1], ORI.P[2] + 1.6];
     bruit(90, 700, 0.16, 2.4, 0.8, 'bandpass');
     [0, 2, 3, 5].forEach((n, i) => sNote(n, 0.05, 0.3 + i * 0.28, 2.6));
@@ -643,7 +643,7 @@ function goutte() {
       },
       () => {
         E.wc = 1.2;
-        apres(0.45, plongerPasse);
+        apres(0.25, plongerPasse);
       },
       0.8,
     );
@@ -697,7 +697,6 @@ function annulerPasse() {
   body.classList.replace('avant', 'rentre');
   TL = [];
   fil = 0;
-  vite = 1;
   taire();
   cibleR = () => [0, 1.5, 9];
   PS.etape = 'annule';
@@ -775,7 +774,7 @@ const ANS = (() => {
     return { e, s: 24 + (i * 104) / L_.length, x: i % 2 ? 1 : -1 };
   });
 })();
-const VOYAGE = { d: 8, L: 136, f: 0.55 }; // L : un multiple de 8, comme PAS dans traversee.js
+const VOYAGE = { d: 6.6, L: 136, f: 0.55 }; // L : un multiple de 8, comme PAS dans traversee.js
 /* les mètres parcourus à l'instant u : on file, puis on arrive tout doucement */
 const metres = (u) => {
   const { L: l, f } = VOYAGE,
@@ -785,7 +784,7 @@ const metres = (u) => {
 function voyage() {
   PS.etape = 'voyage';
   // par le raccourci, on file : moitié moins de chemin, et sans les années
-  Object.assign(VOYAGE, PS.par ? { d: 4.4, L: 72 } : { d: 8, L: 136 });
+  Object.assign(VOYAGE, PS.par ? { d: 3.9, L: 72 } : { d: 6.6, L: 136 });
   Object.assign(ORI, { fond: 1, pc: [0, 0] });
   const k = cadreEcran();
   Object.assign(CT, k, { y: 1.55, sh: mix(k.sh, 0.05, 0.7) });
@@ -1034,7 +1033,6 @@ function arriver_(net) {
 }
 function arrivee() {
   PS.etape = 'jeu';
-  vite = 1;
   PS.loin = 0;
   E.penche = 0;
   PS.t = 0;
@@ -1311,7 +1309,6 @@ function revenirAuPresent() {
   };
   const fin = () => {
     if (PS.par) return revenirChezLui(); // voir trouvaille.js
-    vite = 1;
     body.classList.remove('rentre');
     cibleR = null;
     etat('atelier');

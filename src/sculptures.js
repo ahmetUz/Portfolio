@@ -361,7 +361,7 @@ function sculpturesMobiles() {
     S.A = S.vu ? p : null;
   };
   for (const S of SCU) suivre_(S, [S.P[0], S.P[1] + S.jeu.y.v * S.s, S.P[2], S.s]);
-  for (const S of [...ETAB.O, ETAB.E, ETAB.B]) suivre_(S, [...S.P, S.s]);
+  for (const S of [...ETAB.O, ETAB.E, ETAB.B]) suivre_(S, [S.P[0], S.P[1] + S.jeu.y.v * S.s, S.P[2], S.s]);
   for (const Q of ETAB.P) suivre_(Q, [Q.X[0].v, Q.X[1].v + Q.saut.v, Q.X[2].v, 1.32 * Q.h.v]);
   return { st, sd, nst: n };
 }
@@ -384,6 +384,7 @@ function sculptureSous(q) {
     if (!r || a[2] < r.d) r = { S, d: a[2] };
   };
   for (const S of SCU) if (S.vu && S.v.v > 0.5) voir(S, S.P, S.s);
+  if (ETAB.E.v.v > 0.5) voir(ETAB.E, ETAB.E.P, ETAB.E.s); // l'étoile, à côté du résumé d'un projet : voir etabli.js
   if (L.id && E.fg.v > 0.6) voir(MODELE, E.fc, E.fs.v);
   return r?.S || null;
 }
@@ -409,22 +410,26 @@ function amuser(S) {
     E.agit = Math.max(E.agit, 0.5);
     onde(E.fc[0], E.fc[2] + 1, 0.9, 10);
   } else {
-    // elle se ramasse, puis bondit
-    const J = S.jeu;
-    J.but++;
-    J.z.w -= 3.4;
-    apres(0.09, () => {
-      J.y.w = Math.max(J.y.w, 3.1);
-      J.z.w += 4.6;
-    });
+    bondir(S);
   }
   apres(lui ? 0.3 : 0.12, () => jaillir([ou()[0], ou()[1] + 1.45 * s(), ou()[2]], g, s()));
 }
-/* des gouttes de son encre jaillissent, et retombent dans l'eau */
+/* elle se ramasse, puis bondit en faisant un tour. h : jusqu'où */
+function bondir(S, h = 1) {
+  const J = S.jeu;
+  J.but++;
+  J.z.w -= 3.4 * h;
+  apres(0.09, () => {
+    J.y.w = Math.max(J.y.w, 3.1 * h);
+    J.z.w += 4.6 * h;
+  });
+}
+/* des gouttes de son encre jaillissent, et retombent dans l'eau. L'étoile a les encres des quatre étapes */
 function jaillir([x, y, z], g, s) {
   for (let i = 0; i < 7; i++) {
     const a = (i + rnd() * 0.7) * 0.9,
-      k = i % 3 ? [g.enc, g.enb] : [g.enb, g.enc];
+      e = g.fo === 20 ? ATELIER.etapes[i % 4] : g,
+      k = i % 3 ? [e.enc, e.enb] : [e.enb, e.enc];
     AV.push({
       P: [x + 0.2 * Math.cos(a) * s, y + rr(-0.2, 0.1) * s, z + 0.2 * Math.sin(a) * s], // elles partent du dedans : on les voit sortir
       V: [Math.cos(a) * rr(0.9, 2) * s, rr(3.4, 5.4), (0.4 + 0.8 * Math.sin(a)) * rr(0.4, 1)],

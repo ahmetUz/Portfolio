@@ -93,13 +93,11 @@ const SCR = [0.1545, 0, 0.1576, 0.0909],
 let vue = 'parle',
   scene = 'haut',
   T = 0,
-  vite = 1,
   ptr = [0, 0],
   vuP = 99,
   repos = 0,
   seuls = 0,
-  cibleR = null,
-  fois = 0;
+  cibleR = null;
 /* le temps de la scène : tout passe par ici.
    fil : la réaction dont fait partie ce qu'on programme. Si on lui demande autre chose entre-temps, tout ce fil s'arrête : voir couper() */
 let TL = [],
@@ -579,6 +577,7 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 function couper() {
   cesser();
   ATE.demande = false;
+  ATE.invite = null;
   if (!L.occ) return;
   TL = TL.filter((a) => a.fil !== L.fil);
   fil = 0;
@@ -654,6 +653,9 @@ function remuer() {
   sGoutte(rr(260, 420), 0.05);
   apres(0.38, remuer);
 }
+/* le rythme. Tout ce qui s'ouvre met environ une seconde et demie, qu'on clique une carte, qu'on pose une question ou qu'on entre chez les projets :
+   de quoi admirer, jamais de quoi attendre. Les autres durées se règlent sur celle-ci : une goutte, de la barre jusqu'à lui */
+const GOUTTE = 0.42;
 /* un seul chemin pour tout ce qu'il devient.
    R = {id, genre:'fiche' (un panneau) | 'mot' (des lettres géantes) | 'geste', g : la goutte qu'il boit, v, d, fo, act...} */
 function devenir(R) {
@@ -663,7 +665,7 @@ function devenir(R) {
   finConte();
   const av = L.id ? L.genre : '',
     g = R.g,
-    v = calme ? 0.2 : R.genre === 'fiche' ? 0.36 : fois++ ? 0.8 : 1; // une carte s'ouvre vite, dès la première fois
+    v = calme ? 0.2 : GOUTTE; // tout s'ouvre au même rythme : une carte, un mot géant, la première fois comme les suivantes
   occuper();
   indice('');
   taire();
@@ -714,12 +716,12 @@ function arriver(R, av, v) {
     if (R.bu) teindre(g, 0.4);
     else boire(g);
     if (g.plis != null) E.plis = g.plis;
-    apres(0.42, () => {
+    apres(0.28, () => {
       ressentir(R.hum);
       if (R.fait) faire(R.fait);
       if (R.d) dire(R.d, R.act);
     });
-    apres(0.95, () => {
+    apres(0.75, () => {
       if (L.R === R) {
         L.id = '';
         L.genre = '';
@@ -749,7 +751,7 @@ function arriver(R, av, v) {
       gouttes(4, [R.genre === 'mot' ? E.tt.c[0] : E.bc[0], 1, -3], 1);
       sPlouf(0.14);
     });
-    apres(1.16 * v + (R.genre === 'fiche' ? 0.58 : 0.86), () => {
+    apres(1.16 * v + (R.genre === 'fiche' ? 0.63 : 0.72), () => {
       montrer(R);
       L.occ = false;
     });
@@ -764,16 +766,16 @@ function arriver(R, av, v) {
     teinte((av === 'mot' ? E.tt.c[0] : E.bc[0]) - 1, -2.1, 1.2, -4);
     cadrer(R);
     const deja = av === 'attente', // il est déjà en flaque : le mot en sort, une fois qu'elle s'est étalée
-      reste = calme ? 0 : Math.max(0, 0.8 - (T - (L.flaque ?? -9)));
+      reste = calme ? 0 : Math.max(0, 0.3 - (T - (L.flaque ?? -9)));
     if (av !== R.genre && !deja) {
       fondre();
       if (R.genre === 'mot') E.gpc = 0;
     }
-    apres(deja ? 0.14 + reste : av !== R.genre ? 0.42 : 0.22, () => {
+    apres(deja ? 0.1 + reste : av !== R.genre ? 0.38 : 0.22, () => {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(deja ? 0.95 + reste : av !== R.genre ? 1.32 : R.genre === 'fiche' ? 0.8 : 1.02, () => {
+    apres(deja ? 0.82 + reste : av !== R.genre ? 1.08 : R.genre === 'fiche' ? 0.88 : 0.94, () => {
       montrer(R);
       L.occ = false;
     });
@@ -891,30 +893,30 @@ function fermer(suite) {
   E.fgc = 0;
   VOY.carte = '';
   E.tgc = 0;
-  apres(0.05, () => {
+  apres(0.06, () => {
     E.gpc = 0;
     E.agit = 1;
   });
-  apres(0.15, () => {
+  apres(0.17, () => {
     fondre();
     cadreAtelier();
     E.hkc = vue === 'projets' ? VOY.hk : 1.26;
     if (LUM.ecl > 0.1) jour();
   });
-  apres(0.5, () => {
+  apres(0.55, () => {
     if (vue === 'projets') Object.assign(E, { f: 'nage', x: placeX(VOY.l), z: -3 });
     else Object.assign(E, { f: 'corps', x: 0, z: -3 });
     E.agit = 0.6;
     gouttes(3, [1, 1, E.z], 1);
     barre(vue === 'projets' ? 'bas' : 'centre');
   });
-  apres(0.72, () => {
+  apres(0.8, () => {
     E.qv = 1.15;
     E.qc = 0;
     E.oc = 1.5;
     E.haut = 6;
   });
-  apres(0.95, () => {
+  apres(1.05, () => {
     E.oc = 0.6;
     rendre(g);
     sGoutte(640, 0.14);
@@ -1108,7 +1110,7 @@ function plongerDans(suite) {
     RM.part = false;
     return direct();
   }
-  apres(0.3, () => plonger(dejaVu));
+  apres(0.2, () => plonger(dejaVu));
 }
 let dejaVu = false;
 /* on traverse l'écran */
@@ -1130,7 +1132,7 @@ function plonger(c) {
   });
   let av = m0;
   anim(
-    1.65,
+    1.3,
     (u) => {
       const e = Math.pow(u, 2.1);
       RM.m = m0 * Math.exp(Math.log(5.2 / m0) * e);
@@ -1191,7 +1193,7 @@ function voler() {
   Object.assign(CT, { ...a, z: Z, sh: 0 });
   Object.assign(C, CT);
   for (const q in CV) CV[q] = 0;
-  const V_ = apresPlongee ? 3.2 : court ? 1.5 : 1; // on sait où il va : on y file
+  const V_ = apresPlongee ? 3.2 : court ? 2.4 : 1.7; // on sait où il va : on y file
   LUM.pt = [Z - D0, ky, 1, 1];
   anim(
     VOL.D / V_,
@@ -1259,7 +1261,6 @@ function voler() {
 function surgir() {
   Object.assign(E, { f: 'nage', x: 0, z: -3, oy: -2.6, cc: 1, cour: 1, oc: 0.6, hk: 1.26, hkc: 1.26 });
   neuf = true;
-  fois = Math.max(fois, 1); // la première goutte n'a plus à prendre son temps
   cibleR = null;
   Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
   allumer();
@@ -1275,38 +1276,38 @@ function rencontre() {
   E.oy = -2.6;
   neuf = true;
   cibleR = () => [0, 1.2, 8];
-  apres(0.15, () => {
-    anim(0.9, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
+  apres(0.1, () => {
+    anim(0.6, (u) => (E.oy = mix(-2.6, 0, ezc(u))));
     onde(-0.5, -16.5, 0.8, 10);
     sGoutte(300, 0.1);
     E.oc = 0.12;
     E.cc = 0;
   });
-  apres(1.1, () => {
+  apres(0.6, () => {
     E.nb = 0;
     sVoix([0, 2], 0.05);
   });
   anim(
-    1.9,
+    1.3,
     (u) => {
       const e = ezi(u);
       E.z = mix(-19, -4.6, e);
       E.x = mix(-0.5, portrait() ? 0.9 : 1.5, e) + Math.sin(u * PI) * (portrait() ? 0.2 : 0.5);
     },
     null,
-    0.75,
+    0.4,
   );
-  apres(2.6, () => {
+  apres(1.6, () => {
     E.penche = 0.24;
   });
-  apres(3.0, () => {
+  apres(1.95, () => {
     E.penche = -0.2;
     E.nb = 0;
   });
-  apres(3.5, () => (E.penche = 0.06));
-  apres(4.6, () => {
+  apres(2.3, () => (E.penche = 0.06));
+  apres(2.55, () => {
     E.penche = 0;
-    anim(0.55, (u) => (E.oy = mix(0, -3, u * u)), grandir);
+    anim(0.4, (u) => (E.oy = mix(0, -3, u * u)), grandir);
     onde(E.x, -4.6, 0.8, 12);
     sGoutte(220, 0.16);
   });
@@ -1331,7 +1332,7 @@ function grandir() {
     o.stop(t + 2.7);
   });
   anim(
-    2.05,
+    1.45,
     (u) => {
       E.oy = mix(-7.0, 0, ezb(u));
       E.agit = Math.max(E.agit, 0.75 * (1 - u));
@@ -1350,10 +1351,10 @@ function grandir() {
     () => {
       E.v1 = 0;
       CK = 2.2;
-      apres(0.35, () => tirer(true, () => apres(0.25, ouvert)));
+      tirer(true, () => apres(0.1, ouvert));
     },
   );
-  apres(1.4, () => (cibleR = () => CORDE())); // il remarque la lampe
+  apres(0.95, () => (cibleR = () => CORDE())); // il remarque la lampe
 }
 /* la plongée se termine : la lampe descend de la voûte, au bout de son fil */
 function descendre() {
@@ -1391,11 +1392,11 @@ function tirer(on, fin) {
   montrerLampe(true);
   cibleR = () => CORDE();
   const B = { i: 0, p: CORDE(), m: 0, r: 0.19 };
-  apres(0.15, () => {
+  apres(0.08, () => {
     const a = mainLa();
     E.bras = [B];
     anim(
-      0.85,
+      0.6,
       (u) => {
         const q = CORDE();
         const e = ezi(u);
@@ -1431,7 +1432,6 @@ function tirer(on, fin) {
 /* la parole est à vous */
 function ouvert() {
   etat('atelier');
-  vite = 1;
   CK = 3.3;
   repos = 0;
   vue = 'parle';
@@ -1455,13 +1455,13 @@ function ouvert() {
     VB.sug = true;
     return;
   }
-  apres(calme ? 0.2 : 0.5, () => barre('centre'));
-  apres(calme ? 0.5 : 1.5, () => {
+  apres(calme ? 0.2 : 0.3, () => barre('centre'));
+  apres(calme ? 0.5 : 1, () => {
     VB.sug = true;
     sGoutte(700, 0.08);
   });
   if (court) return devise();
-  apres(0.5, () => {
+  apres(0.3, () => {
     if (libre()) {
       dire(ESPRIT.repos); // jusque-là, il n'a rien dit
       E.agit = Math.max(E.agit, 0.3);
@@ -1485,6 +1485,11 @@ function devise() {
 }
 /* sans animation : on arrive directement devant lui */
 function direct() {
+  enPlace();
+  ouvert();
+}
+/* tout est à sa place, sans un geste : lui debout, la lampe allumée */
+function enPlace() {
   scene = 'atelier';
   avz = eauZ = 0;
   reprendre(vitrine.j);
@@ -1499,7 +1504,6 @@ function direct() {
   LUM.lamp = LT.lamp = 1;
   LUM.remp = LT.remp = 1.25;
   Object.assign(LA, { bas: true, en: false, vl: 0, l: 2.8, m: 0.19, ote: portrait() ? 1 : 0 });
-  ouvert();
 }
 /* il quitte les projets, la carte ou sa réponse, et se remet face au chat */
 function auRepos() {
@@ -1577,7 +1581,7 @@ function sortir() {
       return;
     }
     anim(
-      1.5,
+      1.15,
       (u) => {
         RM.m = RM.m0 * Math.exp(Math.log(5.2 / RM.m0) * (1 - ezc(u)));
         RM.voile = 0.62 * ss(0.4, 1, u);
@@ -1589,14 +1593,14 @@ function sortir() {
       },
     );
     RM.rip = [0.8, 0, 0];
-    anim(2.2, (u) => (RM.rip = [0.8 * (1 - u), u * 2.2, 0]));
-    apres(1.3, () => (ECR.yc = 1));
+    anim(1.8, (u) => (RM.rip = [0.8 * (1 - u), u * 2.2, 0]));
+    apres(0.95, () => (ECR.yc = 1));
   };
   if (calme) return haut();
   const z = C.z;
   CK = 9;
   anim(
-    1.25,
+    1,
     (u) => {
       const e = u * u;
       CT.z = mix(z, z + 30, e * u);
@@ -1717,22 +1721,13 @@ function entendu() {
   onde(E.f === 'corps' ? E.x + 3.2 : HD[0].v, HD[2].v - 0.6, 0.9, 10);
 }
 /* ---- son allure ----
-   Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
-const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
-const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
+   Il prend son temps, sans à-coup. C'est ici qu'on le presse ou qu'on le ralentit partout d'un coup */
+const ALLURE = { v: 1, pose: 0.9, b: null }; // v : combien de secondes passent pour lui en une seconde ; pose : pendant qu'il fait quelque chose ; b : le dernier bouton touché
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (ATE.on && !ATE.pret) || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
 function allure(s) {
-  if (!occupe()) ALLURE.clics = 0;
-  const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
-    pose = L.occ || ATE.rite || VOY.attend > 0 || scene === 'remonte',
-    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
+  const c = !calme && (L.occ || ATE.rite || (ATE.on && !ATE.pret) || VOY.attend > 0 || scene === 'remonte') ? ALLURE.pose : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
-}
-/* un clic de plus */
-function presser() {
-  if (!occupe()) return false;
-  ALLURE.clics++;
-  return true;
 }
 /* ---- ses yeux vivent ----
    Personne ne fixe un point sans bouger : ses yeux vont et viennent un peu autour de ce qu'il regarde, et de temps en temps il les lève vers le visiteur.
@@ -1811,6 +1806,7 @@ let surv = null,
   frappe = 0,
   acc = 0;
 function pas(dt, eauAussi = true) {
+  vivreVague(dt); // voir passer.js
   T += dt;
   vuP += dt;
   avance(dt);
@@ -1881,7 +1877,7 @@ function pas(dt, eauAussi = true) {
     onde(rr(1.2, 6), -1.2, 0.6, 0.8);
     onde(AB[0][3][0].v, AB[0][3][2].v, 0.4, 1);
   }
-  if (scene === 'atelier' && !L.id && !L.occ && !ATE.demande && !ATE.rite && !document.hidden) {
+  if (scene === 'atelier' && !L.id && !L.occ && !ATE.demande && !ATE.invite && !ATE.rite && !document.hidden) {
     repos += dt;
     if (repos > (seuls ? 26 : 20) && !calme && !$('q').value) {
       repos = 0;

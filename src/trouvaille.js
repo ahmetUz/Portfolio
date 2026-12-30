@@ -182,7 +182,6 @@ function montrerRejouer() {
 }
 /* on quitte le jeu : on est de nouveau chez les projets, et il nage jusqu'à sa fenêtre */
 function revenirChezLui() {
-  vite = 1;
   body.classList.remove('rentre');
   cibleR = null;
   PS.par = '';

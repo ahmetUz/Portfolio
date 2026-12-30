@@ -71,7 +71,7 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer » sur une carte, la flèche du haut, ou un toucher à côté). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
 
-Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge le fait accélérer, plusieurs encore davantage : `allure()`, dans le même fichier.
+Il bouge sans à-coup. Tout ce qui s'ouvre met environ une seconde et demie : les durées se règlent sur `GOUTTE`, et `ALLURE.pose` presse ou ralentit tout d'un coup, dans le même fichier. Un clic à côté pendant qu'il bouge ne change rien. Les deux longues scènes, la plongée et le voyage vers le premier Tetris, ont un bouton « Passer » : l'eau monte, couvre la page, et redescend sur la suite. Voir `src/passer.js`.
 
 « Retour » ramène à l'écran d'avant, un par un, jusqu'à la chambre, comme la flèche du navigateur : une carte, une réponse du chat, les projets. Tout est dans `src/retour.js`. Le nom en haut, lui, ramène au repos, puis à la chambre.
 

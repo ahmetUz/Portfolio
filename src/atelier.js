@@ -1,6 +1,8 @@
 /* ================= L'ATELIER : on lui raconte un projet, et il se met en quatre =================
    Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
-   1. il fond, et il se divise : quatre petits sortent de la flaque, un par étape de la méthode STAR. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
+   0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il attend un oui. Si on raconte déjà, c'est un oui
+   1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
+      un par étape de la méthode STAR. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
    2. le premier vient devant. C'est lui qui écoute, et qui parle. On répond dans la barre : nos mots partent en goutte vers lui, et il se met au travail aussitôt.
       L'attente de l'IA, c'est ça. Puis il redit le besoin avec les mots du visiteur
    3. l'étape est claire : son outil replonge, il rentre sous l'eau, et sa couleur rejoint la boule, au milieu. Le suivant vient devant poser la question d'après
@@ -12,7 +14,9 @@ const ETAPES_ = ATELIER.etapes,
   ATE = {
     on: false,
     fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
-    pret: false, // il a fini de se mettre en quatre
+    invite: null, // il a demandé s'il pouvait s'en occuper, et attend la réponse. mots : ce qu'on lui a déjà raconté
+    oui: false, // on lui a dit oui : pour ce projet, il ne redemande pas
+    pret: false, // il a fini de se cloner
     i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
     v: 0, // celui qui est devant : le même, une fois que celui d'avant est rentré sous l'eau
     T: ['', '', '', ''], // ce qu'on a compris, avec les mots du visiteur
@@ -76,101 +80,240 @@ function cadreEtabli() {
   ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + (p || bas ? 0.8 : 0.1) * k, rang[0].p[2] - 0.9] };
 }
 
-/* ---- il se met en quatre ----
-   mots : ce que le visiteur a déjà raconté */
 const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque étape
 // « j'ai un projet », « reprendre mon projet » : ça ouvre l'atelier, ça ne dit encore rien
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
 /* un projet dont on ne sait encore rien */
-const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, H: [], question: '', envoye: false });
-function commencer(mots = '') {
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
+/* on veut raconter un projet, ou y revenir. rep : la réponse du chat qui nous amène, voir repondre(), dans dialogue.js. Rien : un bouton, ou le menu */
+function commencer(mots = '', rep) {
   mots = mots.trim();
   if (scene !== 'atelier') return;
   if (mots === ATE.dehors) mots = ''; // il vient de sortir de l'atelier avec cette phrase : elle n'y revient pas
   if (L.id === 'atelier') return mots && parler(mots);
-  if (ATE.envoye || (VIDE_.test(plat(mots)) && AUTRE_.test(plat(mots)))) Object.assign(ATE, vierge()); // un autre projet
+  const t = plat(mots),
+    vide = !mots || VIDE_.test(t);
+  if (ATE.envoye || (VIDE_.test(t) && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
   if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
+  if (enCours() || ATE.oui) return lancerAtelier(vide ? '' : mots);
+  inviterProjet(vide ? '' : mots, /\b(projet|idee|appli|site|creer|lancer)/.test(t) ? 'Un projet' : 'Un problème', rep);
+}
+/* il quitte ce qu'il montrait, ou les projets, sort de l'eau, et se tient debout devant nous. Puis f().
+   Au bout du tunnel, il y a la goutte noire, « Votre problème » : il l'avale en se relevant */
+function seDresser(f, occupe_ = () => {}) {
+  const tunnel = vue === 'projets',
+    couche = E.f !== 'corps',
+    noir = !calme && noire.m === 'libre' && !noire.cache && tunnel && !L.id && etape() === noire;
   entendu();
   couper();
   oublier();
   finConte();
-  preparerOutils();
   repos = 0;
   feuillette = false;
-  // au bout du tunnel, ou après le dernier projet, il y a la goutte noire : c'est « Votre problème »
-  const noir = !calme && (noire.m === 'lancee' || (noire.m === 'libre' && !noire.cache && vue === 'projets' && etape() === noire));
   if (noir) noire.m = 'dedans';
   if (L.id) laisser();
   taire();
   vue = 'parle';
   VOY.n = 0;
+  if (tunnel) Object.assign(VOY, { route: false, attend: 0, entre: 0, doigt: null, mot: false, seuil: calme ? 0 : 1 }); // le tunnel recule d'un pas
   for (const g of GT) if (g.m === 'lancee' || g.m === 'vol') Object.assign(g, { m: 'part', V: [0, 2, 0] });
-  const reprend = ATE.T.some(Boolean),
-    vide = !mots || VIDE_.test(plat(mots)),
-    dit = [...ATE.dits, ...(vide ? [] : [mots])].join('\n');
-  Object.assign(ATE, { on: true, pret: false, v: ATE.i, vus: [...ATE.fait], tours: 0, dits: [], travaille: -1, cherche: false, note: '', neufs: null, vous: '', fil: ++fils });
-  LUES.add('probleme');
-  L.id = L.genre = 'atelier';
-  L.R = { id: 'atelier', genre: 'atelier', g: gde('question') };
-  ENC = ETAPES_[ATE.i];
-  marque();
-  compo(true);
-  cadreEtabli();
-  barre('bas');
-  proposer([]);
-  dire((/\b(projet|idee|appli|site|creer|lancer)/.test(plat(mots)) || reprend ? 'Un projet' : 'Un problème') + NB + '? ' + ATELIER.quatre);
-  if (dit) parler(dit); // l'IA commence à lire pendant qu'il se divise
-  ici_(() => {
-    if (!noir) return diviser();
-    Object.assign(noire, { r: noire.rh * 0.9, cache: false });
-    E.oc = 1.5;
-    cibleR = () => noire.P;
-    vol(noire, 0.72, () => {
-      cibleR = null;
-      noire.m = 'absent';
-      E.agit = 1;
-      sGoutte(300, 0.2);
-      diviser();
-    });
+  if (couche) {
+    Object.assign(E, { f: 'corps', x: 0, z: -3, hkc: 1.26, wc: 1, oc: 0.6, agit: 1 });
+    sPlouf(0.26);
+    gouttes(5, [1.6, 0.4, -1.6], 1.2);
+    for (let i = 0; i < 4; i++) onde(rr(0.8, 5), rr(-3.4, -1), 0.8, 13);
+    teinte(2.6, -2, 1.5, 4);
+  }
+  occupe_();
+  if (!noir) return void apres(calme || !couche ? 0 : 0.5, f);
+  Object.assign(noire, { r: noire.rh * 0.9, cache: false });
+  E.oc = 1.5;
+  cibleR = () => noire.P;
+  vol(noire, 0.62, () => {
+    cibleR = null;
+    noire.m = 'absent';
+    E.oc = 0.6;
+    E.agit = 1;
+    E.saut.w -= 4;
+    sGoutte(300, 0.2);
+    f();
   });
+}
+/* ---- on ne l'impose pas ----
+   Il avale ce qu'on vient d'écrire, il explique ce qu'il propose, et il attend un oui */
+function inviterProjet(mots, nom, rep) {
+  const g = gde('question'),
+    demande_ = () => {
+      L.occ = false;
+      ATE.invite = { mots };
+      dire(`${nom}${NB}? ${ATELIER.invite}`);
+      proposer(ATELIER.oui_non.map((t) => ({ t })));
+      inviter();
+      Object.assign(HUM, { n: 'curieux', t: 3 });
+      if (!matchMedia('(pointer:coarse)').matches) champQ.focus({ preventScroll: true });
+    };
+  proposer([]);
+  LUES.add('probleme');
+  seDresser(
+    () => {
+      if (!rep || rep.bu || calme) return demande_();
+      Object.assign(g, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css, noir: 0, fo: 0, n: (rnd() * 7) | 0, plis: 0.38, q: null });
+      lancer({ g }, rep.de);
+      E.oc = 1.5;
+      cibleR = () => g.P;
+      sNote(g.n, 0.06);
+      vol(g, GOUTTE, () => {
+        cibleR = null;
+        g.m = 'absent';
+        E.oc = 0.6;
+        boire(g);
+        demande_();
+      });
+    },
+    () => {
+      cadreAtelier();
+      barre('centre');
+      compo(false);
+      marque();
+      occuper();
+    },
+  );
+}
+/* ce qu'on répond à « Vous voulez qu'on s'y mette ? ». Rend faux si on lui parle d'autre chose */
+function repondreInvite(q, sur, t, court) {
+  const { mots } = ATE.invite,
+    r = comprendre(q);
+  if (NON_.test(t)) {
+    ATE.invite = null;
+    entendu();
+    dire(ATELIER.pas);
+    if (E.qc) rincer();
+    proposer(suitesDe('probleme'));
+    inviter();
+    return true;
+  }
+  const oui = OUI_.test(t) && court;
+  if (!oui && r.id !== 'probleme' && (sur === true || evident(r, q) || /\?\s*$/.test(q))) return false; // « ses projets », « c'est gratuit ? »
+  ATE.invite = null;
+  ATE.oui = true;
+  lancerAtelier([mots, oui || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
+  return true;
+}
+/* ---- il se met au travail ----
+   Tout de suite, sans un temps mort : on vient de lui dire oui */
+function lancerAtelier(mots) {
+  const reprend = enCours(),
+    dit = [...ATE.dits, mots].filter(Boolean).join('\n');
+  preparerOutils();
+  proposer([]);
+  seDresser(
+    () => ici_(diviser),
+    () => {
+      Object.assign(ATE, { on: true, pret: false, v: ATE.i, vus: [...ATE.fait], tours: 0, dits: [], travaille: -1, cherche: false, note: '', neufs: null, vous: '', fil: ++fils });
+      LUES.add('probleme');
+      L.id = L.genre = 'atelier';
+      L.R = { id: 'atelier', genre: 'atelier', g: gde('question') };
+      ENC = ETAPES_[ATE.i];
+      marque();
+      compo(true);
+      cadreEtabli();
+      barre('bas');
+      dire(reprend ? ATELIER.reclone : ATELIER.clone);
+      if (dit) parler(dit); // l'IA commence à lire pendant qu'il se clone
+      fil = ATE.fil;
+    },
+  );
+  fil = 0;
   if (!matchMedia('(pointer:coarse)').matches) champQ.focus({ preventScroll: true });
 }
+/* ---- il se clone ----
+   Sa tête rentre dans son corps, ça remue là-dedans, et il se sépare en quatre. Chaque morceau retombe à sa place, s'étale en flaque, et un petit s'en relève : il la boit.
+   Les formes sont dans etats(), dans corps.js. Ici, il n'y a que le moment de chaque chose, en secondes */
+const TEMPS_C = { rentre: 0.08, remue: 0.48, separe: 1.22, etale: 1.56, leve: 1.76, outil: 2.28, parle: 2.38 };
 function diviser() {
-  const deja = E.f === 'flaque', // l'IA vient de reconnaître un projet : il avait déjà fondu
-    d = calme || deja ? 0 : 0.32,
-    F = file_(),
-    e = ETAPES_[ATE.i];
+  const F = file_(),
+    n = F.length,
+    e = ETAPES_[ATE.i],
+    t = calme ? Object.fromEntries(Object.keys(TEMPS_C).map((k) => [k, 0])) : TEMPS_C,
+    loin = portrait() || H_ < 480 ? 0.6 : 1, // sur un téléphone, les derniers attendent très loin : leur morceau retombe plus près, et ils y vont à la nage
+    P_ = [0, 1, 2, 3].map((i) => {
+      const { p: [x, , z], h } = ATE.L.rang[i % n],
+        Z = z * loin;
+      return { p: [(x * (CT.z - Z)) / (CT.z - z), Z], k: h / 0.82 };
+    });
   Object.assign(ETAB.B, { L: [0, 1, 2, 3].filter((i) => ATE.vus[i]), tenue: false });
-  E.oc = 1.7;
-  E.wc = 1.14;
-  if (!deja) {
-    E.saut.w -= 6;
-    sVoix([2, 4, 5], 0.06);
+  Object.assign(CLONE, { r: 0, b: 0, e: 0, a: 0, d: [0, 0, 0, 0], P: P_.map((q) => q.p), k: P_.map((q) => q.k) });
+  Object.assign(E, { x: 0, z: -3, bras: null, penche: 0, qc: 0, qv: 3 });
+  if (calme) Object.assign(E, { f: 'flaque', oy: SOUS });
+  else {
+    // son corps se ramasse sous sa tête, qui s'y enfonce, les yeux fermés
+    Object.assign(E, { f: 'quatre', hkc: 1, cc: 0, oc: 0.1, wc: 1, agit: 1 });
+    E.saut.w += 2.6;
+    sVoix([4, 2], 0.06);
+    LT.meca += 1;
+    apres(0.12, () => (E.closC = 1));
+    anim(
+      0.4,
+      (u) => (CLONE.r = ezi(u)),
+      () => {
+        E.hkc = 0.5;
+        E.saut.w -= 4.5;
+        sGoutte(170, 0.3);
+        sPlouf(0.2);
+        for (let i = 0; i < 4; i++) onde(rr(-1.8, 1.8), rr(-3.4, -1.2), 0.8, 12);
+      },
+      t.rentre,
+    );
+    // ça remue
+    anim(t.separe - t.remue, (u) => ((CLONE.b = u), (E.agit = Math.max(E.agit, 0.9))), null, t.remue);
+    for (let i = 0; i < 5; i++)
+      apres(t.remue + 0.14 * i, () => {
+        const a = i * 1.9;
+        sGoutte(200 + 80 * i, 0.13);
+        sNote(i, 0.045);
+        onde(1.9 * Math.cos(a), -2.4 + 1.2 * Math.sin(a), 0.7, 13);
+      });
+    // il se sépare : quatre morceaux de lui, chacun de son côté
+    apres(t.separe, () => {
+      sVoix([2, 4, 5], 0.07);
+      bruit(320, 1200, 0.09, 0.4, 0.8, 'bandpass');
+      gouttes(6, [0, 1.2, -2.4], 1.2);
+    });
+    anim(0.42, (u) => (CLONE.e = ezi(u)), null, t.separe);
+    // ils retombent, et s'étalent
+    anim(0.26, (u) => (CLONE.a = ezi(u)), null, t.etale);
+    F.forEach((i, r) =>
+      apres(t.etale + 0.05 + 0.04 * r, () => {
+        const [x, z] = CLONE.P[r];
+        sPlouf(0.2);
+        sNote(r * 2, 0.05);
+        for (let k = 0; k < 2; k++) onde(x + rr(-0.5, 0.5), z + rr(-0.3, 0.4), 0.8, 15);
+        teinte(x, z, 0.9, 4);
+      }),
+    );
   }
-  apres(d, () => {
-    if (E.f !== 'nage') E.x = 0;
-    fondre();
-    E.agit = 1;
-  });
-  // les petits sortent de la flaque l'un après l'autre, et il n'en reste rien : il s'enfonce sous l'eau
-  const x0 = () => (E.f === 'flaque' ? EL[0][0].v : 0);
+  // un petit se relève de chaque flaque, et sa couleur monte en lui
   F.forEach((i, r) =>
-    apres(d + (calme ? 0 : 0.2 + 0.13 * r), () => {
+    apres(t.leve + (calme ? 0 : 0.09 * r), () => {
       const Q = ETAB.P[i],
         S = ETAB.O[i],
         c = ETAPES_[i],
-        a = [x0() + 0.75 * (r - (F.length - 1) / 2), -1.2, E.z + 0.7];
-      Object.assign(Q, { la: true, neuf: true, but: a, hb: 0.1, enc: c.enc, enb: c.enb, quan: 1, joieC: 0, bravo: false, w: 0, oc: 1.6, wc: 1.15, A: null });
+        a = [CLONE.P[r][0], -1.1, CLONE.P[r][1]];
+      Object.assign(Q, { la: true, neuf: true, but: a, hb: 0.1, enc: c.enc, enb: c.enb, quan: calme ? 1 : 0, joieC: 0, bravo: false, w: 0, oc: 1.6, wc: 1.15, A: null });
       vivrePetit(Q, 1e-3);
       Q.saut.w += 9;
       Object.assign(S.g, { enc: c.enc, enb: c.enb, acc: c.enb.map((v, j) => mix(v, c.enc[j], 0.35)) });
       Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: i === 2 ? 0.1 : 0 });
       sPlouf(0.13);
-      sNote(r * 2, 0.06);
-      gouttes(2, [a[0], 0.3, a[2]], 0.8);
+      sNote(4 + r, 0.06);
       onde(a[0], a[2], 0.6, 14);
-      apres(calme ? 0 : 0.66, () => {
+      if (!calme) {
+        anim(0.5, (u) => (Q.quan = u), null, 0.12);
+        anim(0.36, (u) => CLONE.d.forEach((_, j) => j % n === r && (CLONE.d[j] = u)));
+        apres(0.1, () => gouttes_(Q, 5));
+      }
+      apres(calme ? 0 : t.outil - t.leve, () => {
         Object.assign(Q, { oc: 0.45, wc: 1 });
         // et chacun sort son outil de l'eau
         const o = ATE.L.rang[file_().indexOf(i)]?.o;
@@ -183,20 +326,18 @@ function diviser() {
       });
     }),
   );
-  apres(d + (calme ? 0 : 0.42), () => {
-    const y = E.oy;
-    anim(calme ? 0.01 : 0.6, (u) => (E.oy = mix(y, SOUS, u * u)));
-  });
+  // les flaques sont bues : ce qui reste de lui attend au fond
+  if (!calme) apres(t.leve + 0.09 * n + 0.36, () => Object.assign(E, { f: 'flaque', oy: SOUS }));
   // on reprend : la boule ressort avec ce qu'on avait déjà trouvé
   if (ETAB.B.L.length)
-    apres(d + (calme ? 0 : 0.9), () => {
+    apres(t.leve, () => {
       const S = ETAB.B,
         [x, , z] = ATE.L.boule;
       Object.assign(S, { la: true, nc: S.L.length, n: S.L.length, hr: 1, rb: TAILLES_[S.L.length] * ATE.L.k });
       S.X.forEach((o, j) => Object.assign(o, { v: [x, -0.8, z][j], w: 0 }));
       eclabousser([x, 0, z], 1);
     });
-  apres(d + (calme ? 0 : 1.7), () => {
+  apres(t.parle, () => {
     ATE.pret = true;
     if (ATE.cherche) return void (ATE.travaille = ATE.i); // on lui a déjà raconté quelque chose : le premier s'y met
     const suite = ATE.T.some(Boolean) || ATE.fait.some(Boolean);
@@ -276,7 +417,7 @@ function parler(q, de) {
   }
   (async () => {
     const x = await ia;
-    while (ATE.on && moi === ATE.moi && (!ATE.pret || T - debut < (calme ? 0 : 1.5))) await souffler(40);
+    while (ATE.on && moi === ATE.moi && (!ATE.pret || T - debut < (calme ? 0 : 1))) await souffler(40);
     if (moi !== ATE.moi || !ATE.on || scene !== 'atelier') return;
     Object.assign(ATE, { cherche: false, travaille: -1, dits: [] });
     ici_(() => recevoir(x || sansIA(dits), dits));
@@ -343,12 +484,12 @@ function recevoir(x, dits) {
   if (ATE.H.length > 4) ATE.H.shift();
   finis.forEach((i, k) => {
     ATE.fait[i] = true;
-    apres(k * 0.55, () => reussir(i));
+    apres(k * 0.42, () => reussir(i));
   });
   if (va > 3) {
     ATE.question = '';
     ecrireAtelier({ vous: ATE.vous, redit: x.redit }); // la boule reçoit ses dernières couleurs, puis le géant ressort : voir nourrir()
-  } else poser_(x.redit, x.question, x.idees, finis.length && !calme ? 0.7 + (finis.length - 1) * 0.55 : 0);
+  } else poser_(x.redit, x.question, x.idees, finis.length && !calme ? 0.5 + (finis.length - 1) * 0.42 : 0);
 }
 /* l'étape est claire. Il fête ça, son outil replonge, il rentre sous l'eau, et le suivant vient devant */
 function reussir(i) {
@@ -360,23 +501,23 @@ function reussir(i) {
   Q.vouv += 6;
   sNote(i * 2, 0.07);
   sNote(i * 2 + 2, 0.06, 0.1);
-  apres(0.48 * d, () => {
+  apres(0.36 * d, () => {
     S.la = false;
     S.but = [S.X[0].v, -2.7 * S.s, S.X[2].v];
     eclabousser(S.but, -1.2);
     sPlouf(0.2);
   });
-  apres(0.68 * d, () => {
+  apres(0.5 * d, () => {
     Q.saut.w += 5; // il prend son élan
     Q.bravo = false;
   });
-  apres(0.84 * d, () => {
+  apres(0.62 * d, () => {
     Object.assign(Q, { la: false, but: [Q.X[0].v, -3.9 * Q.h.v, Q.X[2].v] });
     ATE.vus[i] = true;
     ATE.v = Math.min(ATE.i, 3);
     if (ATE.i < 4) ENC = ETAPES_[ATE.i]; // la goutte de la barre prend la couleur du suivant
   });
-  apres(0.98 * d, () => {
+  apres(0.74 * d, () => {
     eclabousser([Q.X[0].v, 0, Q.X[2].v], -1.5);
     gouttes_(Q, 5);
     sPlouf(0.22);
@@ -399,7 +540,7 @@ function nourrir(i) {
     g = { P: [a[0], 0, a[2]], V: [0, 0, 0], r: 0.02, enc, enb, ph: i, e: [0, 0.3], m: 'passe' };
   ETAB.G.push(g);
   anim(
-    calme ? 0.02 : 0.66,
+    calme ? 0.02 : 0.55,
     (u) => {
       const b = S.la ? S.X.map((o) => o.v) : ATE.L.boule,
         v = ezi(u);
@@ -424,7 +565,7 @@ function nourrir(i) {
       [0, 2, 4].slice(0, S.nc).forEach((n, j) => sNote(S.nc + n, 0.055, j * 0.09));
       if (!calme)
         for (let k = 0; k < 4; k++) AV.push({ P: S.X.map((o) => o.v), V: [rr(-1.8, 1.8), rr(1, 3), rr(0, 1)], r: rr(0.03, 0.07), enc, enb, ph: rnd() * 9, e: [0, 0], m: 'pluie' });
-      if (S.nc > 3) apres(calme ? 0 : 0.75, finale);
+      if (S.nc > 3) apres(calme ? 0 : 0.45, finale);
     },
   );
 }
@@ -482,7 +623,7 @@ function attraper() {
   // il sort de l'eau
   let v1 = false;
   anim(
-    1.3,
+    1,
     (u) => {
       E.oy = mix(FOND_, 0, ezb(u));
       E.agit = Math.max(E.agit, 0.8 * (1 - u));
@@ -499,14 +640,14 @@ function attraper() {
       }
     },
     null,
-    0.1,
+    0.05,
   );
   // sa main passe dessous
-  apres(0.75, () => {
+  apres(0.5, () => {
     const a = mainLa();
     E.bras = [M];
     anim(
-      0.55,
+      0.42,
       (u) => {
         const q = paume(),
           e = ezi(u);
@@ -519,24 +660,24 @@ function attraper() {
         sNote(4, 0.06);
         ressentir('curieux');
         const [x, y, z] = S.X.map((o) => o.v);
-        mener(0.16, [x, y - 0.16, z], (u) => Math.sin((u * PI) / 2)); // elle pèse un peu
-        apres(0.16, () => mener(0.6, B_)); // il la lève, et la regarde
+        mener(0.12, [x, y - 0.16, z], (u) => Math.sin((u * PI) / 2)); // elle pèse un peu
+        apres(0.12, () => mener(0.45, B_)); // il la lève, et la regarde
       },
     );
   });
   // il prend son élan, et la jette en l'air
-  apres(2.3, () => {
+  apres(1.65, () => {
     E.saut.w -= 3;
     E.oc = 2.1;
-    mener(0.24, [B_[0] - 0.05, B_[1] - 0.62, B_[2] + 0.1], ezi, () => {
+    mener(0.2, [B_[0] - 0.05, B_[1] - 0.62, B_[2] + 0.1], ezi, () => {
       sVoix([2, 5], 0.07);
-      mener(0.17, [B_[0] + 0.3, B_[1] + 1.15, B_[2] - 0.35], (u) => u * u, () => {
+      mener(0.15, [B_[0] + 0.3, B_[1] + 1.15, B_[2] - 0.35], (u) => u * u, () => {
         const a = S.X.map((o) => o.v);
         S.hr = 0.8;
         bruit(500, 1500, 0.05, 0.3, 1);
         baisser(M);
         anim(
-          0.78,
+          0.64,
           (u) => {
             const b = versMonde([0.02, 1.0, 0.12]);
             S.X.forEach((o, j) => {
@@ -547,7 +688,7 @@ function attraper() {
           },
           () => {
             eclater();
-            apres(0.95, demanderOui);
+            apres(0.6, demanderOui);
           },
         );
       });
@@ -589,14 +730,15 @@ function demanderOui(t) {
   proposer(ATELIER.reponses.map((t) => ({ t })));
   inviter();
 }
-const OUI_ = /^(oui|ouais|ouaip|yes|yep|ok|okay|d accord|dac|dacc?ord|vas y|allez|allez y|go|bien sur|volontiers|avec plaisir|carrement|absolument|exactement|parfait|c est (bon|ca|parfait|juste)|(je )?(veux|voudrais) bien|transmet\w*|envoi\w*|envoy\w*|bien entendu|evidemment|certainement|pourquoi pas|si)\b/,
+const OUI_ = /^(oui|on y va|c est parti|allons y|partant\w*|banco|ouais|ouaip|yes|yep|ok|okay|d accord|dac|dacc?ord|vas y|allez|allez y|go|bien sur|volontiers|avec plaisir|carrement|absolument|exactement|parfait|c est (bon|ca|parfait|juste)|(je )?(veux|voudrais) bien|transmet\w*|envoi\w*|envoy\w*|bien entendu|evidemment|certainement|pourquoi pas|si)\b/,
   NON_ = /^(non|nan|nope|no|pas (maintenant|encore|tout de suite|la peine|besoin)|plus tard|attend\w*|une (minute|seconde)|surtout pas|laisse\w*)( (merci|stp|svp|s il (te|vous) plait|pas maintenant|plus tard|pas encore|laisse\w*|tomber))*$/,
   RELIRE_ = /\b(relis|relire|relisons|revoir|voir|montre\w*|verifi\w*|lire|regarder)\b/;
 /* ce qu'on lui répond : oui, non, ou un mot à changer. Rend faux si on lui parle d'autre chose */
 function repondreAuGeant(q, sur, de) {
-  if (!ATE.demande || L.id || L.occ) return false;
+  if (!(ATE.demande || ATE.invite) || L.id || L.occ) return false;
   const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
     court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
+  if (ATE.invite) return repondreInvite(q, sur, t, court);
   if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
   else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
   else if (NON_.test(t)) {
@@ -740,19 +882,19 @@ function quitterAtelier(suite) {
   if (dit) apres(0.5, () => !L.id && !L.occ && dire(ATELIER.pause));
   else devise();
 }
-/* « on recommence » : tous replongent, et il se divise à nouveau */
+/* « on recommence » : tous replongent, il se relève, et il se clone à nouveau */
 function recommencer() {
-  Object.assign(ATE, vierge());
+  Object.assign(ATE, vierge(), { oui: true });
   fermerAtelier();
   L.id = L.genre = '';
   taire();
   proposer([]);
-  apres(calme ? 0 : 0.7, () => !L.id && !L.occ && commencer());
+  apres(calme ? 0 : 0.3, () => !L.id && !L.occ && commencer());
 }
 /* les petits et leurs outils replongent, et plus rien de ce qui était prévu n'arrive. garde : la boule, elle, reste là */
 function fermerAtelier(garde = false) {
   ATE.on = ATE.pret = ATE.cherche = false;
-  E.oy = 0; // il ressort de l'eau, sous la forme qu'on lui demande
+  Object.assign(E, { oy: 0, closC: 0, cc: 1 }); // il ressort de l'eau, sous la forme qu'on lui demande, les yeux ouverts
   ENC = encreAuHasard();
   ATE.travaille = -1;
   ATE.moi++;

@@ -147,14 +147,14 @@ function rejoindreEcran() {
   if (t.k === 'texte') return texte(true);
   if (scene === 'passe') {
     const avant = body.classList.contains('avant');
-    if (PS.etape === 'voyage') vite = 5;
+    if (PS.etape === 'voyage') passer();
     if (RET.parti || !(avant || PS.etape === 'jeu')) return;
     RET.parti = true;
     return avant ? annulerPasse() : quitter_();
   }
   if (scene === 'haut') return RM.part ? undefined : plongerDans(t.k === 'repos' ? null : () => {});
   if (scene !== 'atelier' || T < RET.route) {
-    if (t.k === 'haut' && scene !== 'remonte') vite = 5; // il plonge encore, et on veut déjà ressortir
+    if (t.k === 'haut' && scene !== 'remonte') passer(); // il plonge encore, et on veut déjà ressortir
     return;
   }
   if (t.id === 'rdv' && L.id === 'rdv' && !L.sort) {

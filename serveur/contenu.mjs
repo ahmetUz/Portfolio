@@ -325,7 +325,13 @@ const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis v
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
-  quatre: 'Je me mets en quatre.', // c'est vrai : il se divise
+  // d'abord, il demande. Rien ne commence sans un oui
+  invite: 'Je vous pose quatre petites questions, et je transmets tout à Ahmet. Vous voulez qu’on s’y mette\u00a0?',
+  oui_non: ['Oui, on y va', 'Pas maintenant'],
+  champ_oui: 'Oui, ou racontez déjà', // dans la barre
+  clone: 'Parfait, je me clone pour aller plus vite.', // c'est vrai : voir diviser(), dans atelier.js
+  reclone: 'On reprend. Je me clone pour aller plus vite.',
+  pas: 'Pas de souci. Je suis là si vous changez d’avis.',
   etapes: [
     {
       nom: 'Situation',

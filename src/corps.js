@@ -139,6 +139,10 @@ const versMonde = (q) => [
 /* dans le tunnel vers le passé, il est tout petit : l'eau qui l'entoure rapetisse avec lui, sinon elle lui monterait sur la tête.
    Tout se règle ici. Le programme FETR (shaders.js) est à la limite de ce qu'un iPhone ou un Mac sait préparer : y ajouter une seule variable l'a fait échouer */
 const petit = () => (scene === 'passe' && E.f === 'nage' ? Math.min(1, E.hk / 1.26) : 1);
+/* il se clone : sa tête rentre dans son corps, ça remue là-dedans, puis il se sépare en quatre morceaux qui s'étalent en flaques. Voir diviser(), dans atelier.js.
+   Tout va de 0 à 1. r : sa tête rentre ; b : ça remue ; e : les morceaux s'écartent ; a : ils s'étalent ; d : ce que chaque petit a déjà bu de sa flaque.
+   P : où retombe chaque morceau, en mètres ; k : sa taille */
+const CLONE = { r: 0, b: 0, e: 0, a: 0, d: [0, 0, 0, 0], P: [[0, 0], [2, 0], [-2, 0], [0, -4]], k: [1, 1, 1, 1] };
 /* les états d'une même matière. Tout est relatif à (x,oy,z). */
 function etats(t) {
   const o = calme ? 0 : 1,
@@ -213,6 +217,31 @@ function etats(t) {
     ];
     r.k = 74;
     r.d = 9;
+  } else if (E.f === 'quatre') {
+    const { b: q, e, a } = CLONE,
+      v = o * Math.sin(q * PI), // ça remue de plus en plus, puis il se ramasse avant de se séparer
+      place = [0.5, 0, 1, -0.5]; // devant, à droite, à gauche, derrière
+    r.el = CLONE.P.map((p, i) => {
+      const w = place[i] * PI, // chacun reste du côté où il partira
+        t = q * 3 * PI + i * 2.4,
+        R = 0.5 + 0.35 * v + 1.05 * v * Math.max(0, Math.sin(t)), // des bosses poussent, d'un côté puis de l'autre
+        g = 1 - 0.2 * v,
+        k = CLONE.k[i],
+        d = CLONE.d[i],
+        ici = [R * Math.cos(w), 1.1 + 0.95 * v * (0.3 + Math.sin(t * 0.9 + 1)), 0.7 * R * Math.sin(w), 1.6 * g, 1.75 * g * (1 + 0.22 * v * Math.sin(q * 9)), 1.45 * g],
+        la = [p[0] - E.x, mix(0.62 * k, 0.03, a), p[1] - E.z, mix(1, 1.4, a) * k, mix(0.92, 0.21, a) * k, mix(0.95, 1.08, a) * k];
+      return ici.map((c, j) => {
+        const x = mix(c, la[j], e) + (j === 1 ? 1.1 * Math.sin(e * PI) : 0);
+        return j > 2 ? x * (1 - d) : j === 1 ? x - 0.4 * d : x;
+      });
+    });
+    // son corps vient sous elle, et elle s'y enfonce. Une fois dedans, elle attend sous l'eau
+    r.hd = [mix(0.22, 0, CLONE.r), mix(mix(4.38, 1.1, CLONE.r), -3.4, ss(0, 0.5, q)), mix(0.8, 0, CLONE.r)];
+    const n = [0, 0.8, 0, 0];
+    r.ab = [0, 1, 2].map(() => [n, n, n, n]);
+    // pendant que ça remue, il suit de près : sinon, rien ne se verrait
+    r.k = 118 + 250 * v;
+    r.d = 13 + 9 * v;
   } else if (E.f === 'nage') {
     const q = E.hk / 1.26,
       s = petit(),
@@ -625,7 +654,7 @@ function forme_() {
     ...eclats(),
     M: [MR[0], MR[3], MR[6], MR[1], MR[4], MR[7], MR[2], MR[5], MR[8]],
     tou: E.creux,
-    kk: E.f === 'corps' ? 1.05 : E.f === 'mot' ? 0.36 : 0.5 * petit(),
+    kk: E.f === 'corps' ? 1.05 : E.f === 'quatre' ? mix(1.05 - 0.4 * Math.sin(CLONE.b * PI), 0.3, CLONE.e) : E.f === 'mot' ? 0.36 : 0.5 * petit(),
     amp: (0.014 + E.remous * 0.11) * petit(),
     hk: E.hk,
     ouv: E.ouv,

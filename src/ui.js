@@ -518,7 +518,8 @@ function pressentir(e) {
     g = visibles.find((g) => g.b === b || g.s === b || g.i === b || k === g.id || k === 'projet:' + g.id.slice(1));
   amorcer((g || (k === 'projets' && (vue === 'projets' ? vitrine : FEN[0])))?.s);
 }
-/* un clic pendant qu'il bouge : à côté des boutons, ou encore sur le même, il accélère ; sur un autre bouton, c'est un nouvel ordre */
+/* un clic pendant qu'il bouge. À côté des boutons, il ne change rien : tout est court, et ce qui est long a son bouton, « Passer ». Une deuxième fois sur le même bouton, il ne compte pas.
+   Sur un autre bouton, c'est un nouvel ordre */
 let clicDe = null;
 addEventListener('pointerdown', (e) => (clicDe = [e.clientX, e.clientY]), true);
 addEventListener(
@@ -527,17 +528,13 @@ addEventListener(
     const b = e.target.closest?.('button,a,input,textarea,label') || null;
     if (e.detail && clicDe && Math.hypot(e.clientX - clicDe[0], e.clientY - clicDe[1]) > 12) return; // un glissement
     // « Retour » et son nom gardent leur sens : au repos, puis jusqu'à la chambre
-    if (occupe() && (!b || (b === ALLURE.b && !b.matches('#nom,#remonter,#menu,#son') && !(b.type === 'submit' && champQ.value.trim())))) {
-      presser();
-      if (b) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
+    if (!b) return;
+    if (occupe() && b === ALLURE.b && !b.matches('#nom,#remonter,#menu,#son') && !(b.type === 'submit' && champQ.value.trim())) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
       return;
     }
-    if (!b) return;
     ALLURE.b = b;
-    ALLURE.clics = 0;
     if (b.matches('button,a')) entendu();
   },
   true,
@@ -784,10 +781,6 @@ addEventListener('click', (e) => {
 $('nom').onclick = remonter;
 $('entrer').onclick = () => plongerDans();
 $('remonter').onclick = revenir; // voir retour.js
-$('passer').onclick = () => {
-  vite = 5;
-  $('passer').blur();
-};
 $('phrase').textContent = DEVISE;
 $('role').textContent = METIER;
 $('son').onclick = () => reglerSon(!SON.on);
@@ -871,7 +864,7 @@ function boucle(n) {
   if (ms < 250 && !enHaut()) lent = mix(lent, ms, 0.1);
   // une image en retard fait avancer la scène d'autant, en plusieurs petits pas : il ne bouge jamais au ralenti
   const s = clamp(ms / 1000, 0.004, 0.1),
-    passe = s * vite * allure(s),
+    passe = s * allure(s),
     np = Math.max(1, Math.ceil(passe / 0.034 - 0.01)),
     d = passe / np;
   for (let i = 0; i < np; i++) pas(d, i === np - 1);

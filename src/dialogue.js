@@ -37,7 +37,7 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
   M.forEach((m, i) => {
     const s = document.createElement('span');
     s.textContent = m;
-    s.style.animationDelay = (calme ? 0 : i * 0.055).toFixed(3) + 's';
+    s.style.animationDelay = (calme ? 0 : i * 0.04).toFixed(3) + 's';
     p.append(s, i < M.length - 1 ? ' ' : '');
   });
   e.append(p);
@@ -144,7 +144,7 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -811,7 +811,7 @@ const REP = {
     d: `Je vous en montre ${FEN.length} ici. Il y en a d’autres sur son GitHub.`,
     act: [VOIR.projets, VOIR.github],
   }),
-  probleme: (a, q) => ({ fait: () => commencer(q) }), // voir atelier.js
+  probleme: (a, q) => ({ fait: (rep) => commencer(q, rep) }), // voir atelier.js
   // les petites questions
   heure: () => {
     const d = new Date();
@@ -1217,7 +1217,7 @@ function demander(txt, sur = false, de) {
   if (scene !== 'atelier') return;
   repos = 0;
   if (!q) {
-    if (presser()) return; // Entrée une deuxième fois : il accélère
+    if (occupe()) return; // Entrée une deuxième fois : il a compris, il s'en occupe
     VB.g[0].w.w -= 300;
     VB.g[0].r = 4;
     champQ.focus({ preventScroll: true });
@@ -1266,10 +1266,10 @@ function demander(txt, sur = false, de) {
         repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
       });
     };
-  avale ? apres(0.26, suite) : suite();
+  avale ? apres(0.16, suite) : suite();
 }
 function repondre(rep) {
-  if (rep.fait) return rep.fait();
+  if (rep.fait) return rep.fait(rep);
   if (rep.vue === 'projets') return rep.bu || calme || vue === 'projets' ? voirProjets() : atteindre(rep.de);
   if (vue !== 'parle') {
     vue = 'parle';
@@ -1345,12 +1345,12 @@ function gober(de) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  vol(g, calme ? 0.15 : av ? 0.6 : 0.8, () => {
+  vol(g, calme ? 0.15 : GOUTTE, () => {
     cibleR = null;
     E.oc = 0.6;
     if (av) teindre(g, 0.4);
     else boire(g);
-    apres(av || calme ? 0.02 : 0.42, () => patienter(g));
+    apres(av || calme ? 0.02 : 0.2, () => patienter(g));
   });
 }
 /* vers les projets : la goutte l'atteint, l'éclabousse, et c'est ce choc qui le fait plonger. L'eau rince la couleur */
@@ -1372,7 +1372,7 @@ function atteindre(de) {
   E.oc = 1.5;
   cibleR = () => g.P;
   sNote(g.n, 0.06);
-  vol(g, 0.54, () => {
+  vol(g, GOUTTE, () => {
     cibleR = null;
     E.oc = 0.6;
     if (L.id) {

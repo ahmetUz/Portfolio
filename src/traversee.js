@@ -95,12 +95,12 @@ function voyager(dt) {
   const but = VOY.doigt ?? VOY.vise - VOY.seuil,
     au = VOY.doigt != null, // sous le doigt, tout suit de près
     e = au || calme ? 1 : VOY.elan,
-    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2.1, 6) * e; // d'un bout à l'autre, il file
+    m = clamp(1.4 + 0.5 * Math.abs(but - VOY.p), 2, 6) * e; // d'un bout à l'autre, il file
   if (VOY.entre > 0) VOY.entre = (!VOY.route && etape().o > 0.9 ? Math.min(VOY.entre, 0.3) : VOY.entre) - dt;
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
-    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.6 * e, m * 1.1, dt);
-    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.9 * e, m, dt);
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.2 * e, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.65 * e, m, dt);
   }
   const z = VOY.z0 + PAS * VOY.p;
   defileLieu(z - avz);
@@ -218,7 +218,7 @@ function plongerNage() {
   E.agit = 1;
   E.oc = 0.6;
   E.penche = 0;
-  VOY.attend = calme ? 0 : 0.55;
+  VOY.attend = calme ? 0 : 0.42;
   VOY.route = true;
   VOY.sens = VOY.x > 0 ? -1 : 1;
   sPlouf(0.34);

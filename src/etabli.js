@@ -26,15 +26,17 @@ float tube(vec3 p, float a, float b, float r, float c) {
 }
 float verre_ = 9.;
 float loupe(vec3 p, out float e) {
-  p -= vec3(.36, -.05, 0.);
+  p -= vec3(.36, .13, 0.);
+  // l'anneau qui la tient : le manche est posé dedans, il ne s'enfonce pas dans le socle
+  float an_ = length(vec2(length(p.xz)-.165, p.y+.075))-.055;
   p.xy = tour(.34+.05*sin(ft*1.1)+.16*hr_*sin(mn_))*p.xy;
-  p.y -= .05*hr_*sin(mn_*2.);
-  float d = cap(p, vec3(0., -.1, 0.), vec3(0., .42, 0.), .125, .095);
-  e = cap(p, vec3(0., .46, 0.), vec3(0., .60, 0.), .072, .072);
-  vec3 q = p-vec3(0., 1.18, 0.);
+  p.y -= .03*hr_*(1.+sin(mn_*2.));
+  float d = cap(p, vec3(0., 0., 0.), vec3(0., .42, 0.), .125, .085);
+  e = min(an_, cap(p, vec3(0., .46, 0.), vec3(0., .56, 0.), .068, .068));
+  vec3 q = p-vec3(0., 1.10, 0.);
   float l = length(q.xy);
-  d = min(d, length(vec2(l-.56, q.z*.8))-.088);
-  verre_ = max(l-.54, abs(q.z)-.020+.03*l*l);
+  d = min(d, length(vec2(l-.53, q.z*.8))-.084);
+  verre_ = max(l-.51, abs(q.z)-.020+.03*l*l);
   return d;
 }
 float longuevue(vec3 p, out float e) {
@@ -95,7 +97,8 @@ float boule(vec3 p) {
 }
 float etoile(vec3 p, out float e) {
   e = cap(p, vec3(0., -.1, 0.), vec3(0., .55, 0.), .11, .07);
-  p.y -= 1.12+.03*sin(ft*1.6);
+  p.y -= 1.14+.05*sin(ft*1.7);
+  p.xy = tour(.13*sin(ft*1.15))*p.xy;
   const vec2 k1 = vec2(.809016994, -.587785252), k2 = vec2(-.809016994, -.587785252);
   vec2 q = vec2(abs(p.x), p.y);
   q -= 2.*max(dot(k1, q), 0.)*k1;
@@ -348,7 +351,7 @@ function formePetit(Q) {
 const ETAB = {
   P: [0, 1, 2, 3].map(petit_),
   O: [16, 17, 18, 19].map((fo, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
-  E: { ...enSculpture({ fo: 20, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0.9, 0.9, 0.88] }), q: 1 }, // l'étoile, à côté du résumé
+  E: { ...enSculpture({ fo: 20, n: 2, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0.9, 0.9, 0.88] }), q: 1, seule: 0 }, // l'étoile, à côté du résumé. seule : depuis quand elle n'a pas bougé d'elle-même
   B: { ...enSculpture({ fo: 21, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [1, 0, 0] }), X: [nb(), nb(2), nb(-1)], but: [0, 2, -1], r: nb(), rb: 0, n: 0, nc: 0, L: [], q: 1, mn: 0, hr: 0, la: false, tenue: false }, // la boule : voir vivreBoule()
   G: [], // les gouttes en vol
   vu: false,
@@ -359,6 +362,7 @@ function vivreOutil(S, dt) {
   for (let k = 0; k < n; k++)
     S.X.forEach((o, i) => (S.neuf ? Object.assign(o, { v: S.but[i], w: 0 }) : res(o, S.but[i], i === 1 ? 46 : 34, i === 1 ? 8.2 : 9.4, dt / n)));
   S.neuf = false;
+  vivreSculpture(S, dt);
   S.s += (S.sb - S.s) * f(7);
   S.hr += (S.hb - S.hr) * f(5);
   S.P = S.X.map((o) => o.v);
@@ -424,10 +428,10 @@ function geste(i, Q, S, dt) {
   if (i === 0) {
     // la loupe : il passe derrière, et regarde à travers. Son oeil grossit
     S.mn += dt * 2.6;
-    const cx = x + (0.36 - 1.18 * Math.sin(0.34 + 0.16 * S.hr * Math.sin(S.mn))) * s - 0.02 * s;
-    Q.but = [mix(Q.but[0], cx, w), Q.but[1] + 0.13 * w, mix(Q.but[2], z - 0.66 * s, w)];
+    const cx = x + (0.36 - 1.1 * Math.sin(0.34 + 0.16 * S.hr * Math.sin(S.mn))) * s - 0.02 * s;
+    Q.but = [mix(Q.but[0], cx, w), Q.but[1] + 0.2 * w, mix(Q.but[2], z - 0.66 * s, w)];
     Q.wc = 1 + 0.3 * w;
-    Q.mains[1] = main_([x + 0.3 * s, 0.62 * s, z + 0.06]);
+    Q.mains[1] = main_([x + 0.27 * s, 0.7 * s, z + 0.06]);
     Q.vise = [cx + 1.6 * Math.sin(T * 1.7) * b, 1 + 0.5 * Math.sin(T * 1.1), z + 4];
   } else if (i === 1) {
     // la longue-vue : il colle un oeil dessus, et la fait tourner
@@ -503,13 +507,17 @@ function vivreEtoile(dt) {
     const c = quatreCouleurs();
     for (const k of ['enc', 'enb']) E[k] = E[k].map((v, i) => v + (c[k][i] - v) * (1 - Math.exp(-dt * 5)));
   }
+  vivreSculpture(S, dt);
+  // on peut la toucher, comme les autres sculptures ; et de temps en temps, elle fait un tour toute seule
+  if (!S.vu || S.jeu.but) S.seule = 0;
+  else if (!calme && (S.seule += dt) > 4.5) bondir(S, 0.62);
   if (la && !L.sort && E.gp.v > 0.6) res(v, 1, 46, 7.4, dt);
   else if (v.v > 0) res(v, 0, 144, 24, dt);
   v.v = Math.max(0, v.v);
   if (!(S.vu = v.v > 0.02)) return;
   const h = Math.min(1, v.v),
     pose = E.fc[1] > 1 ? (1 - E.gp.v) * 2.02 * E.bh[1] : 0;
-  S.s = 0.88 * E.fs.v * (0.25 + 0.75 * v.v);
+  S.s = 0.88 * E.fs.v * (0.25 + 0.75 * v.v) * (1 + 0.04 * S.sur);
   S.P = [E.fc[0], E.fc[1] - pose - (1 - h) * 1.2 * E.fsc, E.fc[2] - (1 - h) * E.recul];
 }
 const LA0 = [...LA.at]; // la place de la lampe, d'habitude
@@ -535,7 +543,7 @@ function vivreEtabli(dt) {
       r = la ? F.indexOf(i) : -1;
     // une place se libère : celui qui attendait derrière la prend, puis le suivant prend la sienne, jusqu'au bout de la file
     if (r < 0 || !Q.la || Q.rg == null || Q.rg < 0) Object.assign(Q, { rg: r, att: 0 });
-    else if (r !== Q.rg && (Q.att += dt) > (calme ? 0 : 0.2 * r)) {
+    else if (r !== Q.rg && (Q.att += dt) > (calme ? 0 : 0.14 * r)) {
       Object.assign(Q, { rg: r, att: 0 });
       if (!calme) Q.saut.w += 5;
       onde(Q.X[0].v, Q.X[2].v, 0.6, 12);
@@ -603,6 +611,7 @@ function toucherPetit() {
   Q.ri = 1.1;
   Q.joieC = 1;
   gouttes_(Q, 3);
+  if (!calme && ETAB.O[Q.i].la) bondir(ETAB.O[Q.i], 0.8); // son outil saute avec lui
   onde(Q.X[0].v, Q.X[2].v + 0.3, 0.6, 12);
   sGoutte(320 + 60 * Q.i, 0.16);
   sVoix([4, 5, 4].map((n) => n - Q.i), 0.06);
@@ -632,8 +641,10 @@ function nommerPetits() {
     if (v !== !!s.v) s.classList.toggle('in', (s.v = v));
     if (!v) return;
     if (un !== !!s.un) s.classList.toggle('actif', (s.un = un));
-    const q = pj([S.range ? Q.X[0].v : (Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
-      k = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ + (r ? 12 : 26)).toFixed(1)}px) translate(-50%,0)`;
+    // le dernier attend derrière l'outil du premier : son nom est au-dessus de sa tête, pour ne rien cacher
+    const haut = r === 3 && S.range,
+      q = pj([S.range ? Q.X[0].v : (Q.X[0].v + S.X[0].v) / 2 + 0.1, haut ? Q.X[1].v + 3.75 * Q.h.v : 0, Math.max(Q.X[2].v, S.X[2].v)]),
+      k = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ + (haut ? -10 : r ? 12 : 26)).toFixed(1)}px) translate(-50%,0)`;
     if (k !== s.k) s.style.transform = s.k = k;
   });
 }
