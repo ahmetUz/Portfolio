@@ -14,6 +14,7 @@ import { CONSIGNES_ATELIER, SCHEMA_ATELIER, MESSAGE_MAX, lireProjet, direProjet,
 import { direEcran, lieuDe } from '../serveur/ecran.mjs';
 import { rendre, propre, sansMail, memeSite, adresse } from '../serveur/gardes.mjs';
 
+export const maxDuration = 30; // secondes
 const MODELE = 'claude-haiku-5-5';
 const QUESTION_MAX = 240, // comme le champ de la page
   CORPS_MAX = 8000,
@@ -22,7 +23,8 @@ const QUESTION_MAX = 240, // comme le champ de la page
   MOT_MAX = 16, // caractères, sur 3 mots au plus
   PHRASE_MAX = 320,
   SUITE_MAX = 30, // au-delà, elle ne tiendrait pas sous la barre d'un téléphone
-  ATTENTE = 8000; // ms
+  ATTENTE = 8000, // ms
+  ATTENTE_ATELIER = 12000; // il cherche une bonne question : on lui laisse le temps
 
 /* ---- limites d'usage ----
    Gardées en mémoire : elles freinent un visiteur trop pressé, mais chaque instance de Vercel a son compteur
@@ -139,10 +141,10 @@ export const souvenirs = (l) =>
 
 /* consignes : toujours le même texte, gardé en mémoire par l'API ; message : ce que dit le visiteur, entre balises.
    reflechir : Claude décide lui-même, à chaque question, s'il a besoin de réfléchir avant de répondre. Sans ça, il lui arrivait de dire qu'Ahmet ne connaît pas Docker */
-async function demanderClaude({ consignes, schema, message, max = 500, reflechir = false }, cle) {
+async function demanderClaude({ consignes, schema, message, max = 500, reflechir = false, attente = ATTENTE }, cle) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    signal: AbortSignal.timeout(ATTENTE),
+    signal: AbortSignal.timeout(attente),
     headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: MODELE,
@@ -182,7 +184,7 @@ export async function POST(req) {
   try {
     const S = souvenirs(avant);
     if (projet) {
-      const r = await demanderClaude({ consignes: CONSIGNES_ATELIER, schema: SCHEMA_ATELIER, message: direProjet(q, projet, S), max: 900 }, cle),
+      const r = await demanderClaude({ consignes: CONSIGNES_ATELIER, schema: SCHEMA_ATELIER, message: direProjet(q, projet, S), max: 3000, reflechir: !projet.relire, attente: ATTENTE_ATELIER }, cle),
         x = relireAtelier(r, q, projet, (Array.isArray(avant) ? avant : []).map((e) => propre(e?.q)).join('\n'));
       return x ? rendre(x) : rendre({ erreur: 'indisponible' }, 502); // la page continue avec ses règles à elle
     }
