@@ -102,6 +102,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/trouvaille.js` | ce que devient le Tetris une fois trouvé : sa place dans « Projets », sa sculpture, le raccourci pour rejouer |
 | `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
 | `src/feuilleter.js` | d'une carte de projet à l'autre : les pastilles « Précédent » et « Suivant », et le défilement au bout de la carte |
+| `src/lecture.js` | ce que le visiteur a sous les yeux quand il pose une question, et le bouton pour y revenir |
 | `src/sculptures.js` | la sculpture de chaque projet : ses formes, où elle se tient, et ce qu'elle fait quand on la touche |
 | `src/retour.js` | « Retour » : la pile des écrans, et l'historique du navigateur |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
@@ -113,6 +114,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/son.js` | les bruitages, fabriqués en direct, et la boucle d'ambiance (`src/sons/`) |
 | `api/chat.mjs` | l’IA du chat, côté serveur : la clé, les limites, la relecture |
 | `serveur/consignes.mjs` | ce que l’IA sait et a le droit de dire |
+| `serveur/ecran.mjs` | ce que l’IA apprend de l’écran du visiteur, vérifié |
 | `sons/` | le script qui compose l'ambiance |
 | `src/apercus.js` | ce qu'on voit dans la fenêtre d'un projet |
 | `src/ui.js`, `src/page.html` | les boutons, les panneaux, les styles. Une règle pour les boutons : du verre sur ce qu'on touche, de l'uni sous ce qu'on lit et ce qu'on écrit, un seul bouton en verre par carte ou par réponse, et jamais deux barres de verre l'une contre l'autre. Le bouton d'une réponse a la couleur de la peinture ; devant les projets, il est blanc, comme « Ouvrir ». Sur un téléphone, les pages, le son et la version texte sont dans le menu, en haut : `ouvrirMenu()` |
@@ -129,6 +131,8 @@ Qui répond à un message ?
 1. **Évident** (« danse », « ses projets », « 12 × 7 », un bouton du site) : les règles de `src/cerveau.js`, tout de suite, avec une réponse écrite d’avance.
 2. **Tout le reste** : la page demande à `/api/chat`, une fonction Vercel sans framework. Claude Haiku lit la phrase et choisit une réponse toute faite, répond lui-même, ou dit qu’il ne sait pas.
 3. **IA absente, lente ou en panne** : les règles reprennent la main.
+
+Devant une carte, son parcours, le calendrier ou la fenêtre d'un projet, la question part avec ce que le visiteur peut lire à cet instant : « c'était quand ? », « et avant ? » se comprennent. Après la réponse, un bouton ramène à la même ligne de la carte. Dire « ses outils » ou « Ahmet » suffit pour parler de lui en général. Ce que le visiteur écrit dans un formulaire ne part jamais. Tout est dans `src/lecture.js` et `serveur/ecran.mjs`.
 
 La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`.
 

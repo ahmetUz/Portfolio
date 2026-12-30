@@ -1115,24 +1115,24 @@ const acteIA = (k, q) => {
 };
 /* les derniers échanges : « et pour Nesil ? » se comprend grâce à eux. Ils restent dans la page, et s'effacent avec elle */
 const ECHANGES = [];
-function retenir(q, rep) {
+function retenir(q, rep, vu) {
   const r = rep.ouvre
     ? `(le site ouvre : ${gde(rep.ouvre)?.nom || rep.ouvre})`
     : rep.vue || rep.corps
       ? '(le site montre une page)'
       : [rep.v, rep.d].filter(Boolean).join(' : ') || '(un geste)';
-  ECHANGES.push({ q: q.slice(0, 240), r: r.slice(0, 340) });
+  ECHANGES.push({ q: q.slice(0, 240), r: r.slice(0, 340), ...(vu?.ici && { ou: vu.ou }) }); // ou : ce qu'on lisait en le demandant
   if (ECHANGES.length > 4) ECHANGES.shift();
 }
-/* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris */
-async function demanderIA(q, r_) {
+/* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris ; vu : ce qu'on a sous les yeux, voir lecture.js */
+async function demanderIA(q, r_, vu) {
   const c = new AbortController(),
     t = setTimeout(() => c.abort(), r_.id === 'inconnu' ? 9000 : 5000); // les règles ont une idée : on attend moins
   try {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q, avant: ECHANGES }),
+      body: JSON.stringify({ q, avant: ECHANGES, ...(vu?.ici && { ecran: { ou: vu.ou, lu: vu.lu } }) }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false; // pas de serveur ici, ou pas de clé
@@ -1233,13 +1233,17 @@ function demander(txt, sur = false, de) {
     if (L.id === 'atelier' && /^(on )?(recommenc\w+|repart\w*|reprend\w*)( tout)?( (a|de) zero| (depuis|du) (le )?debut)?\W*$/.test(plat(q))) return recommencer();
     if (L.id === 'atelier' || !evident(comprendre(q), q)) return parler(q, de);
   }
+  const vu = sur === true ? (lisait = null) : deQuoiOnParle(); // devant une carte, « c'était quand ? » parle d'elle : voir lecture.js
+  if (vu?.ici) noterLigne();
   couper(); // on lui demande autre chose : il change de cap tout de suite
   oublier();
   Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
   L.parle = true;
   const r = (L.id === 'rdv' && suiteRdv(q)) || comprendre(q),
-    rep = (REP[r.id] || REP.inconnu)(r.arg, q);
-  const ia = IA_ && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q))) ? demanderIA(q, r) : null;
+    ecrit = outilsVus(r, q, vu),
+    dessus = parleDeCeQuOnLit(r, q, vu),
+    rep = ecrit || (REP[dessus ? 'inconnu' : r.id] || REP.inconnu)(r.arg, q);
+  const ia = IA_ && !ecrit && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q) && !dessus)) ? demanderIA(q, r, vu) : null;
   suiteOui = ia ? null : rep.oui || null;
   VB.envoi = true;
   VB.sug = false;
@@ -1249,7 +1253,7 @@ function demander(txt, sur = false, de) {
       if (moi !== demande) return;
       if (!ia) {
         VB.envoi = false;
-        retenir(r.arg?.mail ? 'Voici mon mail' : q, rep); // son adresse ne part jamais vers l'IA
+        retenir(r.arg?.mail ? 'Voici mon mail' : q, rep, vu); // son adresse ne part jamais vers l'IA
         proposer(suitesDe(r.id, r.arg, rep.act));
         return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
       }
@@ -1259,8 +1263,9 @@ function demander(txt, sur = false, de) {
         while (L.occ && moi === demande) await souffler(40);
         if (moi !== demande) return; // on est passé à autre chose entre-temps
         VB.envoi = false;
+        x = x && avecRetour(x, vu);
         suiteOui = (x || rep).oui || null;
-        retenir(q, x || rep);
+        retenir(q, x || rep, vu);
         const [k, a] = x?.cle || [r.id, r.arg];
         proposer(x?.suites?.length ? x.suites : suitesDe(k, a, (x || rep).act));
         repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
@@ -1396,6 +1401,11 @@ function agir(k, b) {
   if (k === 'projets') {
     oublier();
     return voirProjets();
+  }
+  if (k.startsWith('etape:')) {
+    // la fenêtre du tunnel devant laquelle on a posé sa question : voir lecture.js
+    oublier();
+    return revoirProjets(ETAPES[+k.slice(6)] || ETAPES[0]);
   }
   if (k === 'sortir') return sortir();
   if (k === 'passe') return versLePasse();

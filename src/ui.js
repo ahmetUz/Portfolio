@@ -160,6 +160,7 @@ function montrer(R) {
   comp.style.setProperty('--encre', R.g.css);
   if (gde(R.id)?.jalons) comp.style.setProperty('--c', R.g.css);
   poserFiche();
+  retrouverLigne(comp.querySelector('.defile'), R.id); // on revient d'une question : voir lecture.js
   comp.offsetWidth;
   comp.classList.add('in');
   inviter();

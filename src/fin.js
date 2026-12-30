@@ -92,6 +92,8 @@ window.lui = {
   ECLAT,
   passer,
   lireInvite,
+  sousLesYeux,
+  ECHANGES,
   chauffer,
   HD,
   EL,

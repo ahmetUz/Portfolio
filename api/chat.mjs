@@ -1,5 +1,6 @@
 /* ================= LE CHAT, CÔTÉ SERVEUR =================
-   Fonction Vercel : POST /api/chat {q, avant} -> l'IA choisit qui répond. avant : les derniers échanges, [{q, r}] :
+   Fonction Vercel : POST /api/chat {q, avant, ecran} -> l'IA choisit qui répond. avant : les derniers échanges, [{q, r, ou}] ;
+   ecran : ce que le visiteur a sous les yeux, {ou, lu}, voir serveur/ecran.mjs :
    {choix: 'danse'}                       une réponse toute faite du site
    {choix: 'ia_repond', v, d, action, humeur, suites}  elle répond elle-même ; suites : ce qu'on peut demander ensuite
    {choix: 'ne_sait_pas', v, d, suites}   l'information sur Ahmet manque ; d : ce qu'elle sait de plus proche
@@ -10,6 +11,7 @@
 import { CONSIGNES, SCHEMA, ACTIONS, CHOIX, HUMEURS } from '../serveur/consignes.mjs';
 import { TARIF } from '../serveur/contenu.mjs';
 import { CONSIGNES_ATELIER, SCHEMA_ATELIER, MESSAGE_MAX, lireProjet, direProjet, relireAtelier } from '../serveur/atelier.mjs';
+import { direEcran, lieuDe } from '../serveur/ecran.mjs';
 import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
 
 const MODELE = 'claude-haiku-5-5';
@@ -132,7 +134,7 @@ export const souvenirs = (l) =>
   (Array.isArray(l) ? l : [])
     .slice(-AVANT_MAX)
     .filter((e) => typeof e?.q === 'string' && typeof e?.r === 'string')
-    .map((e) => `Visiteur : ${sansBalise(e.q, QUESTION_MAX)}\nToi : ${sansBalise(e.r, REPONSE_MAX)}`)
+    .map((e) => `Visiteur${lieuDe(e.ou) ? `, devant ${lieuDe(e.ou)[1]}` : ''} : ${sansBalise(e.q, QUESTION_MAX)}\nToi : ${sansBalise(e.r, REPONSE_MAX)}`)
     .join('\n');
 
 /* consignes : toujours le même texte, gardé en mémoire par l'API ; message : ce que dit le visiteur, entre balises */
@@ -163,11 +165,11 @@ export async function POST(req) {
   if (!memeSite(req)) return rendre({ erreur: 'origine' }, 403);
   if (!/^application\/json\b/i.test(req.headers.get('content-type') || '')) return rendre({ erreur: 'format' }, 415);
   if (+req.headers.get('content-length') > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-  let q, avant, projet;
+  let q, avant, projet, ecran;
   try {
     const t = await req.text();
     if (t.length > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-    ({ q, avant, projet } = JSON.parse(t) || {});
+    ({ q, avant, projet, ecran } = JSON.parse(t) || {});
   } catch {
     return rendre({ erreur: 'format' }, 400);
   }
@@ -183,7 +185,7 @@ export async function POST(req) {
         x = relireAtelier(r, q, projet, (Array.isArray(avant) ? avant : []).map((e) => propre(e?.q)).join('\n'));
       return x ? rendre(x) : rendre({ erreur: 'indisponible' }, 502); // la page continue avec ses règles à elle
     }
-    const message = `${S ? `<echanges_precedents>\n${S}\n</echanges_precedents>\n` : ''}<question_du_visiteur>\n${q}\n</question_du_visiteur>`;
+    const message = `${S ? `<echanges_precedents>\n${S}\n</echanges_precedents>\n` : ''}${direEcran(ecran)}<question_du_visiteur>\n${q}\n</question_du_visiteur>`;
     return rendre(relire(await demanderClaude({ consignes: CONSIGNES, schema: SCHEMA, message }, cle), q) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
