@@ -155,6 +155,7 @@ function viser(a = RDV.voulu) {
 /* le panneau est ouvert : « mardi », « plutôt 16 h 30 » ou un mail, tapés dans la barre, lui parlent du rendez-vous */
 function suiteRdv(q) {
   if (RDV.t && ADRESSE.test(q)) return { id: 'rdv', arg: { mail: q }, ici: true };
+  if (/\b(pas|sauf|jamais|travaille\w*|bosse\w*|commence\w*|depuis|pourquoi|ferme\w*)\b/.test(plat(q))) return null; // « pas mardi », « il travaille le lundi ? » : l'IA
   const a = quand(plat(q));
   return precis(a) && q.split(/\s+/).length < 9 ? { id: 'rdv', arg: a, ici: true } : null;
 }

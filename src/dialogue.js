@@ -1079,6 +1079,7 @@ function evident(r, q) {
   if (r.net) return true; // « j'ai un projet » : voir projetNet(), dans cerveau.js
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
+  if (r.id !== 'perso' && resteAComprendre(r, q)) return false; // un mot qu'il n'explique pas : voir cerveau.js
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
   if (r.id === 'rdv' && r.arg?.le && M.length <= 9 && !/^(pourquoi|comment|que|quoi)$/.test(M[0])) return true; // « dispo le 12 janvier à 14 h ? »
   if (FAITS.has(r.id) && !r.devine && M.length <= 9 && !/^(why|what|does|do|is|can|how|where|et|avec)$/.test(M[0])) return true; // « avec quels outils ? » : l'IA sait de quoi on parlait

@@ -641,8 +641,9 @@ function regles(t, brut) {
   for (const [id, r] of FLOUES) if (r.test(u)) return { id, arg: id === 'rdv' ? quand(t) : null };
   return null;
 }
-function comprendre(brut) {
-  let t = plat(brut)
+/* sans accent, sans abréviation : « c koi » devient « c est quoi » */
+const deplier = (brut) =>
+  plat(brut)
     // « c++ » et « c# » ne sont pas « c'est »
     .replace(/\bc ?\+\+/g, 'cpp')
     .replace(/\bc ?#|\bc ?sharp\b/g, 'csharp')
@@ -657,6 +658,8 @@ function comprendre(brut) {
     .replace(/-/g, (m, i, s) => (/\d ?$/.test(s.slice(0, i)) ? '-' : ' '))
     .replace(/\s+/g, ' ')
     .trim();
+function comprendre(brut) {
+  let t = deplier(brut);
   if (!/[a-z0-9]/.test(t))
     return /[❤♥💕💖💘🥰😘]/u.test(brut)
       ? { id: 'coeur' }
@@ -696,4 +699,64 @@ function comprendre(brut) {
   }
   if (r) return r;
   return !/\?/.test(brut) && n >= 6 ? { id: 'probleme' } : { id: 'inconnu' };
+}
+
+/* ---- a-t-il tout compris ? ----
+   Un mot-clé ne suffit pas : « ses langues » demande ses langues, « quelle langue il préfère » demande autre chose.
+   On retire ce que la règle a reconnu, puis les mots qui ne changent rien. S'il en reste un, la réponse toute faite tomberait peut-être à côté : c'est pour l'IA */
+const desMots = (s) => new Set(s.split(' ')),
+  BANALS = desMots(
+    'le la les l un une des du de d son sa ses ton ta tes votre vos il ahmet uzun vous tu toi moi je j me m s se est es etes c ce que qu quel quelle quels quelles sont a as ai avez t y voir vois montre montrer montrez ouvre ouvrir affiche donne donner donnez veux voudrais peux peut puis pouvez savoir avoir stp svp plait alors euh sinon et',
+  ),
+  FAIRE = 'fais fait faire encore pour nous un peu hop',
+  EN_PLUS = {
+    outils: 'utilise utilisent utiliser technique techniques tous principaux quoi avec',
+    habite: 'ou dans quelle ville region',
+    langues: 'parle parler parlees combien',
+    age_ahmet: 'ans',
+    permis: 'conduire voiture',
+    telephone: 'appeler tel',
+    salaire: 'combien quoi',
+    statut: 'actuel actuellement en ce moment',
+    contact: 'comment contacter par lui prendre',
+    projets: 'tous toutes autres faits',
+    cv: 'professionnel complet',
+    rdv: 'rendez vous dispo disponible libre prendre reserver on peut se parler appel visio call meet reunion ca va possible serait etre pour vers entre au plutot non oui ok heure heures h midi matin matinee soir soiree apres aprem demain prochain prochaine semaine jour jours mois debut fin mi courant en dans cette suivant suivante quand 1er premier',
+    couleur: 'deviens devient mets passe change couleur couleurs colore transforme fais sois prends en',
+    forme: 'deviens devient mets passe change transforme fais sois prends dessine en forme',
+    techno: 'connait connaissez connais sait savez utilise utilisez utiliser maitrise maitrisez deja coder code en fait faites faire du bien',
+    compliment: 'trop tres vraiment c est ca',
+    merci: 'beaucoup bien a c',
+    danse: FAIRE,
+    saute: FAIRE,
+    chante: FAIRE,
+    plonge: FAIRE,
+    pluie: FAIRE,
+    fete: FAIRE,
+  };
+for (const k in EN_PLUS) EN_PLUS[k] = desMots(EN_PLUS[k]);
+function resteAComprendre(r, q) {
+  let u = ` ${deplier(q).replace(/[^a-z0-9+# ]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const tout = u;
+  for (const [id, x] of REGLES.concat(FLOUES)) if (id === r.id) u = u.replace(new RegExp(x.source, 'g'), ' ');
+  const nom =
+    r.id === 'techno'
+      ? serre(r.arg + ' ' + (saitFaire(r.arg) || '') + ' ' + (outilDe(r.arg)?.nom || ''))
+      : r.id === 'projet'
+        ? serre(plat(PROJETS[r.arg].t) + ' ' + (PROJETS[r.arg].mots || []).join(' '))
+        : r.id === 'couleur' || r.id === 'forme'
+          ? String(r.arg)
+          : '';
+  // une négation dans la règle elle-même change tout : « il connaît pas Docker »
+  if (/ (pas|aucune?|jamais|sauf|sans) /.test(tout) && !/^(vert|perso|non)$/.test(r.id)) return true;
+  return u
+    .split(' ')
+    .filter(Boolean)
+    .some(
+      (m) =>
+        !BANALS.has(m) &&
+        !EN_PLUS[r.id]?.has(m) &&
+        !(nom && (nom.includes(m) || (nom.length > 2 && m.startsWith(nom)))) &&
+        !(r.id === 'rdv' && (/^\d+h?\d*$/.test(m) || JOURS.includes(m) || MOIS.some((x) => m.length > 2 && x.startsWith(m)))),
+    );
 }

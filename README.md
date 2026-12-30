@@ -134,7 +134,7 @@ Qui répond à un message ?
 
 Devant une carte, son parcours, le calendrier ou la fenêtre d'un projet, la question part avec ce que le visiteur peut lire à cet instant : « c'était quand ? », « et avant ? » se comprennent. Après la réponse, un bouton ramène à la même ligne de la carte. Dire « ses outils » ou « Ahmet » suffit pour parler de lui en général. Ce que le visiteur écrit dans un formulaire ne part jamais. Tout est dans `src/lecture.js` et `serveur/ecran.mjs`.
 
-La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`.
+La liste des réponses parmi lesquelles il choisit est dans `serveur/consignes.mjs`. Ce qui compte comme évident est dans `evident()`, dans `src/dialogue.js`. Un mot-clé ne suffit pas : si un mot de la phrase reste inexpliqué (« quelle langue il préfère »), elle va à l'IA. Voir `resteAComprendre()`, dans `src/cerveau.js`.
 
 Après chaque réponse, la barre propose la suite. Pour une réponse écrite d'avance, les questions sont dans `SUITES`, dans `src/suites.js`, et l'humeur du géant dans `HUMEUR_DE`. Quand Claude répond lui-même, il choisit les deux. Une réponse n'a qu'un bouton, sa première action (`act`) : la deuxième passe dans ces questions, et rien n'y est dit deux fois.
 
