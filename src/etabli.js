@@ -108,7 +108,7 @@ float etoile(vec3 p, out float e) {
 }
 ` +
     S.slice(S.indexOf('float sculpture('));
-  r('  if(fo>0&&fo<11)d = forme(p);\n  else if(fo>10) {\n    float a = sin(ft*.5)*.26+(fo==11?.52:fo==12?.10:fo==13?-.62:.22);', '  verre_ = 9.;\n  {\n    float a = sin(ft*.5)*(fo==20?.40:.12)+(fo==16?-.10:fo==17?.10:fo==18?-.30:.18);');
+  r('  if(fo>0&&fo<11) {\n    p.xz = mat2(cos(jeu.x), -sin(jeu.x), sin(jeu.x), cos(jeu.x))*p.xz;\n    d = forme(p);\n  } else if(fo>10) {\n    float a = sin(ft*.5)*.26+(fo==11?.52:fo==12?.10:fo==13?-.62:.22);', '  verre_ = 9.;\n  {\n    float a = sin(ft*.5)*(fo==20?.40:.12)+(fo==16?-.10:fo==17?.10:fo==18?-.30:.18);');
   r('d = fo==11?cadeau(p, e):fo==12?panneaux(p, e):fo==13?commode(p, e):parapluie(p, e);', 'd = fo==16?loupe(p, e):fo==17?longuevue(p, e):fo==18?marteau(p, e):fo==19?balance(p, e):fo==20?etoile(p, e):boule(p);');
   r('length(max(c, 0.))-.05, d = 9., e = 9.;', 'length(max(c, 0.))-.05, d = 9., e = 9.;\n  if(fo==21)so = 9.;');
   // les quatre encres, en nappes qui tournent lentement, avec un filet de lait entre deux

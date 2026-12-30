@@ -11,6 +11,7 @@ const ROUE = {
   s: 0,
   v: 0.3, // sa vitesse, en pixels par milliseconde
   debut: -1e4,
+  net: true, // il a commencé après une pause. Sinon, il en continue un autre
   pris: false, // il a déjà servi : son élan ne compte plus. fait : quand
   fait: -1e4,
   axe: '', // dans quel sens il va, X ou Y : choisi au début du geste
@@ -52,7 +53,7 @@ addEventListener(
       // les doigts sont revenus : elle était retombée, et elle remonte. Ou ils n'ont pas quitté le pavé : elle ne retombe pas
       remonte = t - R.debut > 200 && la > R.bas * 1.6 + 6,
       dure = R.pris && t - R.fait > (R.dt < 40 ? 700 : 400) && la > 40 && la > R.haut * 0.85; // une molette à crans, elle, est plus espacée
-    if (pause || tourne || remonte || dure) Object.assign(R, { n: R.n + 1, debut: t, s: 0, pris: false, haut: 0 });
+    if (pause || tourne || remonte || dure) Object.assign(R, { n: R.n + 1, debut: t, s: 0, net: pause, pris: false, haut: 0 });
     if (la > R.haut) Object.assign(R, { haut: la, bas: Infinity });
     else if (la < R.haut * 0.75) R.bas = Math.min(R.bas, la);
     R.s += d;

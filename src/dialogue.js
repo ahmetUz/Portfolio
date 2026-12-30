@@ -764,7 +764,7 @@ const REP = {
     fo: 0,
     corps: (c) =>
       H2('Écrivez-lui', c) +
-      `<p class="dit petit">${MAIL}</p><p>Je lui transmets votre message. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
+      `${adresse()}<p>Je lui transmets votre message. Il est aussi sur <a href="${SUR_LUI.linkedin}" target="_blank" rel="noopener">LinkedIn</a> et <a href="${SUR_LUI.github}" target="_blank" rel="noopener">GitHub</a>.</p><div class="actes"><a class="a" style="--c:${c}" href="mailto:${MAIL}">Écrire un mail</a>${FERMER}</div>`,
   }),
   tarif: () =>
     TARIF
@@ -1418,6 +1418,8 @@ $('chat').addEventListener('submit', (e) => {
   e.preventDefault();
   demander(champQ.value);
 });
+$('envoyer').onpointerenter = (e) => (VB.q.sur = +(e.pointerType === 'mouse'));
+$('envoyer').onpointerleave = () => (VB.q.sur = 0);
 champQ.addEventListener('focus', () => {
   VB.focC = 1;
   repos = 0;
@@ -1465,13 +1467,14 @@ addEventListener('keydown', (e) => {
   champQ.focus({ preventScroll: true });
 });
 /* le vieux code des salles d'arcade */
+const VIEUX_CODE = { i: 0 }; // combien de touches sont déjà justes
 {
   const K = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a'.split(' ');
-  let i = 0;
   addEventListener('keydown', (e) => {
-    i = e.key === K[i] ? i + 1 : e.key === K[0] ? 1 : 0;
-    if (i === K.length) {
-      i = 0;
+    const { i } = VIEUX_CODE;
+    VIEUX_CODE.i = e.key === K[i] ? i + 1 : e.key === K[0] ? Math.min(i, 1) + 1 : 0; // une flèche du haut de trop, avant, ne gêne pas
+    if (VIEUX_CODE.i === K.length) {
+      VIEUX_CODE.i = 0;
       setTimeout(() => demander('fais la fête', true), 60);
     }
   });

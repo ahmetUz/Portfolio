@@ -27,7 +27,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Ce que le chat doit savoir sans que la carte le montre (le poste, l'accès, un détail) va dans `aussi`.
 
-Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`.
+Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`. Reculer encore devant le premier projet ramène au géant ; avancer depuis lui ramène aux projets.
 
 ### Ajouter une étape au parcours
 
@@ -73,7 +73,7 @@ Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il
 
 Il bouge sans à-coup, à une allure posée. Un clic de plus pendant qu'il bouge le fait accélérer, plusieurs encore davantage : `allure()`, dans le même fichier.
 
-« Retour » et le nom en haut le ramènent d'abord au repos. S'il y est déjà, on remonte jusqu'à la chambre.
+« Retour » ramène à l'écran d'avant, un par un, jusqu'à la chambre, comme la flèche du navigateur : une carte, une réponse du chat, les projets. Tout est dans `src/retour.js`. Le nom en haut, lui, ramène au repos, puis à la chambre.
 
 Ses expressions sont dans `HUMEURS`, toujours dans `src/scene.js`.
 
@@ -102,7 +102,8 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 | `src/trouvaille.js` | ce que devient le Tetris une fois trouvé : sa place dans « Projets », sa sculpture, le raccourci pour rejouer |
 | `src/tetris.js` | son premier Tetris, traduit du C fonction par fonction, et son dessin |
 | `src/feuilleter.js` | d'une carte de projet à l'autre : les pastilles « Précédent » et « Suivant », et le défilement au bout de la carte |
-| `src/sculptures.js` | la sculpture de chaque projet : ses formes, et où elle se tient |
+| `src/sculptures.js` | la sculpture de chaque projet : ses formes, où elle se tient, et ce qu'elle fait quand on la touche |
+| `src/retour.js` | « Retour » : la pile des écrans, et l'historique du navigateur |
 | `src/corps.js`, `src/mots.js` | le corps du géant, les mots en lettres géantes |
 | `src/shaders.js`, `src/verre.js` | les images : tunnel, eau, encre, barre en verre |
 | `src/code.js` | le code à l'écran, sur les murs et qui tombe |
@@ -143,15 +144,15 @@ Pour comprendre « et pour Nesil ? », la page envoie aussi les quatre derniers 
 
 Les garde-fous sont tous sur le serveur : même site seulement, 240 caractères, limites par visiteur, faits tirés de `src/contenu.js`, et réponse relue avant l’envoi (ni lien, ni adresse, ni numéro de téléphone, ni prix absent du site).
 
-## Les rendez-vous
+## Contact et les rendez-vous
 
-Le visiteur choisit un jour dans un calendrier, puis une heure, laisse son mail, et c'est réservé : l'événement se pose dans Google Agenda avec son mot et un lien Meet, il reçoit l'invitation, et Ahmet un mail.
+La carte « Contact » montre le mail d'Ahmet, avec un bouton pour le copier, puis un Meet à réserver. Le visiteur choisit un jour parmi les jours libres, puis une heure, laisse son mail, et c'est réservé : l'événement se pose dans Google Agenda avec son mot et un lien Meet, il reçoit l'invitation, et Ahmet un mail.
 
 Il peut aussi le dire dans le chat : « le 12 janvier à 16 h 30 », « mardi », « la semaine prochaine ». Le géant choisit alors le moment lui-même, ou propose le plus proche. C'est `quand()`, dans `src/cerveau.js`, qui comprend les dates, et `viser()`, dans `src/rdv.js`, qui choisit.
 
-Le calendrier est posé sur le même verre que la barre du chat, rempli de l'encre du géant : `dessinerCalendrier()`, dans `src/rdv.js`. Le géant crache une boule de peinture pour l'ouvrir (`cracher()`). Une fois l'heure choisie, le calendrier s'abaisse, découvre le mail et le message, et devient le bouton « Réserver » ; « Changer d'heure » le fait remonter (`muer()`). Le mail et le message, eux, sont sur un fond uni.
+Les jours libres sont sur une ligne qu'on fait glisser, et les heures du jour choisi dessous : `calendrier()`, dans `src/rdv.js`. Une fois l'heure choisie, le mail et le message prennent leur place ; « Changer d'heure » ou « Retour » ramène aux jours.
 
-La taille des jours et la place des heures, dessous ou à côté, se calculent dans la place que laisse la carte : `ajusterCal()`. Rien n'est réglé pour un écran précis, donc rien ne se chevauche. Feuilleter les mois ne choisit jamais un jour : seul le visiteur choisit.
+Quand la carte manque de place, tout se rapproche : voir `serre`, dans `mesure()` (`src/ui.js`).
 
 Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine. Il est découpé en demi-heures. Tout autre événement posé par-dessus ferme les créneaux qu'il touche.
 

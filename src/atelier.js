@@ -430,6 +430,7 @@ function nourrir(i) {
    C'est un geste, comme quand il danse : on peut l'interrompre à n'importe quel instant (voir faire(), dans scene.js) */
 function finale() {
   if (!ATE.on || L.id !== 'atelier') return;
+  RET.recule = true; // pour « Retour », on a quitté l'atelier : voir retour.js
   fermerAtelier(true);
   laisser();
   R_.mots = enBref(); // s'il prend rendez-vous, son projet part avec

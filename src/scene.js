@@ -88,7 +88,8 @@ const X0 = () => 0,
 const SCR = [0.1545, 0, 0.1576, 0.0909],
   // la lampe de bureau : du bord de son pied au bord de son abat-jour, et le milieu de l'abat-jour (voir blender/chambre.py)
   LAMPE = { g: -0.156, d: -0.037, abat: [-0.077, 0.004] },
-  RM = { m: 1, m0: 1, c0: [0, 0], fl: 0, rip: [0, 9, 0], lamp: 1, al: 1, voile: 0, ciel: null };
+  // vise : la souris est sur l'ordinateur ; vu : la même chose, en douceur ; onde : depuis quand
+  RM = { m: 1, m0: 1, c0: [0, 0], fl: 0, rip: [0, 9, 0], lamp: 1, al: 1, voile: 0, ciel: null, vise: false, vu: 0, onde: 9 };
 let vue = 'parle',
   scene = 'haut',
   T = 0,
@@ -159,6 +160,7 @@ const portrait = () => asp < 0.95;
 function etat(s) {
   scene = s;
   document.body.dataset.s = s;
+  $('nom').tabIndex = s === 'haut' ? -1 : 0; // dans la chambre, son nom est un titre, pas un bouton
   sLieu(s === 'chambre' ? 0.5 : 0.9);
   if (s === 'chambre' || s === 'atelier') lireCreneaux(); // voir rdv.js
   if (s === 'atelier') placerParole(); // son nom prend sa taille d'ici, même quand on arrive tout droit sur une carte
@@ -851,10 +853,11 @@ function resculpter(s) {
   });
 }
 function ouvrir(id) {
-  if (id === 'noir') return commencer(); // pas de formulaire : on en parle. Voir atelier.js
+  if (['noir', 'atelier', 'resume'].includes(id)) return commencer(); // pas de formulaire : on en parle. Voir atelier.js
   if (L.id === id && !L.sort) return false; // il y va déjà, ou il y est
   entendu();
   couper();
+  if (L.id === id) laisser(); // elle se refermait : elle se rouvre
   oublier();
   const p = PROJETS[id.slice(1)],
     projet = !!gde(id)?.q,
@@ -869,6 +872,7 @@ function ouvrir(id) {
 }
 function fermer(suite) {
   if (!L.id || L.sort) return;
+  RET.recule = true; // fermer, c'est déjà revenir : voir retour.js
   if (L.genre === 'atelier') return quitterAtelier(suite);
   if (L.genre === 'attente' || VB.envoi) oublier();
   if (L.occ) {
@@ -937,6 +941,7 @@ function fermer(suite) {
 function reprendrePose() {
   if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 });
   cadreAtelier();
+  if (vue === 'parle') seRelever();
   rangerGouttes();
   barre(vue === 'projets' ? 'bas' : 'centre');
   devise();
@@ -1015,13 +1020,13 @@ function voirProjets(vers) {
   proposer(suitesDe('projets'));
   if (E.qc) Object.assign(E, { qv: 1.15, qc: 0, haut: 6 }); // il rend la couleur de ce qu'il avait bu
   if (LA.ote < 0.5) LA.w += 0.7;
-  if (!la) vitrine = vers || FEN[0]; // on entre toujours par le premier, même si on en a déjà vu d'autres
-  reprendre(vitrine.j);
+  if (!la) vitrine = vers?.q ? vers : FEN[0]; // on entre toujours par le premier, même si on en a déjà vu d'autres
+  reprendre((la ? vitrine : vers || vitrine).j);
   cadreAtelier();
   barre('bas');
   rangerGouttes();
   plongerNage();
-  VOY.entre = la ? 0 : 4;
+  VOY.entre = la || !etape().q ? 0 : 4;
   visibles.forEach((g, i) => i < 7 && sNote(i, 0.045, 0.3 + i * 0.12));
   marque();
   sVoix([0, 2], 0.05);
@@ -1441,7 +1446,9 @@ function ouvert() {
   if (apresPlongee) {
     const f = apresPlongee;
     apresPlongee = null;
+    RET.route = T + 0.6; // il n'est pas encore là où il va : voir retour.js
     apres(calme ? 0 : 0.2, () => {
+      RET.route = 0;
       if (!L.id && vue === 'parle') f();
     });
     apres(0.2, () => barre('bas'));
@@ -1496,10 +1503,12 @@ function direct() {
 }
 /* il quitte les projets, la carte ou sa réponse, et se remet face au chat */
 function auRepos() {
+  RET.recule = true;
   entendu();
   if (vue === 'projets' && !L.id) {
     couper();
     vue = 'parle';
+    Object.assign(VOY, { route: false, attend: 0, entre: 0, doigt: null, mot: false, seuil: calme ? 0 : 1 }); // le tunnel recule d'un pas
     cadreAtelier();
     seRelever();
     rangerGouttes();
@@ -1509,13 +1518,17 @@ function auRepos() {
     devise();
     return;
   }
+  if (L.sort && vue === 'parle') return; // il y va déjà
   vue = 'parle';
-  if (L.id) return fermer();
+  if (L.id) {
+    L.sort = false; // la carte se refermait sur les projets : elle se referme sur lui
+    return fermer();
+  }
   oublier();
   couper();
   reprendrePose();
 }
-/* « Retour », ou son nom en haut : d'abord au repos. S'il y est déjà, ou s'il y va, jusqu'à la chambre */
+/* son nom, en haut : la page d'accueil. D'abord au repos ; s'il y est déjà, ou s'il y va, jusqu'à la chambre */
 function remonter() {
   if (scene !== 'atelier') return;
   const pose = vue === 'parle' && !VB.envoi && (L.sort || (!L.id && !L.occ));
@@ -1705,13 +1718,13 @@ function entendu() {
 }
 /* ---- son allure ----
    Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
-const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
-const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || VOY.attend > 0 || (VOY.route && !L.id)));
+const ALLURE = { v: 1, clics: 0, retour: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; retour : on revient en arrière ; b : le dernier bouton touché
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
 function allure(s) {
-  if (!occupe()) ALLURE.clics = 0;
+  if (!occupe()) ALLURE.clics = ALLURE.retour = 0;
   const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
     pose = L.occ || ATE.rite || VOY.attend > 0 || scene === 'remonte',
-    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
+    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : ALLURE.retour ? 1.5 : pose ? 0.9 : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
 }
@@ -1756,6 +1769,8 @@ function regard(dt) {
   if (cibleR) c = cibleR();
   else if (frappe > 0)
     c = mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+  // on vient de toucher une sculpture : il la regarde
+  else if (AMUSE.t > 0) c = AMUSE.ou();
   // une sculpture vient de sortir : il la regarde
   else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
@@ -1812,6 +1827,10 @@ function pas(dt, eauAussi = true) {
       amortir(ECR.rg, c, ECR.vrg, 13, dt);
     }
     RM.lampe = (RM.lampe ?? 1) + (RM.lamp - (RM.lampe ?? 1)) * (1 - Math.exp(-dt * 9));
+    // la souris est sur l'ordinateur : on s'en approche un peu
+    RM.vu += ((RM.vise && !RM.part ? 1 : 0) - RM.vu) * (1 - Math.exp(-dt * 9));
+    RM.onde += dt;
+    if (scene === 'haut' && !RM.part && !TL.length && !calme) RM.m = RM.m0 * (1 + 0.02 * RM.vu);
     return;
   }
   if (scene !== 'haut' && scene !== 'chambre')
@@ -1874,7 +1893,6 @@ function pas(dt, eauAussi = true) {
       fermer();
     }
   }
-  vivreCalendrier(dt);
   vieDuVerre(Math.min(dt, 0.02));
   if (dt > 0.02) vieDuVerre(dt - 0.02);
   for (let i = 0; i < V.nP; i++) {
@@ -1987,7 +2005,7 @@ function tombe(dt) {
   for (const g of AV) {
     g.V[1] -= 9.2 * dt;
     for (let i = 0; i < 3; i++) g.P[i] += g.V[i] * dt;
-    g.e[1] = clamp(g.V[1] * 0.055, -0.62, 0);
+    g.e = [clamp(g.V[0] * 0.055, -0.3, 0.3), clamp(g.V[1] * 0.055, -0.62, 0.3)];
     if (g.P[1] < 0) {
       g.fin = 1;
       const f = Math.min(1, g.r / 0.09); // les éclats du marteau sont bien plus petits que la pluie
@@ -2071,8 +2089,8 @@ function dessine() {
       mz: Math.max(1, RM.m0),
       jour: J,
       lamp: RM.lampe ?? 1,
-      ecr: 1,
-      rip: RM.rip,
+      ecr: 1 + 0.8 * RM.vu, // la souris est dessus : l'écran s'éclaire, et la chambre avec lui
+      rip: RM.part || calme || RM.rip[0] > 0.001 || RM.onde > 1.4 ? RM.rip : [0.34 * (1 - RM.onde / 1.4), 0.25 + RM.onde * 1.6, 0],
       flou_: RM.fl,
       voile_: RM.voile,
       al: 1,
@@ -2081,7 +2099,7 @@ function dessine() {
     const q = RM.fl > 0.002 ? 0.5 : 1,
       w = Math.ceil(cw * q),
       h = Math.ceil(ch * q),
-      cle = [w, h, RM.pl, RM.m, RM.fl, ...UC.ce, ...[...J, UC.lamp].map((v) => v.toFixed(3))].join();
+      cle = [w, h, RM.pl, RM.m, RM.fl, ...UC.ce, ...[...J, UC.lamp, UC.ecr].map((v) => v.toFixed(3))].join();
     if (cle !== RM.cle) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, T_.h1.f);
       jeter(gl.COLOR_ATTACHMENT0);
@@ -2160,7 +2178,7 @@ function dessine() {
       lgr: l,
       lh: [lh - (etroite() ? 0.45 : 0.9), lh],
       TV: MOT.tex || V.vide,
-      ft: T,
+      ft: T + MODELE.av, // on a touché sa sculpture : elle s'emballe un instant (voir sculptures.js)
       zero: 0,
       amb: 1,
       nuit: LUM.ecl,
@@ -2209,7 +2227,7 @@ function dessine() {
             pxl: 2 / h,
             eti: g.e,
             soi: so,
-            prof: g.j != null && g.m === 'libre' ? 1 : 0,
+            prof: g.prof || (g.j != null && g.m === 'libre') ? 1 : 0,
             brb: [...BRUME_, loin],
           });
           carre('bil');
@@ -2316,7 +2334,6 @@ function dessine() {
   [C.shx, C.sh] = C0;
   suivreMouvement(f, U0, C0);
   rassembler([jx / iw, jy / ih]);
-  dessinerCalendrier();
   dessinerVerre();
   dessinerBoutons();
 }
