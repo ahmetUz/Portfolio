@@ -130,7 +130,7 @@ Rien chez lui ne part ni ne s'arrête d'un coup : dans `vivre()` (`src/corps.js`
 Qui répond à un message ?
 
 1. **Évident** (« danse », « ses projets », « 12 × 7 », un bouton du site) : les règles de `src/cerveau.js`, tout de suite, avec une réponse écrite d’avance.
-2. **Tout le reste** : la page demande à `/api/chat`, une fonction Vercel sans framework. Claude Haiku lit la phrase et choisit une réponse toute faite, répond lui-même, ou dit qu’il ne sait pas.
+2. **Tout le reste** : la page demande à `/api/chat`, une fonction Vercel sans framework. Claude Haiku lit la phrase et choisit une réponse toute faite, répond lui-même, ou dit qu’il ne sait pas. Il décide lui-même s’il doit réfléchir avant (`reflechir`, dans `api/chat.mjs`) ; dans l’atelier, où il range ce qu’on lui raconte, il répond tout de suite.
 3. **IA absente, lente ou en panne** : les règles reprennent la main.
 
 Devant une carte, son parcours, le calendrier ou la fenêtre d'un projet, la question part avec ce que le visiteur peut lire à cet instant : « c'était quand ? », « et avant ? » se comprennent. Après la réponse, un bouton ramène à la même ligne de la carte. Dire « ses outils » ou « Ahmet » suffit pour parler de lui en général. Ce que le visiteur écrit dans un formulaire ne part jamais. Tout est dans `src/lecture.js` et `serveur/ecran.mjs`.

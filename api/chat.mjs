@@ -137,8 +137,9 @@ export const souvenirs = (l) =>
     .map((e) => `Visiteur${lieuDe(e.ou) ? `, devant ${lieuDe(e.ou)[1]}` : ''} : ${sansBalise(e.q, QUESTION_MAX)}\nToi : ${sansBalise(e.r, REPONSE_MAX)}`)
     .join('\n');
 
-/* consignes : toujours le même texte, gardé en mémoire par l'API ; message : ce que dit le visiteur, entre balises */
-async function demanderClaude({ consignes, schema, message, max = 500 }, cle) {
+/* consignes : toujours le même texte, gardé en mémoire par l'API ; message : ce que dit le visiteur, entre balises.
+   reflechir : Claude décide lui-même, à chaque question, s'il a besoin de réfléchir avant de répondre. Sans ça, il lui arrivait de dire qu'Ahmet ne connaît pas Docker */
+async function demanderClaude({ consignes, schema, message, max = 500, reflechir = false }, cle) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal: AbortSignal.timeout(ATTENTE),
@@ -146,11 +147,11 @@ async function demanderClaude({ consignes, schema, message, max = 500 }, cle) {
     body: JSON.stringify({
       model: MODELE,
       max_tokens: max,
-      thinking: { type: 'disabled' }, // une phrase courte, tout de suite
+      thinking: { type: reflechir ? 'adaptive' : 'disabled' },
       // toujours le même texte : gardé 5 minutes, il coûte dix fois moins et la réponse part plus vite
       system: [{ type: 'text', text: consignes, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: message }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      output_config: { effort: reflechir ? 'medium' : 'low', format: { type: 'json_schema', schema } },
     }),
   });
   if (!r.ok) throw Error(`API ${r.status} ${(await r.text()).slice(0, 300)}`);
@@ -186,7 +187,7 @@ export async function POST(req) {
       return x ? rendre(x) : rendre({ erreur: 'indisponible' }, 502); // la page continue avec ses règles à elle
     }
     const message = `${S ? `<echanges_precedents>\n${S}\n</echanges_precedents>\n` : ''}${direEcran(ecran)}<question_du_visiteur>\n${q}\n</question_du_visiteur>`;
-    return rendre(relire(await demanderClaude({ consignes: CONSIGNES, schema: SCHEMA, message }, cle), q) || { choix: 'ne_sait_pas', v: '?' });
+    return rendre(relire(await demanderClaude({ consignes: CONSIGNES, schema: SCHEMA, message, max: 2500, reflechir: true }, cle), q) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
     return rendre({ erreur: 'indisponible' }, 502);

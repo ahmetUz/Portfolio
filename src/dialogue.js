@@ -1129,7 +1129,7 @@ function retenir(q, rep, vu) {
 /* rend une réponse à montrer, ou null si l'IA n'est pas là ; r : ce que les règles ont compris ; vu : ce qu'on a sous les yeux, voir lecture.js */
 async function demanderIA(q, r_, vu) {
   const c = new AbortController(),
-    t = setTimeout(() => c.abort(), r_.id === 'inconnu' ? 9000 : 5000); // les règles ont une idée : on attend moins
+    t = setTimeout(() => c.abort(), 9000); // il réfléchit parfois avant de répondre
   try {
     const r = await fetch('/api/chat', {
       method: 'POST',
