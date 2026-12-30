@@ -542,7 +542,13 @@ function vivreEtabli(dt) {
       sGoutte(380 + 60 * i, 0.06);
     }
     const pl = la ? ATE.L.rang[Q.rg] : null;
-    if (pl && S.la) Object.assign(S, { but: [...pl.o], sb: pl.s });
+    if (pl && S.la) {
+      // sur un ordinateur, seul celui de devant a son outil : ceux des autres attendent sous l'eau
+      const range = Q.rg > 0 && !portrait() && H_ >= 480;
+      if (range || (S.range && S.X[1].v < -2)) for (const j of [0, 2]) Object.assign(S.X[j], { v: pl.o[j], w: 0 });
+      if (S.range && !range) eclabousser(pl.o, 1);
+      Object.assign(S, { range, but: range ? [pl.o[0], -2.9 * pl.s, pl.o[2]] : [...pl.o], sb: pl.s });
+    }
     vivreOutil(S, dt);
     if (pl && Q.la) {
       Object.assign(Q, { but: [...pl.p], hb: pl.h });
@@ -626,7 +632,7 @@ function nommerPetits() {
     if (v !== !!s.v) s.classList.toggle('in', (s.v = v));
     if (!v) return;
     if (un !== !!s.un) s.classList.toggle('actif', (s.un = un));
-    const q = pj([(Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
+    const q = pj([S.range ? Q.X[0].v : (Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
       k = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ + (r ? 12 : 26)).toFixed(1)}px) translate(-50%,0)`;
     if (k !== s.k) s.style.transform = s.k = k;
   });

@@ -12868,7 +12868,13 @@ function vivreEtabli(dt) {
       sGoutte(380 + 60 * i, 0.06);
     }
     const pl = la ? ATE.L.rang[Q.rg] : null;
-    if (pl && S.la) Object.assign(S, { but: [...pl.o], sb: pl.s });
+    if (pl && S.la) {
+      // sur un ordinateur, seul celui de devant a son outil : ceux des autres attendent sous l'eau
+      const range = Q.rg > 0 && !portrait() && H_ >= 480;
+      if (range || (S.range && S.X[1].v < -2)) for (const j of [0, 2]) Object.assign(S.X[j], { v: pl.o[j], w: 0 });
+      if (S.range && !range) eclabousser(pl.o, 1);
+      Object.assign(S, { range, but: range ? [pl.o[0], -2.9 * pl.s, pl.o[2]] : [...pl.o], sb: pl.s });
+    }
     vivreOutil(S, dt);
     if (pl && Q.la) {
       Object.assign(Q, { but: [...pl.p], hb: pl.h });
@@ -12952,7 +12958,7 @@ function nommerPetits() {
     if (v !== !!s.v) s.classList.toggle('in', (s.v = v));
     if (!v) return;
     if (un !== !!s.un) s.classList.toggle('actif', (s.un = un));
-    const q = pj([(Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
+    const q = pj([S.range ? Q.X[0].v : (Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
       k = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ + (r ? 12 : 26)).toFixed(1)}px) translate(-50%,0)`;
     if (k !== s.k) s.style.transform = s.k = k;
   });
@@ -13024,10 +13030,11 @@ function cadreEtabli() {
     ? [[0.265, -0.2, 0.66, 0.96], [0.79, -6, 0.46, 0.7], [0.52, -10.5, 0.46, 0.7], [0.85, -15, 0.46, 0.7]]
     : bas
       ? [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
-      : // tous de la même taille : c'est la distance qui les rapetisse
-        [[0.435, 0.5, 0.82, 1.16], [0.765, -4, 0.76, 1.08], [0.17, -9, 0.76, 1.08], [0.292, -17, 0.76, 1.08]]
+      : // ici, les places sont en mètres dans le tunnel, pas sur l'écran : à moins de 3,6 du milieu, personne ne touche les parois.
+        // droite, gauche, droite, de plus en plus loin. Tous de la même taille : c'est la distance qui les rapetisse
+        [[-0.9, 0.5, 0.82, 1.16], [3.4, -2, 0.76, 1.08], [-3.4, -4.5, 0.76, 1.08], [3.4, -7.5, 0.76, 1.08]]
   ).map(([x, z, h, s]) => {
-    const a = mond(pxp(x * W_, 0)[0], 0, z, CT)[0];
+    const a = p || bas ? mond(pxp(x * W_, 0)[0], 0, z, CT)[0] : x;
     return { p: [a, 0, z], o: [a + (0.92 * h + 0.79 * s + 0.12) * k, 0, z + 0.1], h: h * k, s: s * k };
   });
   // la boule flotte dans la lumière du fond, au-dessus de l'eau

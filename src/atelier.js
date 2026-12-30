@@ -64,10 +64,11 @@ function cadreEtabli() {
     ? [[0.265, -0.2, 0.66, 0.96], [0.79, -6, 0.46, 0.7], [0.52, -10.5, 0.46, 0.7], [0.85, -15, 0.46, 0.7]]
     : bas
       ? [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
-      : // tous de la même taille : c'est la distance qui les rapetisse
-        [[0.435, 0.5, 0.82, 1.16], [0.765, -4, 0.76, 1.08], [0.17, -9, 0.76, 1.08], [0.292, -17, 0.76, 1.08]]
+      : // ici, les places sont en mètres dans le tunnel, pas sur l'écran : à moins de 3,6 du milieu, personne ne touche les parois.
+        // droite, gauche, droite, de plus en plus loin. Tous de la même taille : c'est la distance qui les rapetisse
+        [[-0.9, 0.5, 0.82, 1.16], [3.4, -2, 0.76, 1.08], [-3.4, -4.5, 0.76, 1.08], [3.4, -7.5, 0.76, 1.08]]
   ).map(([x, z, h, s]) => {
-    const a = mond(pxp(x * W_, 0)[0], 0, z, CT)[0];
+    const a = p || bas ? mond(pxp(x * W_, 0)[0], 0, z, CT)[0] : x;
     return { p: [a, 0, z], o: [a + (0.92 * h + 0.79 * s + 0.12) * k, 0, z + 0.1], h: h * k, s: s * k };
   });
   // la boule flotte dans la lumière du fond, au-dessus de l'eau
