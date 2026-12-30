@@ -116,6 +116,7 @@ const LUES = new Set(), // ce qu'il a déjà raconté : on ne le repropose pas
 function texteDe(k) {
   const [id, x] = k.split(':');
   if (id === 'dit') return x; // une phrase, telle quelle
+  if (id === 'probleme' && enCours()) return ATE.i > 3 ? ATELIER.transmettre : ATELIER.reprendre; // voir atelier.js
   return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
 }
 /* ce qu'ouvre un bouton, dit comme une question */
@@ -133,8 +134,9 @@ function suitesDe(id, x, act = []) {
   const s = SUITES[id],
     [un, deux] = act.map((a) => cleActe(a[1])),
     S = (typeof s === 'function' ? s(x) : s) || [],
-    P = [...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
-    vu = (k) => LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
+    projet = enCours(), // il a commencé à raconter un projet : on peut toujours y revenir
+    P = [...(projet ? ['probleme'] : []), ...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
+    vu = (k) => !(projet && k === 'probleme') && LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
     V = [...new Set(P)].filter((k) => k !== un),
     R = [...V.filter((k) => !vu(k)), ...V.filter(vu)]; // s'il a tout lu, on recommence
   return R.slice(0, 4).map((k) => (k[0] === '?' ? { t: k.slice(1), ia: true } : { t: texteDe(k), k }));
@@ -218,7 +220,7 @@ VB.g.slice(1, 5).forEach((s, i) => {
   b.onfocus = () => (s.surC = 1);
   b.onblur = () => (s.surC = 0);
   s.e = b;
-  s.q = { t: texteDe(D_ABORD[i]), k: D_ABORD[i] };
+  s.q = { t: QUESTIONS[D_ABORD[i]], k: D_ABORD[i] };
   ecrireSug(s);
   $('suggestions').append(b);
 });

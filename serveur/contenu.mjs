@@ -317,6 +317,97 @@ const PARCOURS = [
 /* sa façon de travailler : pas de section pour elle, le géant le dit si on le lui demande */
 const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
 
+/* L'ATELIER : quand un visiteur parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape, chacun avec son outil et sa couleur.
+   La conversation suit la méthode STAR, comme les cartes des projets : la situation, l'objectif, les actions, le résultat. Voir src/atelier.js.
+   Avec l'IA, c'est elle qui pose les questions, avec les mots du visiteur. Celles d'ici servent à commencer, et quand l'IA ne répond pas.
+   nom : écrit sous le petit, et dans le résumé ; ou : où on en est, quand on reprend
+   demande : la question de l'étape ; encore : si on n'a pas eu de vraie réponse ; idees : des réponses à toucher, pour se lancer
+   attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
+   enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
+const ATELIER = {
+  quatre: 'Je me mets en quatre.', // c'est vrai : il se divise
+  etapes: [
+    {
+      nom: 'Situation',
+      ou: 'à la situation',
+      fo: 16, // une loupe
+      demande: 'Racontez-moi. Où en êtes-vous aujourd’hui\u00a0?',
+      encore: 'Dites-m’en un peu plus. Ça se passe comment, concrètement\u00a0?',
+      attend: 'Je regarde de près.',
+      idees: ['Je perds du temps', 'J’ai une idée d’appli', 'Mon site a vieilli'],
+      enc: [0.012, 0.03, 0.42],
+      enb: [0.3, 0.42, 0.95],
+      css: '#1c2fb8',
+    },
+    {
+      nom: 'Objectif',
+      ou: 'à l’objectif',
+      fo: 17, // une longue-vue
+      demande: 'Et dans l’idéal, vous aimeriez quoi\u00a0?',
+      encore: 'Si tout était possible, ça changerait quoi pour vous\u00a0?',
+      attend: 'Je regarde plus loin.',
+      idees: ['Gagner du temps', 'Avoir plus de clients', 'Je ne sais pas encore'],
+      enc: [0.86, 0.17, 0.01],
+      enb: [0.97, 0.5, 0.05],
+      css: '#b44300',
+    },
+    {
+      nom: 'Actions',
+      ou: 'aux actions',
+      fo: 18, // un marteau
+      demande: 'Pour y arriver, qu’est-ce qu’il faudrait pouvoir faire\u00a0?',
+      encore: 'Donnez-moi un exemple. Vous ouvrez l’outil, et ensuite\u00a0?',
+      attend: 'Je m’y mets.',
+      idees: ['Tout au même endroit', 'Que ça se fasse tout seul', 'Je ne sais pas encore'],
+      enc: [0.72, 0.01, 0.22],
+      enb: [0.97, 0.36, 0.3],
+      css: '#b0104f',
+    },
+    {
+      nom: 'Résultat',
+      ou: 'au résultat',
+      fo: 19, // une balance
+      demande: 'Et à quoi verrez-vous que c’est réussi\u00a0?',
+      encore: 'Dans six mois, qu’est-ce qui aura changé\u00a0?',
+      attend: 'Je pèse chaque mot.',
+      idees: ['Du temps gagné', 'Des clients contents', 'Je ne sais pas encore'],
+      enc: [0.16, 0.01, 0.5],
+      enb: [0.62, 0.3, 0.92],
+      css: '#5a1aa8',
+    },
+  ],
+  champ: ['Avec vos mots, même si c’est flou', 'Avec vos mots'], // dans la barre vide ; à droite, sur un petit téléphone
+  note: ['C’est noté.', 'Je vois.', 'D’accord.', 'Bien reçu.'], // quand l'IA n'est pas là pour reformuler
+  garde: 'Pas de souci, je garde vos mots.', // quand on le corrige
+  sais_pas: 'Pas grave, vous le verrez avec Ahmet.', // « je ne sais pas » est une bonne réponse
+  plus_tard: 'À voir avec Ahmet.', // et ce qui s'écrit alors dans le résumé
+  // à la fin, le géant ressort de l'eau avec le projet dans la main
+  tout: 'J’ai tout ce qu’il me faut. Je peux le transmettre à Ahmet\u00a0?',
+  reponses: ['Oui', 'Je relis d’abord'],
+  redemande: 'Je peux le transmettre à Ahmet\u00a0?', // après une correction
+  non: 'Pas de souci, je le garde ici. Un mot à changer\u00a0? Dites-le-moi.',
+  // la carte : le projet, et le mail du visiteur
+  titre: 'Votre projet',
+  mail: 'Votre mail, pour la réponse',
+  envoyer: 'Envoyer à Ahmet',
+  envoi: 'J’envoie…',
+  corriger: 'Corriger',
+  relire: ['Un mot à corriger\u00a0? Dites-le-moi', 'Un mot à corriger\u00a0?'], // dans la barre
+  corrige: 'Dites-moi ce qui n’est pas juste',
+  parti: { v: 'Transmis', d: 'Ahmet a votre projet. Il vous répondra par mail.' },
+  // si le serveur ne répond pas : le même texte part de la messagerie du visiteur
+  rate: 'Je n’arrive pas à joindre Ahmet d’ici. Envoyez-lui depuis votre messagerie, tout est déjà écrit.',
+  messagerie: 'Ouvrir ma messagerie',
+  objet: 'Mon projet, en quatre points',
+  bonjour: 'Bonjour Ahmet,\n\nVoici mon projet.',
+  copier: 'Rien ne s’ouvre\u00a0? Copier le texte',
+  copie: 'C’est copié. Collez-le dans un mail à ' + MAIL + '.',
+  // quand on part, et quand on revient
+  pause: 'On reprend quand vous voulez.',
+  reprendre: 'Reprendre mon projet',
+  transmettre: 'Transmettre mon projet',
+};
+
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
    an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant
    souvenir : ce qu'il en raconte quand la partie est finie ; battu : si on a battu le record, celui de sa mère ; retour : une fois revenu ; trouve : la même chose, la première fois, quand il récupère la goutte ;
@@ -386,4 +477,4 @@ const REPONSES = [
   },
 ];
 
-export { NOM, METIER, MAIL, AGENDA, AGENDA_CADRE, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, DEVISE, ESPRIT, PROJETS, PARCOURS, METHODE, PREMIER, TROUVE, REPONSES };
+export { NOM, METIER, MAIL, AGENDA, AGENDA_CADRE, BIO, TARIF, TARIF_NOTE, OUTILS, SUR_LUI, DEVISE, ESPRIT, PROJETS, PARCOURS, METHODE, ATELIER, PREMIER, TROUVE, REPONSES };

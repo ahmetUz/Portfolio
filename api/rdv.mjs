@@ -5,49 +5,16 @@
    L'agenda est lu et rempli par agenda/Code.gs, installé dans son compte Google : voir README.
    Réglage Vercel : AGENDA_SCRIPT, l'adresse de ce script. Elle reste secrète.
    Sans ce réglage, la page montre l'agenda Google. */
-import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
+import { rendre, propre, adresse, frein, lireDemande } from '../serveur/gardes.mjs';
+import { MAIL, script, demanderAuScript as agenda } from '../serveur/google.mjs';
 
 export const maxDuration = 30; // secondes
 const MOT_MAX = 600, // comme le champ de la page
   CORPS_MAX = 4000,
-  MAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z0-9-]{2,}$/i,
   LECTURE = 10e3, // ms
   RESERVATION = 25e3; // Google crée la visio et envoie l'invitation : ça peut prendre quelques secondes
-
-/* ---- limites d'usage ----
-   Un premier frein, gardé en mémoire : il repart à zéro avec chaque instance de Vercel.
-   Le script, lui, refuse plus de dix rendez-vous par jour et deux par adresse mail. */
-const HEURE = 36e5,
-  PAR_HEURE = 4;
-const passages = new Map();
-function tropDeRendezVous(ip, t = Date.now()) {
-  if (passages.size > 5000) passages.clear();
-  const l = (passages.get(ip) || []).filter((x) => t - x < HEURE);
-  if (l.length >= PAR_HEURE) return true;
-  passages.set(ip, [...l, t]);
-  return false;
-}
-
-/* l'adresse du script, ou '' : celle qu'on veut finit par /exec */
-function script() {
-  const a = (process.env.AGENDA_SCRIPT || '').trim();
-  if (!a) return '';
-  if (/^https:\/\/script\.google\.com\/\S+\/exec$/.test(a)) return a;
-  console.error('rdv : AGENDA_SCRIPT doit commencer par https://script.google.com/ et finir par /exec');
-  return '';
-}
-async function agenda(demande, attente) {
-  const r = await fetch(script(), {
-      method: 'POST',
-      signal: AbortSignal.timeout(attente),
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(demande),
-    }),
-    t = await r.text();
-  // un script mal déployé répond par une page de Google
-  if (!r.ok || t[0] !== '{') throw Error(`le script répond ${r.status} : ${propre(t).slice(0, 160)}`);
-  return JSON.parse(t);
-}
+/* rendez-vous par heure, pour une même adresse. Le script, lui, refuse plus de dix rendez-vous par jour et deux par adresse mail */
+const tropDeRendezVous = frein(4);
 
 let lus = { t: 0, j: null };
 export async function GET(req) {
@@ -76,20 +43,11 @@ export async function GET(req) {
 
 export async function POST(req) {
   if (!script()) return rendre({ erreur: 'AGENDA_SCRIPT manque' }, 503);
-  if (!memeSite(req)) return rendre({ erreur: 'origine' }, 403);
-  if (!/^application\/json\b/i.test(req.headers.get('content-type') || '')) return rendre({ erreur: 'format' }, 415);
-  if (+req.headers.get('content-length') > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-  let d;
-  try {
-    const t = await req.text();
-    if (t.length > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-    d = JSON.parse(t);
-  } catch {
-    return rendre({ erreur: 'format' }, 400);
-  }
-  const debut = d?.debut,
-    mail = propre(d?.mail).toLowerCase(),
-    mot = String(d?.mot ?? '')
+  const [d, non] = await lireDemande(req, CORPS_MAX);
+  if (non) return non;
+  const debut = d.debut,
+    mail = propre(d.mail).toLowerCase(),
+    mot = String(d.mot ?? '')
       .replace(/\r\n?/g, '\n')
       .replace(/[^\P{Cc}\n]|[<>\u202a-\u202e\u2066-\u2069]/gu, ' ')
       .replace(/\n{3,}/g, '\n\n')

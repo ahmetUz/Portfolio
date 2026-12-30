@@ -187,7 +187,7 @@ function viserVerre() {
     VB.haut = mix(VB.haut || y, y, 0.06);
     y = VB.haut;
   } else if (m === 'bas') {
-    w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
+    w = Math.min(p ? W_ - 20 : L.genre === 'atelier' ? clamp(W_ * 0.46, 520, 800) : clamp(W_ * 0.34, 480, 620), W_ - 24); // à l'atelier, on a plus à écrire
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = H_ - (p ? 8 : 20) - h / 2;
     if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
@@ -232,7 +232,7 @@ function viserVerre() {
 }
 /* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.
    Une carte ouverte par le menu garde toute sa hauteur ; ouverte par un message (dem), elle leur laisse une ligne */
-const sousReponse = () => (L.genre === 'mot' || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
+const sousReponse = () => (L.genre === 'mot' || L.genre === 'atelier' || ATE.rite || ATE.demande || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;

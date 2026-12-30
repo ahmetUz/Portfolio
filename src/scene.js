@@ -394,6 +394,7 @@ const GT = [
   },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
+  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[0].enc, enb: ATELIER.etapes[3].enb, css: ATELIER.etapes[0].css, fo: 0, n: 2, resume: true }, // voir atelier.js
 ];
 GT.forEach((g, i) =>
   Object.assign(g, {
@@ -575,6 +576,7 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 /* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
 function couper() {
   cesser();
+  ATE.demande = false;
   if (!L.occ) return;
   TL = TL.filter((a) => a.fil !== L.fil);
   fil = 0;
@@ -777,7 +779,8 @@ function arriver(R, av, v) {
 }
 let dernier = null;
 function cadrer(R) {
-  if (R.genre === 'attente') {
+  if (R.genre === 'atelier') cadreEtabli();
+  else if (R.genre === 'attente') {
     cadreSol();
     E.hkT = 1.12;
   } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
@@ -813,6 +816,7 @@ function lever(R, d) {
       sNote(R.g.n + 2, 0.05);
       const de = gde(R.id),
         carte = de?.q ? R.id : de?.jalons?.[0].carte; // un projet, ou un parcours qui commence par un projet
+      if (de?.resume) return; // son étoile : voir etabli.js
       if (carte) return void (VOY.carte = carte); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
@@ -847,6 +851,7 @@ function resculpter(s) {
   });
 }
 function ouvrir(id) {
+  if (id === 'noir') return commencer(); // pas de formulaire : on en parle. Voir atelier.js
   if (L.id === id && !L.sort) return false; // il y va déjà, ou il y est
   entendu();
   couper();
@@ -856,14 +861,15 @@ function ouvrir(id) {
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
   const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  // un projet, ou « Votre problème » à sa place au bout du tunnel : deux pastilles sous la barre mènent aux voisins
-  R.pas = projet || (id === 'noir' && (vue === 'projets' || feuillette));
+  // un projet : deux pastilles sous la barre mènent aux voisins
+  R.pas = projet;
   proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
   if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
   return devenir(R);
 }
 function fermer(suite) {
   if (!L.id || L.sort) return;
+  if (L.genre === 'atelier') return quitterAtelier(suite);
   if (L.genre === 'attente' || VB.envoi) oublier();
   if (L.occ) {
     couper();
@@ -916,6 +922,7 @@ function fermer(suite) {
     marque();
     compo(false);
     apres(1.1, retour_);
+    if (R.id === 'resume' && enCours()) proposer(suitesDe('probleme')); // refermée sans l'envoyer
     if (typeof suite === 'function') suite();
     else if (g.q && vue === 'projets' && !E.invite) {
       E.invite = 1;
@@ -1699,11 +1706,11 @@ function entendu() {
 /* ---- son allure ----
    Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
 const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
-const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || VOY.attend > 0 || (VOY.route && !L.id)));
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || VOY.attend > 0 || (VOY.route && !L.id)));
 function allure(s) {
   if (!occupe()) ALLURE.clics = 0;
   const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
-    pose = L.occ || VOY.attend > 0 || scene === 'remonte',
+    pose = L.occ || ATE.rite || VOY.attend > 0 || scene === 'remonte',
     c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
@@ -1748,10 +1755,7 @@ function regard(dt) {
   attention(dt);
   if (cibleR) c = cibleR();
   else if (frappe > 0)
-    c =
-      L.id === 'noir'
-        ? [E.bc[0], E.bc[1], 2]
-        : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+    c = mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
   // une sculpture vient de sortir : il la regarde
   else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
@@ -1846,6 +1850,7 @@ function pas(dt, eauAussi = true) {
   for (let i = 0; i < n; i++) vivre(dt / n, pose);
   vieDesGouttes(dt);
   sculpter(dt);
+  vivreEtabli(dt);
   tombe(dt);
   if (E.f === 'nage' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.12) {
     E.sil = 0;
@@ -1856,7 +1861,7 @@ function pas(dt, eauAussi = true) {
     onde(rr(1.2, 6), -1.2, 0.6, 0.8);
     onde(AB[0][3][0].v, AB[0][3][2].v, 0.4, 1);
   }
-  if (scene === 'atelier' && !L.id && !L.occ && !document.hidden) {
+  if (scene === 'atelier' && !L.id && !L.occ && !ATE.demande && !ATE.rite && !document.hidden) {
     repos += dt;
     if (repos > (seuls ? 26 : 20) && !calme && !$('q').value) {
       repos = 0;
@@ -1981,13 +1986,14 @@ function tombe(dt) {
   if (!AV.length) return;
   for (const g of AV) {
     g.V[1] -= 9.2 * dt;
-    g.P[1] += g.V[1] * dt;
+    for (let i = 0; i < 3; i++) g.P[i] += g.V[i] * dt;
     g.e[1] = clamp(g.V[1] * 0.055, -0.62, 0);
     if (g.P[1] < 0) {
       g.fin = 1;
-      onde(g.P[0], g.P[2], 0.34, -17);
-      teinte(g.P[0], g.P[2], 0.55, -5);
-      sGoutte(320 + rnd() * 520, 0.08);
+      const f = Math.min(1, g.r / 0.09); // les éclats du marteau sont bien plus petits que la pluie
+      onde(g.P[0], g.P[2], 0.34, -17 * f);
+      teinte(g.P[0], g.P[2], 0.55 * f, -5);
+      sGoutte(320 + rnd() * 520, 0.08 * f);
       if (rnd() < 0.6) sNote((rnd() * 7) | 0, 0.04);
     }
   }
@@ -2140,6 +2146,7 @@ function dessine() {
       pt: LUM.pt,
     },
     so = LUM.soi * (1 - 0.86 * LUM.ecl);
+  mesurerPetits();
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
     llo = lampe ? [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85] : [0, 0, 900],
@@ -2160,10 +2167,12 @@ function dessine() {
       nacre: LUM.nacre,
       soi: so,
     },
+    sous = f.hi[1] < -0.05, // il est tout entier sous l'eau (voir atelier.js) : il ne reste que la lampe à dessiner
     R = (m) => {
-      const a = boite(f.lo, f.hi, m);
+      const a = sous ? [0, 0, 0, 0] : boite(f.lo, f.hi, m);
       if (!lampe) return a;
       const b = boite(llo, lhi, m);
+      if (sous) return b;
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     };
   const lettres = (mir) => {
@@ -2182,7 +2191,7 @@ function dessine() {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // les plus lointaines d'abord : elles se perdent dans la brume, et celles qu'on dépasse s'effacent tout près de nous
-      const E_ = (AV.length ? GT.concat(AV) : GT).filter(
+      const E_ = (AV.length || ETAB.G.length ? GT.concat(AV, ETAB.G) : GT).filter(
         (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && g.P[2] < C.z - 0.9 && g.P[2] > -58,
       );
       for (const g of E_.sort((a, b) => a.P[2] - b.P[2])) {
@@ -2219,6 +2228,7 @@ function dessine() {
   dessinerSculptures(U0, UE, 1, rh, false);
   uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
+  dessinerPetits(U0, UE, 1, rh);
   dessinerSculptures(U0, UE, 1, rh, true);
   encres(1, rh);
   gl.depthMask(false);
@@ -2278,6 +2288,7 @@ function dessine() {
   dessinerSculptures(U0, UE, 0, ih, false);
   uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
+  dessinerPetits(U0, UE, 0, ih);
   dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);
   encres(0, ih);

@@ -504,6 +504,29 @@ const FLOUES = [
 ];
 const BESOIN =
   /\b(j ai (un |des |une |plein |trop |du |enormement )?(d )?(projets?|problemes?|besoin|soucis?|idees?|mal|envie)|je (cherche|voudrais|souhaite|souhaiterais|aimerais|dois|galere|perds|passe|reve|recopie|vends|gere|lance|monte|n arrive|ne (trouve|sais|peux|vois|comprends)|n ai)|je veux (un|une|que|creer|faire|lancer|refaire|avoir|automatiser)|il (me|nous) faut|on (a besoin|cherche|veut|voudrait|aimerait|perd|galere|n arrive|passe|recopie)|nous (avons|cherchons|voulons|perdons|sommes|voudrions)|mon (site|appli|application|client|equipe|entreprise|projet|probleme|commerce|magasin|restaurant|association|chef|stock)|ma (boite|boutique|societe|startup|page|clientele|compta)|mes (clients|ventes|equipes|mails|commandes|employes|factures|stocks|chiffres|donnees)|notre|nos|personne ne|plus personne|impossible de|problemes?|bloquee?|besoins?|soucis?)\b/;
+/* il dit clairement qu'il a un projet, une idée ou un problème : l'atelier s'ouvre tout de suite, sans demander à l'IA (voir atelier.js).
+   « Mon site est lent », « je perds deux heures par jour » : là, c'est l'IA qui tranche */
+const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
+  UN_ = '(un |une |des |d autres |deux )(petite?s? |grosse?s? |gros |nouve\\w+ |autres? |vrai )*',
+  // « j'ai un projet », « on a une idée d'appli », et tout ce qui suit
+  IL_A = [
+    new RegExp(`^${A_LUI}${UN_}(projets?|idees?)\\b`),
+    // un problème, tout court, ou avec quelque chose qu'un outil peut aider
+    new RegExp(`^(${A_LUI})?${UN_}(problemes?|soucis?)( (avec|sur|dans) (mon|ma|mes|notre|nos) (site|appli\\w*|outils?|logiciels?|boutique|commerce|entreprise|boite|projet|clients?|stocks?|factures?|devis|commandes?|mails?|excel|tableaux?|planning|donnees)\\b.*)?$`),
+    /\b(reprendre|transmettre|envoyer|raconter|(vous |te )?parler de) (mon|notre) (projet|probleme|idee)\b/,
+  ],
+  IL_VEUT = [
+    // « un projet », « une idée d'appli »
+    new RegExp(`^${UN_}(projets?|idees?)( (d |de |pour |a |qui |sur |web|informatique|perso|pro).*)?$`),
+    // « je voudrais créer un site », « il nous faut un outil », « besoin d'une appli »
+    /\b(je (voudrais|veux|souhaite\w*|aimerais|cherche)|j (aimerais|ai (envie|besoin)|aurais (envie|besoin))|on (voudrait|veut|aimerait|cherche|a besoin)|nous (voudrions|voulons|souhaitons|aimerions|cherchons|avons besoin)|il (me|nous) (faut|faudrait)|^besoin)\b.*\b(cree\w*|faire faire|realiser|lancer|developper|refaire|construire|automatiser|moderniser|(un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|projets?))\b/,
+  ],
+  // il parle d'Ahmet, d'un poste ou d'un rendez-vous : ce n'est pas un projet à lui
+  PAS_LE_SIEN = /\b(ses|son|sa|ton|tes|votre|vos|ce|lui|ahmet|rendez vous|poste|cdi|cdd|stage|alternance|equipe|recrut\w+|embauch\w+|voir|jouer)\b/,
+  projetNet = (t) => {
+    const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    return IL_A.some((r) => r.test(u)) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r) => r.test(u)));
+  };
 const VOCAB = [
     ...new Set(
       (
@@ -600,7 +623,7 @@ function regles(t, brut) {
         recit &&
         !(
           ['rdv', 'heure', 'date', 'situation'].includes(id) ||
-          (id === 'tarif' && /\b(tarifs?|devis|tjm|combien)\b/.test(u))
+          (id === 'tarif' && /\b(tarifs?|(un|le|son|votre) devis|tjm|combien)\b/.test(u)) // « recopier des devis » raconte un problème
         )
       )
         break;
@@ -655,6 +678,7 @@ function comprendre(brut) {
     if (!/[a-z0-9]{2}/.test(r) || (/^(ca va|cava)?\W*$/.test(r) && !r)) return { id: 'salut' };
     t = r;
   }
+  if (projetNet(t)) return { id: 'probleme', net: true };
   let r = regles(t, brut);
   const n = t.split(' ').length;
   if (!r && n < 9) {

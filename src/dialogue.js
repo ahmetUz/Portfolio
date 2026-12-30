@@ -26,6 +26,7 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
     M = t.split(' ');
   e.innerHTML = '';
   e.classList.toggle('bas', bas);
+  e.classList.remove('atelier');
   e.classList.toggle('long', !bas && phraseLongue(t));
   if (sr) {
     const s = document.createElement('span');
@@ -94,7 +95,11 @@ function placerParole() {
   e.style.setProperty('--dt', (t.offsetTop + n * k + (p ? 14 : H_ < 480 ? 10 : 26)).toFixed(0) + 'px');
   e.style.setProperty(
     '--dl',
-    (p
+    (L.genre === 'atelier'
+      ? p
+        ? W_ - 2 * m
+        : clamp(W_ * 0.5 - m - H_ * 0.12, 230, 520) // à gauche de la lampe : voir atelier.js
+      : p
       ? e.classList.contains('bas')
         ? vue === 'projets'
           ? W_ - 40
@@ -104,7 +109,7 @@ function placerParole() {
         ? Math.min(300, (W_ - 480) / 2 - m - 18)
         : H_ < 480
           ? W_ * 0.27
-          : clamp(((pj([LA.at[0] - 1.05, 5, LA.at[2]], CT)[0] / asp + 1) / 2) * W_ - m - 22, 275, 430)
+          : clamp(((pj([LA0[0] - 1.05, 5, LA0[2]], CT)[0] / asp + 1) / 2) * W_ - m - 22, 275, 430)
     ).toFixed(0) + 'px',
   );
   VB.mini = 0;
@@ -139,7 +144,7 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -806,7 +811,7 @@ const REP = {
     d: `Je vous en montre ${FEN.length} ici. Il y en a d’autres sur son GitHub.`,
     act: [VOIR.projets, VOIR.github],
   }),
-  probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
+  probleme: (a, q) => ({ fait: () => commencer(q) }), // voir atelier.js
   // les petites questions
   heure: () => {
     const d = new Date();
@@ -1071,6 +1076,7 @@ const FAITS = new Set('age_ahmet langues permis telephone linkedin github salair
 /* un ordre ou un mot-clé tout court (« ses projets », « danse », « deviens rouge »), sans faute à deviner */
 function evident(r, q) {
   if (r.ici) return true; // le calendrier est ouvert : voir suiteRdv(), dans rdv.js
+  if (r.net) return true; // « j'ai un projet » : voir projetNet(), dans cerveau.js
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
@@ -1220,6 +1226,13 @@ function demander(txt, sur = false, de) {
   const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
   if (avale) avaler();
   entendu();
+  if (repondreAuGeant(q, sur, de)) return; // « je peux le transmettre à Ahmet ? » : voir atelier.js
+  // à l'atelier, tout ce qu'on écrit parle du projet, sauf si on demande à partir. Devant le résumé, ses mots le corrigent
+  if (parler_ici() && sur !== true) {
+    if (/^(stop|quitter?|sortir|annuler?|retour|fermer?|arreter?|on arrete|laisse tomber|plus tard)\W*$/.test(plat(q))) return fermer();
+    if (L.id === 'atelier' && /^(on )?(recommenc\w+|repart\w*|reprend\w*)( tout)?( (a|de) zero| (depuis|du) (le )?debut)?\W*$/.test(plat(q))) return recommencer();
+    if (L.id === 'atelier' || !evident(comprendre(q), q)) return parler(q, de);
+  }
   couper(); // on lui demande autre chose : il change de cap tout de suite
   oublier();
   Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
@@ -1386,6 +1399,8 @@ function agir(k, b) {
   }
   if (k === 'sortir') return sortir();
   if (k === 'passe') return versLePasse();
+  if (k === 'copier') return copierResume(); // ces deux-là : voir atelier.js
+  if (k === 'envoi') return ouvrirEnvoi(null, true);
   if (k === 'jouer') return rejouer(); // ces deux-là : voir trouvaille.js
   if (k === 'trouvaille') return voirTrouvaille();
   if (k === 'fermer') {

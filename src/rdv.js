@@ -647,7 +647,7 @@ function dessinerCalendrier() {
 
 /* ---- le panneau ---- */
 function contenuRdv(co, h, fin) {
-  const c = R_.css || co,
+  const c = co,
     m = R_.mots.trim(),
     tete = (t) => `<div class="tete">${h(t, c)}${fin()}</div>`,
     note = RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : '',
@@ -864,7 +864,7 @@ function reserve(t, la) {
 comp.addEventListener('input', (e) => {
   if (e.target.id === 'rmot') {
     R_.mots = e.target.value;
-    taper();
+    frappe = 1.2; // il regarde ce qu'on écrit
   }
   if (e.target.id === 'rmail') {
     RDV.mail = e.target.value;

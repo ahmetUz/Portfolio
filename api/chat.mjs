@@ -4,10 +4,12 @@
    {choix: 'ia_repond', v, d, action, humeur, suites}  elle répond elle-même ; suites : ce qu'on peut demander ensuite
    {choix: 'ne_sait_pas', v, d, suites}   l'information sur Ahmet manque ; d : ce qu'elle sait de plus proche
    La page règle seule les messages évidents : voir evident() dans src/dialogue.js.
+   Avec « projet » en plus, le visiteur est en train de raconter le sien : ce qu'on envoie, et ce qu'on reçoit, est dans serveur/atelier.mjs.
    Tous les garde-fous sont ici : rien de ce que fait le navigateur ne peut les enlever.
    Réglage Vercel : ANTHROPIC_API_KEY, dans Settings > Environment Variables. */
 import { CONSIGNES, SCHEMA, ACTIONS, CHOIX, HUMEURS } from '../serveur/consignes.mjs';
 import { TARIF } from '../serveur/contenu.mjs';
+import { CONSIGNES_ATELIER, SCHEMA_ATELIER, MESSAGE_MAX, lireProjet, direProjet, relireAtelier } from '../serveur/atelier.mjs';
 import { rendre, propre, memeSite, adresse } from '../serveur/gardes.mjs';
 
 const MODELE = 'claude-haiku-5-5';
@@ -133,24 +135,20 @@ export const souvenirs = (l) =>
     .map((e) => `Visiteur : ${sansBalise(e.q, QUESTION_MAX)}\nToi : ${sansBalise(e.r, REPONSE_MAX)}`)
     .join('\n');
 
-async function demanderClaude(q, avant, cle) {
+/* consignes : toujours le même texte, gardé en mémoire par l'API ; message : ce que dit le visiteur, entre balises */
+async function demanderClaude({ consignes, schema, message, max = 500 }, cle) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal: AbortSignal.timeout(ATTENTE),
     headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: MODELE,
-      max_tokens: 500,
+      max_tokens: max,
       thinking: { type: 'disabled' }, // une phrase courte, tout de suite
       // toujours le même texte : gardé 5 minutes, il coûte dix fois moins et la réponse part plus vite
-      system: [{ type: 'text', text: CONSIGNES, cache_control: { type: 'ephemeral' } }],
-      messages: [
-        {
-          role: 'user',
-          content: `${avant ? `<echanges_precedents>\n${avant}\n</echanges_precedents>\n` : ''}<question_du_visiteur>\n${q}\n</question_du_visiteur>`,
-        },
-      ],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      system: [{ type: 'text', text: consignes, cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: message }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     }),
   });
   if (!r.ok) throw Error(`API ${r.status} ${(await r.text()).slice(0, 300)}`);
@@ -165,20 +163,28 @@ export async function POST(req) {
   if (!memeSite(req)) return rendre({ erreur: 'origine' }, 403);
   if (!/^application\/json\b/i.test(req.headers.get('content-type') || '')) return rendre({ erreur: 'format' }, 415);
   if (+req.headers.get('content-length') > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-  let q, avant;
+  let q, avant, projet;
   try {
     const t = await req.text();
     if (t.length > CORPS_MAX) return rendre({ erreur: 'trop long' }, 413);
-    ({ q, avant } = JSON.parse(t) || {});
+    ({ q, avant, projet } = JSON.parse(t) || {});
   } catch {
     return rendre({ erreur: 'format' }, 400);
   }
   if (typeof q !== 'string') return rendre({ erreur: 'format' }, 400);
   q = propre(q).replace(/[<>]/g, ' '); // le visiteur ne peut pas refermer la balise qui entoure sa question
-  if (q.length < 2 || q.length > QUESTION_MAX) return rendre({ erreur: 'longueur' }, 400);
+  projet = lireProjet(projet);
+  if (q.length < 2 || q.length > (projet ? MESSAGE_MAX : QUESTION_MAX)) return rendre({ erreur: 'longueur' }, 400);
   if (tropDeQuestions(adresse(req))) return rendre({ erreur: 'doucement' }, 429);
   try {
-    return rendre(relire(await demanderClaude(q, souvenirs(avant), cle), q) || { choix: 'ne_sait_pas', v: '?' });
+    const S = souvenirs(avant);
+    if (projet) {
+      const r = await demanderClaude({ consignes: CONSIGNES_ATELIER, schema: SCHEMA_ATELIER, message: direProjet(q, projet, S), max: 900 }, cle),
+        x = relireAtelier(r, q, projet, (Array.isArray(avant) ? avant : []).map((e) => propre(e?.q)).join('\n'));
+      return x ? rendre(x) : rendre({ erreur: 'indisponible' }, 502); // la page continue avec ses règles à elle
+    }
+    const message = `${S ? `<echanges_precedents>\n${S}\n</echanges_precedents>\n` : ''}<question_du_visiteur>\n${q}\n</question_du_visiteur>`;
+    return rendre(relire(await demanderClaude({ consignes: CONSIGNES, schema: SCHEMA, message }, cle), q) || { choix: 'ne_sait_pas', v: '?' });
   } catch (e) {
     console.error('chat :', e.message); // jamais la question du visiteur
     return rendre({ erreur: 'indisponible' }, 502);

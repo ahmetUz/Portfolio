@@ -282,16 +282,17 @@ function sculpter(dt) {
 }
 /* les plus lointaines d'abord ; devant : celles qui sont entre lui et nous. Lui se dessine entre les deux */
 const visiblesScu = () =>
-  SCU.filter((S) => S.vu && S.P[2] < C.z - 1.4)
+  [...SCU, ...ETAB.O, ETAB.E, ETAB.B]
+    .filter((S) => S.vu && S.P[2] < C.z - 1.4)
     .sort((a, b) => a.P[2] - b.P[2])
     .slice(-5);
 /* leurs programmes : un seul pour toutes, ou un par sculpture sous Windows, qui les prépare bien plus vite ainsi */
 const laquelle = (g) => (g.noir ? 0 : g.fo),
-  progScu = (g) => (DX || g.jeu ? 'scu' + laquelle(g) : 'scu'), // le Tetris a toujours le sien, à part : voir trouvaille.js
+  progScu = (g) => (g.outil ? progOutil(g.fo) : DX || g.jeu ? 'scu' + laquelle(g) : 'scu'), // le Tetris a toujours le sien, à part : voir trouvaille.js
   SCULPTEES = () => (DX ? ETAPES.filter((g) => !g.jeu).map((g) => [progScu(g), seule(FSCU, laquelle(g))]) : [['scu', FSCU]]);
 function dessinerSculptures(U0, UE, mir, h, devant) {
   for (const S of visiblesScu()) {
-    if (S.P[2] > (S.c ? 9 : E.z) !== devant) continue;
+    if ((S.g.outil || S.P[2] > (S.c ? 9 : E.z)) !== devant) continue; // un outil passe toujours après les petits : on les voit à travers la loupe
     const [x, y, z] = S.P,
       s = S.s,
       r = 1.04 * s,
@@ -316,30 +317,35 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       enb: g.enb,
       acc: g.acc || g.enb,
       ...(g.acc2 && { acc2: g.acc2 }),
-      quan: 1,
+      quan: S.q ?? 1,
+      mn_: S.mn || 0,
+      hr_: S.hr || 0,
       sepa: 0.5,
       haut: 5.6,
       plis: 0.6,
       amb: 1,
       soi: UE.soi,
       zero: 0,
+      ...(g.fo > 19 && encresDe(S)), // la boule et l'étoile : voir etabli.js
     });
     carre(progScu(g));
   }
 }
-/* de combien chacune a bougé depuis l'image d'avant */
+/* de combien chacune a bougé depuis l'image d'avant, et les petits avec elles (voir etabli.js) */
 function sculpturesMobiles() {
-  const st = new Float32Array(20),
-    sd = new Float32Array(15);
+  const st = new Float32Array(40),
+    sd = new Float32Array(30);
   let n = 0;
-  for (const S of SCU) {
-    const p = [...S.P, S.s];
-    if (S.vu && S.P[2] < C.z - 1.4 && n < 5) {
+  const suivre_ = (S, p) => {
+    if (S.vu && p[2] < C.z - 1.4 && n < 10) {
       st.set(p, n * 4);
       if (S.A) sd.set([0, 1, 2].map((i) => p[i] - S.A[i]), n * 3);
       n++;
     }
     S.A = S.vu ? p : null;
-  }
+  };
+  for (const S of SCU) suivre_(S, [...S.P, S.s]);
+  for (const S of [...ETAB.O, ETAB.E, ETAB.B]) suivre_(S, [...S.P, S.s]);
+  for (const Q of ETAB.P) suivre_(Q, [Q.X[0].v, Q.X[1].v + Q.saut.v, Q.X[2].v, 1.32 * Q.h.v]);
   return { st, sd, nst: n };
 }

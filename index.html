@@ -55,6 +55,10 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 #dire .actes{margin-top:18px;letter-spacing:0;font-size:17px;line-height:1.2}#dire .a{flex:none;pointer-events:auto}
 #dire.long{font-size:clamp(17px,min(1.45vw,2.5vh),24px);line-height:1.25;letter-spacing:-.005em}
 #dire.bas{top:auto;bottom:clamp(22px,3.4vw,46px);font-size:clamp(18px,1.6vw,22px);line-height:1.3;letter-spacing:0}
+/* l'atelier : ce que le visiteur vient d'écrire, ce que le géant en a compris, et sa question. Voir src/atelier.js */
+#dire.atelier{font-size:clamp(17px,min(1.62vw,2.9vh),27px);line-height:1.2;letter-spacing:-.01em}#dire.atelier.long{font-size:clamp(16px,min(1.38vw,2.45vh),23px)}#dire .vous{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-bottom:.75em;font-size:.72em;line-height:1.3;font-weight:500;letter-spacing:0;opacity:.72;overflow-wrap:anywhere}#dire .redit{font-weight:500}@media(max-aspect-ratio:95/100){#dire.atelier{text-shadow:0 0 12px #000c,0 0 4px #000a,0 0 2px #0009}}@media(max-aspect-ratio:95/100) and (max-height:619px){#dire .vous{display:none}}#dire .redit+.question{margin-top:.5em}
+#etabli span{position:fixed;left:0;top:0;z-index:2;padding:4px 12px 5px;border-radius:20px;color:#fff;background:#0c0d10b3;font-size:14px;line-height:1.15;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s,background .5s;will-change:transform}#etabli .in{opacity:.78;visibility:visible;transition:opacity .5s,visibility 0s,background .5s}#etabli .in.actif{opacity:1;font-size:16px;background:var(--c)}.leve #etabli{display:none}
+.fiche.resume h2{margin-bottom:.36em}.fiche.resume .note{margin:-4px 0 10px;font-weight:700}.envoi{flex:none;padding:8px var(--pad) calc(var(--pad)*.8)}.fiche.resume .defile{padding:calc(var(--pad)*.8) var(--pad) 2px}.fiche .envoi .champ:only-of-type{border-radius:18px;padding:9px 18px 9px}.envoi .actes{margin-top:11px}.fiche.resume .envoi .note{margin:0}.point{display:grid;grid-template-columns:118px 1fr;column-gap:14px;align-items:baseline;margin-bottom:9px;border-radius:4px}.fiche.resume .point h3{margin:0;font-size:17px;color:var(--c)}.fiche.resume .point p{margin:0;font-size:17px;line-height:1.36;font-weight:500;overflow-wrap:anywhere}.point.neuf{animation:neuf 1.8s ease-out}@keyframes neuf{0%,40%{background:color-mix(in srgb,var(--c) 15%,#fff);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 15%,#fff)}}@media(max-aspect-ratio:95/100){.point{display:block;margin-bottom:13px}.fiche.resume .point h3{margin-bottom:1px}}@media(max-height:479px) and (min-aspect-ratio:95/100){#dire.atelier .vous{display:none}.fiche.resume h2{font-size:21px;margin-bottom:4px}.point{grid-template-columns:104px 1fr;margin-bottom:5px}.fiche.resume .point :is(h3,p){font-size:15px;line-height:1.3}.envoi{display:flex;gap:12px;align-items:stretch;padding-top:6px}.envoi>.champ,.envoi>.note{flex:1 1 0;min-width:0}.fiche .envoi .champ:only-of-type{padding:5px 15px}.fiche .envoi .champ{font-size:13px}.fiche .envoi .champ input{height:24px;margin-top:0;font-size:16px}.envoi .actes{flex:none;margin:0}.envoi [data-a=corriger]{display:none}}
 /* le verre est dessiné dans la scène ; ici, seulement le texte et les zones à toucher */
 /* le clavier d'un téléphone est ouvert : tout se lève d'autant. Voir leverPage(), dans verre.js */
 .leve :is(#c,#comp,#chat,.sug,#dire){translate:0 var(--leve)}.leve :is(#titre,#nav,#lien){opacity:0;visibility:hidden}.leve .champs{flex:0 1 auto}.leve .champ.grand{flex:0 1 108px}
@@ -200,6 +204,7 @@ button,textarea,a{font:inherit;color:inherit}button{cursor:pointer;border:0;bord
 <button id="present" type="button">Revenir au présent</button>
 <button id="annuler" type="button">Annuler</button>
 <button id="rejouer" type="button">Jouer</button>
+<div id="etabli" aria-hidden="true"></div>
 <div id="dire" aria-live="polite" inert></div>
 <form id="chat" autocomplete="off" inert><input id="q" type="text" maxlength="240" enterkeyhint="send" aria-label="Votre question"><button id="envoyer" type="submit" aria-label="Envoyer la question"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.8 9.2 10 4l5.2 5.2"/></svg></button></form>
 <div id="suggestions"></div>
@@ -529,6 +534,97 @@ const PARCOURS = [
 ];
 /* sa façon de travailler : pas de section pour elle, le géant le dit si on le lui demande */
 const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
+
+/* L'ATELIER : quand un visiteur parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape, chacun avec son outil et sa couleur.
+   La conversation suit la méthode STAR, comme les cartes des projets : la situation, l'objectif, les actions, le résultat. Voir src/atelier.js.
+   Avec l'IA, c'est elle qui pose les questions, avec les mots du visiteur. Celles d'ici servent à commencer, et quand l'IA ne répond pas.
+   nom : écrit sous le petit, et dans le résumé ; ou : où on en est, quand on reprend
+   demande : la question de l'étape ; encore : si on n'a pas eu de vraie réponse ; idees : des réponses à toucher, pour se lancer
+   attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
+   enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
+const ATELIER = {
+  quatre: 'Je me mets en quatre.', // c'est vrai : il se divise
+  etapes: [
+    {
+      nom: 'Situation',
+      ou: 'à la situation',
+      fo: 16, // une loupe
+      demande: 'Racontez-moi. Où en êtes-vous aujourd’hui\u00a0?',
+      encore: 'Dites-m’en un peu plus. Ça se passe comment, concrètement\u00a0?',
+      attend: 'Je regarde de près.',
+      idees: ['Je perds du temps', 'J’ai une idée d’appli', 'Mon site a vieilli'],
+      enc: [0.012, 0.03, 0.42],
+      enb: [0.3, 0.42, 0.95],
+      css: '#1c2fb8',
+    },
+    {
+      nom: 'Objectif',
+      ou: 'à l’objectif',
+      fo: 17, // une longue-vue
+      demande: 'Et dans l’idéal, vous aimeriez quoi\u00a0?',
+      encore: 'Si tout était possible, ça changerait quoi pour vous\u00a0?',
+      attend: 'Je regarde plus loin.',
+      idees: ['Gagner du temps', 'Avoir plus de clients', 'Je ne sais pas encore'],
+      enc: [0.86, 0.17, 0.01],
+      enb: [0.97, 0.5, 0.05],
+      css: '#b44300',
+    },
+    {
+      nom: 'Actions',
+      ou: 'aux actions',
+      fo: 18, // un marteau
+      demande: 'Pour y arriver, qu’est-ce qu’il faudrait pouvoir faire\u00a0?',
+      encore: 'Donnez-moi un exemple. Vous ouvrez l’outil, et ensuite\u00a0?',
+      attend: 'Je m’y mets.',
+      idees: ['Tout au même endroit', 'Que ça se fasse tout seul', 'Je ne sais pas encore'],
+      enc: [0.72, 0.01, 0.22],
+      enb: [0.97, 0.36, 0.3],
+      css: '#b0104f',
+    },
+    {
+      nom: 'Résultat',
+      ou: 'au résultat',
+      fo: 19, // une balance
+      demande: 'Et à quoi verrez-vous que c’est réussi\u00a0?',
+      encore: 'Dans six mois, qu’est-ce qui aura changé\u00a0?',
+      attend: 'Je pèse chaque mot.',
+      idees: ['Du temps gagné', 'Des clients contents', 'Je ne sais pas encore'],
+      enc: [0.16, 0.01, 0.5],
+      enb: [0.62, 0.3, 0.92],
+      css: '#5a1aa8',
+    },
+  ],
+  champ: ['Avec vos mots, même si c’est flou', 'Avec vos mots'], // dans la barre vide ; à droite, sur un petit téléphone
+  note: ['C’est noté.', 'Je vois.', 'D’accord.', 'Bien reçu.'], // quand l'IA n'est pas là pour reformuler
+  garde: 'Pas de souci, je garde vos mots.', // quand on le corrige
+  sais_pas: 'Pas grave, vous le verrez avec Ahmet.', // « je ne sais pas » est une bonne réponse
+  plus_tard: 'À voir avec Ahmet.', // et ce qui s'écrit alors dans le résumé
+  // à la fin, le géant ressort de l'eau avec le projet dans la main
+  tout: 'J’ai tout ce qu’il me faut. Je peux le transmettre à Ahmet\u00a0?',
+  reponses: ['Oui', 'Je relis d’abord'],
+  redemande: 'Je peux le transmettre à Ahmet\u00a0?', // après une correction
+  non: 'Pas de souci, je le garde ici. Un mot à changer\u00a0? Dites-le-moi.',
+  // la carte : le projet, et le mail du visiteur
+  titre: 'Votre projet',
+  mail: 'Votre mail, pour la réponse',
+  envoyer: 'Envoyer à Ahmet',
+  envoi: 'J’envoie…',
+  corriger: 'Corriger',
+  relire: ['Un mot à corriger\u00a0? Dites-le-moi', 'Un mot à corriger\u00a0?'], // dans la barre
+  corrige: 'Dites-moi ce qui n’est pas juste',
+  parti: { v: 'Transmis', d: 'Ahmet a votre projet. Il vous répondra par mail.' },
+  // si le serveur ne répond pas : le même texte part de la messagerie du visiteur
+  rate: 'Je n’arrive pas à joindre Ahmet d’ici. Envoyez-lui depuis votre messagerie, tout est déjà écrit.',
+  messagerie: 'Ouvrir ma messagerie',
+  objet: 'Mon projet, en quatre points',
+  bonjour: 'Bonjour Ahmet,\n\nVoici mon projet.',
+  copier: 'Rien ne s’ouvre\u00a0? Copier le texte',
+  copie: 'C’est copié. Collez-le dans un mail à ' + MAIL + '.',
+  // quand on part, et quand on revient
+  pause: 'On reprend quand vous voulez.',
+  reprendre: 'Reprendre mon projet',
+  transmettre: 'Transmettre mon projet',
+};
 
 /* SON TOUT PREMIER PROJET, caché : une goutte bizarre flotte dans le tunnel, à l'écart, et il nous y emmène (voir src/passe.js).
    an : l'année écrite au bout du voyage ; goutte : ce qu'il dit devant elle, avant de plonger ; arrivee : devant l'écran géant
@@ -1105,6 +1201,29 @@ const FLOUES = [
 ];
 const BESOIN =
   /\b(j ai (un |des |une |plein |trop |du |enormement )?(d )?(projets?|problemes?|besoin|soucis?|idees?|mal|envie)|je (cherche|voudrais|souhaite|souhaiterais|aimerais|dois|galere|perds|passe|reve|recopie|vends|gere|lance|monte|n arrive|ne (trouve|sais|peux|vois|comprends)|n ai)|je veux (un|une|que|creer|faire|lancer|refaire|avoir|automatiser)|il (me|nous) faut|on (a besoin|cherche|veut|voudrait|aimerait|perd|galere|n arrive|passe|recopie)|nous (avons|cherchons|voulons|perdons|sommes|voudrions)|mon (site|appli|application|client|equipe|entreprise|projet|probleme|commerce|magasin|restaurant|association|chef|stock)|ma (boite|boutique|societe|startup|page|clientele|compta)|mes (clients|ventes|equipes|mails|commandes|employes|factures|stocks|chiffres|donnees)|notre|nos|personne ne|plus personne|impossible de|problemes?|bloquee?|besoins?|soucis?)\b/;
+/* il dit clairement qu'il a un projet, une idée ou un problème : l'atelier s'ouvre tout de suite, sans demander à l'IA (voir atelier.js).
+   « Mon site est lent », « je perds deux heures par jour » : là, c'est l'IA qui tranche */
+const A_LUI = '(j ai|j aurais|on a|on aurait|nous avons|nous aurions) ',
+  UN_ = '(un |une |des |d autres |deux )(petite?s? |grosse?s? |gros |nouve\\w+ |autres? |vrai )*',
+  // « j'ai un projet », « on a une idée d'appli », et tout ce qui suit
+  IL_A = [
+    new RegExp(`^${A_LUI}${UN_}(projets?|idees?)\\b`),
+    // un problème, tout court, ou avec quelque chose qu'un outil peut aider
+    new RegExp(`^(${A_LUI})?${UN_}(problemes?|soucis?)( (avec|sur|dans) (mon|ma|mes|notre|nos) (site|appli\\w*|outils?|logiciels?|boutique|commerce|entreprise|boite|projet|clients?|stocks?|factures?|devis|commandes?|mails?|excel|tableaux?|planning|donnees)\\b.*)?$`),
+    /\b(reprendre|transmettre|envoyer|raconter|(vous |te )?parler de) (mon|notre) (projet|probleme|idee)\b/,
+  ],
+  IL_VEUT = [
+    // « un projet », « une idée d'appli »
+    new RegExp(`^${UN_}(projets?|idees?)( (d |de |pour |a |qui |sur |web|informatique|perso|pro).*)?$`),
+    // « je voudrais créer un site », « il nous faut un outil », « besoin d'une appli »
+    /\b(je (voudrais|veux|souhaite\w*|aimerais|cherche)|j (aimerais|ai (envie|besoin)|aurais (envie|besoin))|on (voudrait|veut|aimerait|cherche|a besoin)|nous (voudrions|voulons|souhaitons|aimerions|cherchons|avons besoin)|il (me|nous) (faut|faudrait)|^besoin)\b.*\b(cree\w*|faire faire|realiser|lancer|developper|refaire|construire|automatiser|moderniser|(un|une|mon|ma|notre|nos|mes) (\w+ )?(sites?|appli\w*|outils?|logiciels?|boutique|projets?))\b/,
+  ],
+  // il parle d'Ahmet, d'un poste ou d'un rendez-vous : ce n'est pas un projet à lui
+  PAS_LE_SIEN = /\b(ses|son|sa|ton|tes|votre|vos|ce|lui|ahmet|rendez vous|poste|cdi|cdd|stage|alternance|equipe|recrut\w+|embauch\w+|voir|jouer)\b/,
+  projetNet = (t) => {
+    const u = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    return IL_A.some((r) => r.test(u)) || (!/\?\s*$/.test(t) && !PAS_LE_SIEN.test(u) && IL_VEUT.some((r) => r.test(u)));
+  };
 const VOCAB = [
     ...new Set(
       (
@@ -1201,7 +1320,7 @@ function regles(t, brut) {
         recit &&
         !(
           ['rdv', 'heure', 'date', 'situation'].includes(id) ||
-          (id === 'tarif' && /\b(tarifs?|devis|tjm|combien)\b/.test(u))
+          (id === 'tarif' && /\b(tarifs?|(un|le|son|votre) devis|tjm|combien)\b/.test(u)) // « recopier des devis » raconte un problème
         )
       )
         break;
@@ -1256,6 +1375,7 @@ function comprendre(brut) {
     if (!/[a-z0-9]{2}/.test(r) || (/^(ca va|cava)?\W*$/.test(r) && !r)) return { id: 'salut' };
     t = r;
   }
+  if (projetNet(t)) return { id: 'probleme', net: true };
   let r = regles(t, brut);
   const n = t.split(' ').length;
   if (!r && n < 9) {
@@ -3245,9 +3365,9 @@ uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
 // avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
 uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
-// st : les sculptures, pieds et taille ; sd : de combien elles ont bougé
-uniform vec4 st[5];
-uniform vec3 sd[5];
+// st : les sculptures et les petits, pieds et taille ; sd : de combien ils ont bougé
+uniform vec4 st[10];
+uniform vec3 sd[10];
 uniform int nbr, nst;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
@@ -3302,7 +3422,8 @@ void main() {
     s += w*(fcv+u*fsv-P);
     t += w;
   }
-  for(int i = 0;i<5;i++)if(i<nst) {
+  for(int i = 0;i<10;i++) {
+    if(i>=nst)break;
     vec3 u = P-st[i].xyz;
     w = max(length(u.xz)-st[i].w, 0.)+max(abs(u.y-1.15*st[i].w)-1.25*st[i].w, 0.)+.03;
     w = 1./(w*w*w);
@@ -3878,22 +3999,24 @@ const regarde = (p, d = 1) => {
   E.lc[1] = clamp(y / 5, -1, 1);
 };
 /* boîte englobante et uniformes */
-/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point */
-function eclats() {
+/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point.
+   Q : sa tête, ou celle d'un petit (voir etabli.js) */
+function eclats(Q = E) {
   const { sin, cos } = Math,
-    ouv = Math.max(0.03, E.ouv), // même tassés, ils ne rentrent pas dans la tête
+    { cour, ph = 0 } = Q,
+    ouv = Math.max(0.03, Q.ouv), // même tassés, ils ne rentrent pas dans la tête
     eA = [],
     eB = [];
   for (let i = 0; i < 4; i++) {
     const f = i * 1.5708 + 0.55 + 0.22 * sin(i * 2.7),
       h = 0.75 + 0.05 * sin(i * 5.1),
-      bob = sin(T * (0.6 + 0.12 * i) + i * 2.1),
-      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
+      bob = sin((T + ph) * (0.6 + 0.12 * i) + i * 2.1),
+      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * ouv + cour * (0.15 + 0.05 * sin(i * 3.1)),
       haut =
         (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * ouv +
         0.012 +
-        E.cour * (0.03 + 0.05 * sin(i * 1.9)),
-      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
+        cour * (0.03 + 0.05 * sin(i * 1.9)),
+      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * ouv - cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
     eA.push(cos(f), sin(f), ecart, haut);
     eB.push(cos(a), sin(a), cos(h), sin(h));
   }
@@ -4365,7 +4488,7 @@ function viserVerre() {
     VB.haut = mix(VB.haut || y, y, 0.06);
     y = VB.haut;
   } else if (m === 'bas') {
-    w = Math.min(p ? W_ - 20 : clamp(W_ * 0.34, 480, 620), W_ - 24);
+    w = Math.min(p ? W_ - 20 : L.genre === 'atelier' ? clamp(W_ * 0.46, 520, 800) : clamp(W_ * 0.34, 480, 620), W_ - 24); // à l'atelier, on a plus à écrire
     h = W_ > 1500 ? 60 : H_ < 480 ? 46 : 54;
     y = H_ - (p ? 8 : 20) - h / 2;
     if (sousReponse()) y = H_ - (p ? 8 : 14) - 44 - 11 - h / 2;
@@ -4410,7 +4533,7 @@ function viserVerre() {
 }
 /* sous une réponse, la barre monte un peu : il y a la place pour les suggestions.
    Une carte ouverte par le menu garde toute sa hauteur ; ouverte par un message (dem), elle leur laisse une ligne */
-const sousReponse = () => (L.genre === 'mot' || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
+const sousReponse = () => (L.genre === 'mot' || L.genre === 'atelier' || ATE.rite || ATE.demande || (L.genre === 'fiche' && !!L.R?.dem)) && H_ >= 480;
 function mesurerVerre() {
   VB.g.slice(1).forEach((s) => {
     if (!s.e) return;
@@ -5782,6 +5905,7 @@ const GT = [
   },
   { id: 'rdv', nom: 'Rendez-vous', ...NUIT, fo: 7, css: '#3b1596', n: 4 },
   { id: 'question', nom: '', ...NUIT, fo: 0, css: '#3b1596', n: 3 },
+  { id: 'resume', nom: ATELIER.titre, enc: ATELIER.etapes[0].enc, enb: ATELIER.etapes[3].enb, css: ATELIER.etapes[0].css, fo: 0, n: 2, resume: true }, // voir atelier.js
 ];
 GT.forEach((g, i) =>
   Object.assign(g, {
@@ -5963,6 +6087,7 @@ const rincer = (v = 0.7) => Object.assign(E, { qv: v, qc: 0, haut: 6 });
 /* il obéit au dernier ordre : ce qu'il était en train de faire s'arrête là, et la suite repart d'où il est */
 function couper() {
   cesser();
+  ATE.demande = false;
   if (!L.occ) return;
   TL = TL.filter((a) => a.fil !== L.fil);
   fil = 0;
@@ -6165,7 +6290,8 @@ function arriver(R, av, v) {
 }
 let dernier = null;
 function cadrer(R) {
-  if (R.genre === 'attente') {
+  if (R.genre === 'atelier') cadreEtabli();
+  else if (R.genre === 'attente') {
     cadreSol();
     E.hkT = 1.12;
   } else if (R.genre === 'mot') cadreMot(R.v, hauteurParole(R));
@@ -6201,6 +6327,7 @@ function lever(R, d) {
       sNote(R.g.n + 2, 0.05);
       const de = gde(R.id),
         carte = de?.q ? R.id : de?.jalons?.[0].carte; // un projet, ou un parcours qui commence par un projet
+      if (de?.resume) return; // son étoile : voir etabli.js
       if (carte) return void (VOY.carte = carte); // sa sculpture à lui : voir sculptures.js
       E.fo = R.fo ?? R.g.fo;
       E.fgc = 1;
@@ -6235,6 +6362,7 @@ function resculpter(s) {
   });
 }
 function ouvrir(id) {
+  if (id === 'noir') return commencer(); // pas de formulaire : on en parle. Voir atelier.js
   if (L.id === id && !L.sort) return false; // il y va déjà, ou il y est
   entendu();
   couper();
@@ -6244,14 +6372,15 @@ function ouvrir(id) {
     k = p && id[0] === 'p' ? ['projet', id.slice(1)] : [FICHES[id] || id];
   const R = { id, genre: 'fiche', g: gde(id), fo: gde(id).fo };
   LUES.add(cleDe(...k));
-  // un projet, ou « Votre problème » à sa place au bout du tunnel : deux pastilles sous la barre mènent aux voisins
-  R.pas = projet || (id === 'noir' && (vue === 'projets' || feuillette));
+  // un projet : deux pastilles sous la barre mènent aux voisins
+  R.pas = projet;
   proposer(R.pas && enVerre() ? PAS_ : suitesDe(...k));
   if (R.pas && (R.dem = enVerre())) R.dim = mesure(R);
   return devenir(R);
 }
 function fermer(suite) {
   if (!L.id || L.sort) return;
+  if (L.genre === 'atelier') return quitterAtelier(suite);
   if (L.genre === 'attente' || VB.envoi) oublier();
   if (L.occ) {
     couper();
@@ -6304,6 +6433,7 @@ function fermer(suite) {
     marque();
     compo(false);
     apres(1.1, retour_);
+    if (R.id === 'resume' && enCours()) proposer(suitesDe('probleme')); // refermée sans l'envoyer
     if (typeof suite === 'function') suite();
     else if (g.q && vue === 'projets' && !E.invite) {
       E.invite = 1;
@@ -7087,11 +7217,11 @@ function entendu() {
 /* ---- son allure ----
    Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
 const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
-const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || VOY.attend > 0 || (VOY.route && !L.id)));
+const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || VOY.attend > 0 || (VOY.route && !L.id)));
 function allure(s) {
   if (!occupe()) ALLURE.clics = 0;
   const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
-    pose = L.occ || VOY.attend > 0 || scene === 'remonte',
+    pose = L.occ || ATE.rite || VOY.attend > 0 || scene === 'remonte',
     c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
@@ -7136,10 +7266,7 @@ function regard(dt) {
   attention(dt);
   if (cibleR) c = cibleR();
   else if (frappe > 0)
-    c =
-      L.id === 'noir'
-        ? [E.bc[0], E.bc[1], 2]
-        : mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
+    c = mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.2);
   // une sculpture vient de sortir : il la regarde
   else if (E.neuve > 0) c = [E.fc[0], E.fc[1] + E.fs.v, E.fc[2] + 1.2];
   // un projet qui ne s'est pas terminé : il le regarde, puis lève les yeux vers le visiteur
@@ -7234,6 +7361,7 @@ function pas(dt, eauAussi = true) {
   for (let i = 0; i < n; i++) vivre(dt / n, pose);
   vieDesGouttes(dt);
   sculpter(dt);
+  vivreEtabli(dt);
   tombe(dt);
   if (E.f === 'nage' && E.oy > -1 && (E.sil = (E.sil || 0) + dt) > 0.12) {
     E.sil = 0;
@@ -7244,7 +7372,7 @@ function pas(dt, eauAussi = true) {
     onde(rr(1.2, 6), -1.2, 0.6, 0.8);
     onde(AB[0][3][0].v, AB[0][3][2].v, 0.4, 1);
   }
-  if (scene === 'atelier' && !L.id && !L.occ && !document.hidden) {
+  if (scene === 'atelier' && !L.id && !L.occ && !ATE.demande && !ATE.rite && !document.hidden) {
     repos += dt;
     if (repos > (seuls ? 26 : 20) && !calme && !$('q').value) {
       repos = 0;
@@ -7369,13 +7497,14 @@ function tombe(dt) {
   if (!AV.length) return;
   for (const g of AV) {
     g.V[1] -= 9.2 * dt;
-    g.P[1] += g.V[1] * dt;
+    for (let i = 0; i < 3; i++) g.P[i] += g.V[i] * dt;
     g.e[1] = clamp(g.V[1] * 0.055, -0.62, 0);
     if (g.P[1] < 0) {
       g.fin = 1;
-      onde(g.P[0], g.P[2], 0.34, -17);
-      teinte(g.P[0], g.P[2], 0.55, -5);
-      sGoutte(320 + rnd() * 520, 0.08);
+      const f = Math.min(1, g.r / 0.09); // les éclats du marteau sont bien plus petits que la pluie
+      onde(g.P[0], g.P[2], 0.34, -17 * f);
+      teinte(g.P[0], g.P[2], 0.55 * f, -5);
+      sGoutte(320 + rnd() * 520, 0.08 * f);
       if (rnd() < 0.6) sNote((rnd() * 7) | 0, 0.04);
     }
   }
@@ -7528,6 +7657,7 @@ function dessine() {
       pt: LUM.pt,
     },
     so = LUM.soi * (1 - 0.86 * LUM.ecl);
+  mesurerPetits();
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
     llo = lampe ? [lx0 + Math.min(0, lx) - 0.95, LA.at[1] - l - 2.2, LA.at[2] - 0.85] : [0, 0, 900],
@@ -7548,10 +7678,12 @@ function dessine() {
       nacre: LUM.nacre,
       soi: so,
     },
+    sous = f.hi[1] < -0.05, // il est tout entier sous l'eau (voir atelier.js) : il ne reste que la lampe à dessiner
     R = (m) => {
-      const a = boite(f.lo, f.hi, m);
+      const a = sous ? [0, 0, 0, 0] : boite(f.lo, f.hi, m);
       if (!lampe) return a;
       const b = boite(llo, lhi, m);
+      if (sous) return b;
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     };
   const lettres = (mir) => {
@@ -7570,7 +7702,7 @@ function dessine() {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // les plus lointaines d'abord : elles se perdent dans la brume, et celles qu'on dépasse s'effacent tout près de nous
-      const E_ = (AV.length ? GT.concat(AV) : GT).filter(
+      const E_ = (AV.length || ETAB.G.length ? GT.concat(AV, ETAB.G) : GT).filter(
         (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && g.P[2] < C.z - 0.9 && g.P[2] > -58,
       );
       for (const g of E_.sort((a, b) => a.P[2] - b.P[2])) {
@@ -7607,6 +7739,7 @@ function dessine() {
   dessinerSculptures(U0, UE, 1, rh, false);
   uni('etr', U0, UE, { mir: 1, passe: 0, precone: 0, px: 2 / (rh * C.F), cad: R(1), TC: T_.c.t });
   carre('etr');
+  dessinerPetits(U0, UE, 1, rh);
   dessinerSculptures(U0, UE, 1, rh, true);
   encres(1, rh);
   gl.depthMask(false);
@@ -7666,6 +7799,7 @@ function dessine() {
   dessinerSculptures(U0, UE, 0, ih, false);
   uni('etr', U0, UE, { passe: 0, precone: flott ? 1 : 0, px: 2 / (ih * C.F), cad: R(0), TC: T_.c.t, tcs: [dw, dh] });
   carre('etr');
+  dessinerPetits(U0, UE, 0, ih);
   dessinerSculptures(U0, UE, 0, ih, true);
   gl.depthMask(false);
   encres(0, ih);
@@ -8056,7 +8190,7 @@ const body = document.body,
   comp = $('comp'),
   jauge = $('mesure'),
   ech = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const R_ = { mots: '', css: null };
+const R_ = { mots: '' };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
@@ -8083,7 +8217,7 @@ const jalonDe = (e, a) =>
   `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3>` +
   (a && e.accroche ? `<p>${fr_(e.q)}</p><p class="dit">${fr_(e.accroche)}</p>` : `<p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`);
 /* ces cartes se lisent en faisant défiler : un projet, son parcours */
-const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
+const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons || gde(R.id)?.resume);
 function contenu(R) {
   const id = R.id,
     g = gde(id) || R.g,
@@ -8111,11 +8245,7 @@ function contenu(R) {
         pas,
       )
     );
-  if (id === 'noir')
-    return (
-      h('Racontez-\u2060moi votre problème') +
-      `<form style="--encre:${co}"><label class="champ" for="mots"><textarea id="mots" aria-label="Votre problème" placeholder="Avec vos mots, même si c’est flou." rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
-    );
+  if (g.resume) return contenuResume(h, lire); // voir atelier.js
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
     return (
@@ -8136,11 +8266,11 @@ const lienMail = (m, sujet) =>
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 // le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
 const sousMenu = () => (portrait() ? 0 : clamp((H_ - 640) * 0.2, 0, 30));
-const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
+const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' + (R.id === 'resume' ? ' resume' : '') : R.id);
 function mesure(R) {
   const p = portrait(),
     // le calendrier a besoin d'un peu plus de large quand la fenêtre est étroite
-    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
+    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' || (R.id === 'resume' && H_ < 480) ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
@@ -8155,7 +8285,7 @@ function mesure(R) {
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
+    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q || R.id === 'resume' ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
   if (rdv) ajusterCal(place(R.dem && H_ >= 760));
   const entiere = jauge.querySelector('.agenda')
     ? 700
@@ -8220,10 +8350,9 @@ function montrer(R) {
   inviter();
   bords(comp.querySelector('.defile'));
   comp.inert = false;
-  if (R.id === 'noir' && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
-  else if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
-  if (R.id === 'noir') taper(true);
+  if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'rdv') montrerRdv();
+  if (R.id === 'resume') montrerResume();
 }
 /* ---- son parcours : la sculpture suit l'étape qu'on lit ---- */
 let lue = 0;
@@ -8289,7 +8418,6 @@ function marque() {
     .forEach((b) =>
       b.setAttribute('aria-pressed', b.dataset.k === (L.id || (vue === 'projets' ? 'projets' : ''))),
     );
-  if (!L.id) R_.css = R_.mots ? R_.css : null;
 }
 let retourDe = null;
 const retour_ = () => {
@@ -8302,6 +8430,11 @@ comp.addEventListener('click', (e) => {
   if (b.dataset.a === 'fermer') fermer();
   else if (b.dataset.a === 'noir') ouvrir('noir');
   else if (b.dataset.a === 'jouer') rejouer(); // voir trouvaille.js
+  else if (b.dataset.a === 'corriger') {
+    // on le dit dans la barre : voir atelier.js
+    champQ.placeholder = ATELIER.corrige;
+    champQ.focus({ preventScroll: true });
+  } else if (b.dataset.a === 'messagerie') setTimeout(parMessagerie, 120);
   else if (b.dataset.a === 'lire') {
     const d = comp.querySelector('.defile'),
       y = d.scrollTop,
@@ -8324,13 +8457,7 @@ comp.addEventListener('click', (e) => {
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
-  e.target.id === 'reserver' ? reserver() : confier();
-});
-comp.addEventListener('input', (e) => {
-  if (e.target.id === 'mots') {
-    R_.mots = e.target.value;
-    taper();
-  }
+  e.target.id === 'reserver' ? reserver() : envoyerProjet(); // voir rdv.js et atelier.js
 });
 /* l'horloge tourne jusqu'à l'heure choisie */
 function reglerHorloge(h, m) {
@@ -8349,104 +8476,6 @@ function reglerHorloge(h, m) {
     E.heure = [mix(a[0], y0, e), mix(a[1], y1, e)];
   });
 }
-/* chaque mot écrit remue la matière et y met de la couleur */
-function couleurDe(t) {
-  let h = 2166136261;
-  for (const c of t.toLowerCase().replace(/[^a-zà-ÿ0-9]/g, '')) {
-    h ^= c.charCodeAt(0);
-    h = Math.imul(h, 16777619);
-  }
-  h >>>= 0;
-  const H = (218 + ((h % 1000) / 1000) * 172) % 360,
-    H2 = (() => {
-      let k = (H + ((h >> 10) & 1 ? 48 : -48) + 360) % 360;
-      return k > 34 && k < 216 ? (k < 125 ? 28 : 222) : k;
-    })(),
-    lin = (h, s, l) => {
-      const f = (n) => {
-        const k = (n + h / 30) % 12,
-          a = s * Math.min(l, 1 - l);
-        return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-      };
-      return [f(0), f(8), f(4)].map((v) => Math.pow(v, 2.3) * 1.05);
-    };
-  return {
-    enc: lin(H, 0.92, 0.4),
-    enb: lin(H2, 0.88, 0.6),
-    css: `hsl(${H.toFixed(0)} 82% ${H < 40 ? 31 : 35}%)`,
-  };
-}
-function taper(debut) {
-  if (E.quan < 0.5) return;
-  const n = R_.mots.trim().length,
-    c = couleurDe(R_.mots),
-    k = clamp(n / 70);
-  frappe = 1.2;
-  if (L.id !== 'noir') return;
-  for (let i = 0; i < 3; i++) {
-    E.enb[i] = mix(NOIR.enb[i], c.enb[i], k);
-    E.enc[i] = mix(NOIR.enc[i], c.enc[i] * 0.8, k * 0.35);
-  }
-  E.sepa = mix(0.35, 0.72, k);
-  if (debut) return;
-  E.agit = Math.min(0.8, E.agit + 0.16);
-  E.tou = [E.fc[0] + rr(-0.6, 0.6), E.fc[1] + rr(0.8, 1.7) * E.fs.v, E.fc[2] + 0.6, 0.5];
-  if (n % 3 === 1) sGoutte(260 + rnd() * 340, 0.05);
-  if (n % 12 === 1) onde(E.fc[0], E.fc[2] + 1, 0.5, 5);
-}
-/* il a compris : la lumière revient, la matière prend forme */
-function confier() {
-  if (L.occ || L.id !== 'noir') return;
-  const t = R_.mots.trim(),
-    c = t ? couleurDe(t) : encreAuHasard(),
-    o = L.R.g,
-    g = gde('question');
-  R_.css = t ? c.css : null;
-  o.m = 'absent';
-  o.r = 0;
-  Object.assign(g, {
-    enc: [...c.enc],
-    enb: [...c.enb],
-    css: c.css,
-    noir: 0,
-    fo: 7,
-    m: 'dedans',
-    q: null,
-    plis: undefined,
-    rh: 0.4,
-  });
-  const R = { id: 'rdv', genre: 'fiche', g, fo: 7 };
-  occuper();
-  cacher();
-  E.fgc = 0;
-  E.agit = 1;
-  LT.meca += 1;
-  sVoix([0, 2, 4], 0.07);
-  jour();
-  E.wc = 1.16;
-  apres(1, () => (E.wc = 1));
-  teindre(g, 1.1);
-  [0, 2, 4, 6].forEach((k, i) => sNote(k, 0.05, 0.25 + i * 0.15));
-  L.id = 'rdv';
-  L.R = R;
-  marque();
-  L.dim = mesure(R);
-  apres(0.55, () => {
-    cadreComp();
-    placer(0.55);
-    sPlouf(0.16);
-  });
-  apres(0.95, () => {
-    E.fo = 7;
-    E.fgc = 1;
-    reglerHorloge(10, 10);
-  });
-  apres(1.55, () => {
-    montrer(R);
-    L.occ = false;
-  });
-}
-
 /* ---- les gouttes et la fenêtre sont de vrais boutons ----
    Une goutte au loin : il nage jusqu'à elle. Une fenêtre : il l'avale, et c'est sa carte qui s'ouvre.
    Un doigt qui glisse fait avancer dans le tunnel, il n'ouvre rien (voir traversee.js) */
@@ -8643,6 +8672,7 @@ function etiquettes() {
   collerVerre();
   for (const g of visibles) suivreBoule(g);
   dessinerJeu(); // le passé : voir passe.js
+  nommerPetits(); // l'atelier : voir etabli.js
   const v = enVoyage();
   if (v !== REPERES.v) {
     REPERES.classList.toggle('in', (REPERES.v = v));
@@ -8828,6 +8858,7 @@ addEventListener(
 cv.addEventListener('pointerdown', () => {
   if (scene !== 'atelier') return;
   repos = 0;
+  if (L.id === 'atelier' && toucherPetit()) return; // voir etabli.js
   const q = pj(CORDE()),
     l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   if (
@@ -8895,7 +8926,7 @@ addEventListener(
   (e) => {
     const ecrit =
       matchMedia('(pointer:coarse)').matches && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
-    appui = L.id && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null;
+    appui = L.id && L.genre !== 'atelier' && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null; // à l'atelier, on ne perd pas sa conversation pour un clic à côté
   },
   true,
 );
@@ -8920,8 +8951,7 @@ cv.addEventListener('pointermove', () => {
   const q = pj(CORDE()),
     l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   cv.style.cursor =
-    !L.id &&
-    (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
+    (!L.id && (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)) || (L.id === 'atelier' && petitSous())
       ? 'pointer'
       : '';
 });
@@ -9231,7 +9261,7 @@ function accoster(g) {
   sGoutte(520, 0.1);
   [0, 2].forEach((k, i) => sNote(g.n + k, 0.045, i * 0.09));
   if (g.noir) {
-    dire('Le prochain, c’est peut-être le vôtre.', [['Raconter mon problème', 'noir']]);
+    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : 'Raconter mon problème', 'noir']]);
     VOY.mot = true;
   }
   if (clavier && VOY.clavier) (g.s || g.b).focus({ preventScroll: true });
@@ -9693,16 +9723,17 @@ function sculpter(dt) {
 }
 /* les plus lointaines d'abord ; devant : celles qui sont entre lui et nous. Lui se dessine entre les deux */
 const visiblesScu = () =>
-  SCU.filter((S) => S.vu && S.P[2] < C.z - 1.4)
+  [...SCU, ...ETAB.O, ETAB.E, ETAB.B]
+    .filter((S) => S.vu && S.P[2] < C.z - 1.4)
     .sort((a, b) => a.P[2] - b.P[2])
     .slice(-5);
 /* leurs programmes : un seul pour toutes, ou un par sculpture sous Windows, qui les prépare bien plus vite ainsi */
 const laquelle = (g) => (g.noir ? 0 : g.fo),
-  progScu = (g) => (DX || g.jeu ? 'scu' + laquelle(g) : 'scu'), // le Tetris a toujours le sien, à part : voir trouvaille.js
+  progScu = (g) => (g.outil ? progOutil(g.fo) : DX || g.jeu ? 'scu' + laquelle(g) : 'scu'), // le Tetris a toujours le sien, à part : voir trouvaille.js
   SCULPTEES = () => (DX ? ETAPES.filter((g) => !g.jeu).map((g) => [progScu(g), seule(FSCU, laquelle(g))]) : [['scu', FSCU]]);
 function dessinerSculptures(U0, UE, mir, h, devant) {
   for (const S of visiblesScu()) {
-    if (S.P[2] > (S.c ? 9 : E.z) !== devant) continue;
+    if ((S.g.outil || S.P[2] > (S.c ? 9 : E.z)) !== devant) continue; // un outil passe toujours après les petits : on les voit à travers la loupe
     const [x, y, z] = S.P,
       s = S.s,
       r = 1.04 * s,
@@ -9727,31 +9758,36 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       enb: g.enb,
       acc: g.acc || g.enb,
       ...(g.acc2 && { acc2: g.acc2 }),
-      quan: 1,
+      quan: S.q ?? 1,
+      mn_: S.mn || 0,
+      hr_: S.hr || 0,
       sepa: 0.5,
       haut: 5.6,
       plis: 0.6,
       amb: 1,
       soi: UE.soi,
       zero: 0,
+      ...(g.fo > 19 && encresDe(S)), // la boule et l'étoile : voir etabli.js
     });
     carre(progScu(g));
   }
 }
-/* de combien chacune a bougé depuis l'image d'avant */
+/* de combien chacune a bougé depuis l'image d'avant, et les petits avec elles (voir etabli.js) */
 function sculpturesMobiles() {
-  const st = new Float32Array(20),
-    sd = new Float32Array(15);
+  const st = new Float32Array(40),
+    sd = new Float32Array(30);
   let n = 0;
-  for (const S of SCU) {
-    const p = [...S.P, S.s];
-    if (S.vu && S.P[2] < C.z - 1.4 && n < 5) {
+  const suivre_ = (S, p) => {
+    if (S.vu && p[2] < C.z - 1.4 && n < 10) {
       st.set(p, n * 4);
       if (S.A) sd.set([0, 1, 2].map((i) => p[i] - S.A[i]), n * 3);
       n++;
     }
     S.A = S.vu ? p : null;
-  }
+  };
+  for (const S of SCU) suivre_(S, [...S.P, S.s]);
+  for (const S of [...ETAB.O, ETAB.E, ETAB.B]) suivre_(S, [...S.P, S.s]);
+  for (const Q of ETAB.P) suivre_(Q, [Q.X[0].v, Q.X[1].v + Q.saut.v, Q.X[2].v, 1.32 * Q.h.v]);
   return { st, sd, nst: n };
 }
 
@@ -9783,6 +9819,7 @@ function dire(t, acts = [], bas = false, sr = '', bas_ = false) {
     M = t.split(' ');
   e.innerHTML = '';
   e.classList.toggle('bas', bas);
+  e.classList.remove('atelier');
   e.classList.toggle('long', !bas && phraseLongue(t));
   if (sr) {
     const s = document.createElement('span');
@@ -9851,7 +9888,11 @@ function placerParole() {
   e.style.setProperty('--dt', (t.offsetTop + n * k + (p ? 14 : H_ < 480 ? 10 : 26)).toFixed(0) + 'px');
   e.style.setProperty(
     '--dl',
-    (p
+    (L.genre === 'atelier'
+      ? p
+        ? W_ - 2 * m
+        : clamp(W_ * 0.5 - m - H_ * 0.12, 230, 520) // à gauche de la lampe : voir atelier.js
+      : p
       ? e.classList.contains('bas')
         ? vue === 'projets'
           ? W_ - 40
@@ -9861,7 +9902,7 @@ function placerParole() {
         ? Math.min(300, (W_ - 480) / 2 - m - 18)
         : H_ < 480
           ? W_ * 0.27
-          : clamp(((pj([LA.at[0] - 1.05, 5, LA.at[2]], CT)[0] / asp + 1) / 2) * W_ - m - 22, 275, 430)
+          : clamp(((pj([LA0[0] - 1.05, 5, LA0[2]], CT)[0] / asp + 1) / 2) * W_ - m - 22, 275, 430)
     ).toFixed(0) + 'px',
   );
   VB.mini = 0;
@@ -9896,7 +9937,7 @@ function barre(m) {
 /* ce qu'on lit dans la barre vide. Devant le calendrier, il dit qu'on peut aussi lui parler */
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
-  champQ.placeholder = libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */
@@ -10563,7 +10604,7 @@ const REP = {
     d: `Je vous en montre ${FEN.length} ici. Il y en a d’autres sur son GitHub.`,
     act: [VOIR.projets, VOIR.github],
   }),
-  probleme: (a, q) => ({ ouvre: 'noir', mots: q.trim().split(/\s+/).length >= 5 ? q.trim() : '' }),
+  probleme: (a, q) => ({ fait: () => commencer(q) }), // voir atelier.js
   // les petites questions
   heure: () => {
     const d = new Date();
@@ -10828,6 +10869,7 @@ const FAITS = new Set('age_ahmet langues permis telephone linkedin github salair
 /* un ordre ou un mot-clé tout court (« ses projets », « danse », « deviens rouge »), sans faute à deviner */
 function evident(r, q) {
   if (r.ici) return true; // le calendrier est ouvert : voir suiteRdv(), dans rdv.js
+  if (r.net) return true; // « j'ai un projet » : voir projetNet(), dans cerveau.js
   if (r.id === 'inconnu') return false;
   if (TOUJOURS.has(r.id)) return true;
   const M = plat(q).split(/[^a-z0-9+#]+/).filter(Boolean);
@@ -10977,6 +11019,13 @@ function demander(txt, sur = false, de) {
   const avale = champQ.value.trim() === q; // sinon, elle ne vient pas de la barre
   if (avale) avaler();
   entendu();
+  if (repondreAuGeant(q, sur, de)) return; // « je peux le transmettre à Ahmet ? » : voir atelier.js
+  // à l'atelier, tout ce qu'on écrit parle du projet, sauf si on demande à partir. Devant le résumé, ses mots le corrigent
+  if (parler_ici() && sur !== true) {
+    if (/^(stop|quitter?|sortir|annuler?|retour|fermer?|arreter?|on arrete|laisse tomber|plus tard)\W*$/.test(plat(q))) return fermer();
+    if (L.id === 'atelier' && /^(on )?(recommenc\w+|repart\w*|reprend\w*)( tout)?( (a|de) zero| (depuis|du) (le )?debut)?\W*$/.test(plat(q))) return recommencer();
+    if (L.id === 'atelier' || !evident(comprendre(q), q)) return parler(q, de);
+  }
   couper(); // on lui demande autre chose : il change de cap tout de suite
   oublier();
   Object.assign(HUM, { n: 'curieux', t: 3 }); // une question : il est tout ouïe, jusqu'à ce qu'il réponde
@@ -11143,6 +11192,8 @@ function agir(k, b) {
   }
   if (k === 'sortir') return sortir();
   if (k === 'passe') return versLePasse();
+  if (k === 'copier') return copierResume(); // ces deux-là : voir atelier.js
+  if (k === 'envoi') return ouvrirEnvoi(null, true);
   if (k === 'jouer') return rejouer(); // ces deux-là : voir trouvaille.js
   if (k === 'trouvaille') return voirTrouvaille();
   if (k === 'fermer') {
@@ -11337,6 +11388,7 @@ const LUES = new Set(), // ce qu'il a déjà raconté : on ne le repropose pas
 function texteDe(k) {
   const [id, x] = k.split(':');
   if (id === 'dit') return x; // une phrase, telle quelle
+  if (id === 'probleme' && enCours()) return ATE.i > 3 ? ATELIER.transmettre : ATELIER.reprendre; // voir atelier.js
   return id === 'projet' ? `C’est quoi, ${PROJETS[x]?.t} ?` : id === 'techno' ? `Et ${x} ?` : QUESTIONS[id];
 }
 /* ce qu'ouvre un bouton, dit comme une question */
@@ -11354,8 +11406,9 @@ function suitesDe(id, x, act = []) {
   const s = SUITES[id],
     [un, deux] = act.map((a) => cleActe(a[1])),
     S = (typeof s === 'function' ? s(x) : s) || [],
-    P = [...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
-    vu = (k) => LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
+    projet = enCours(), // il a commencé à raconter un projet : on peut toujours y revenir
+    P = [...(projet ? ['probleme'] : []), ...S.slice(0, 1), ...(texteDe(deux || '') ? [deux] : []), ...S.slice(1), ...D_ABORD],
+    vu = (k) => !(projet && k === 'probleme') && LUES.has(k.startsWith('techno:') ? cleDe('techno', k.slice(7)) : k),
     V = [...new Set(P)].filter((k) => k !== un),
     R = [...V.filter((k) => !vu(k)), ...V.filter(vu)]; // s'il a tout lu, on recommence
   return R.slice(0, 4).map((k) => (k[0] === '?' ? { t: k.slice(1), ia: true } : { t: texteDe(k), k }));
@@ -11439,7 +11492,7 @@ VB.g.slice(1, 5).forEach((s, i) => {
   b.onfocus = () => (s.surC = 1);
   b.onblur = () => (s.surC = 0);
   s.e = b;
-  s.q = { t: texteDe(D_ABORD[i]), k: D_ABORD[i] };
+  s.q = { t: QUESTIONS[D_ABORD[i]], k: D_ABORD[i] };
   ecrireSug(s);
   $('suggestions').append(b);
 });
@@ -12212,7 +12265,7 @@ function dessinerCalendrier() {
 
 /* ---- le panneau ---- */
 function contenuRdv(co, h, fin) {
-  const c = R_.css || co,
+  const c = co,
     m = R_.mots.trim(),
     tete = (t) => `<div class="tete">${h(t, c)}${fin()}</div>`,
     note = RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : '',
@@ -12429,7 +12482,7 @@ function reserve(t, la) {
 comp.addEventListener('input', (e) => {
   if (e.target.id === 'rmot') {
     R_.mots = e.target.value;
-    taper();
+    frappe = 1.2; // il regarde ce qu'on écrit
   }
   if (e.target.id === 'rmail') {
     RDV.mail = e.target.value;
@@ -12482,6 +12535,1568 @@ async function rdvTexte() {
     if (r === 'pris') $('tt').selectedOptions[0].remove();
     $('tnote').textContent = r === 'pris' ? 'Ce moment vient d’être pris. Choisissez-en un autre.' : RATES[r];
   };
+}
+
+/* ================= L'ÉTABLI : quatre petits géants, leurs outils, et la boule =================
+   Quand on lui raconte un projet, il se met en quatre : voir atelier.js. Ici, seulement ce qu'on voit.
+   Les outils et la boule ont leur programme à part, comme le Tetris (voir trouvaille.js) : le reste du site n'en dépend pas, et ils se préparent une fois la page ouverte.
+   Les petits, eux, passent par le programme du géant, dessiné quatre fois de plus avec d'autres mesures. Il est à la limite de ce qu'un iPhone
+   sait préparer (voir README) : on ne lui ajoute rien */
+
+/* ---- les outils ----
+   16 une loupe, 17 une longue-vue, 18 un marteau et son bloc (mn_ est son angle : 0, il est droit ; 1, il touche le bloc), 19 une balance.
+   mn_ : où en est leur geste ; hr_ : avec quelle force. Les deux viennent de vivreEtabli().
+   20 une étoile, ce que devient le projet ; 21 la boule, le projet qui se forme. Ces deux-là ont les encres des quatre étapes : voir quatre() */
+const FSCU_O = (() => {
+  let S = FSCU;
+  const r = (a, b) => {
+    if (S.split(a).length !== 2) throw Error('établi : ' + a);
+    S = S.replace(a, () => b);
+  };
+  S =
+    S.slice(0, S.indexOf('float cadeau(')) +
+    `mat2 tour(float a) {
+  return mat2(cos(a), -sin(a), sin(a), cos(a));
+}
+// un cylindre couché sur x, de a à b
+float tube(vec3 p, float a, float b, float r, float c) {
+  vec2 q = vec2(length(p.yz)-r, abs(p.x-.5*(a+b))-.5*(b-a))+c;
+  return min(max(q.x, q.y), 0.)+length(max(q, 0.))-c;
+}
+float verre_ = 9.;
+float loupe(vec3 p, out float e) {
+  p -= vec3(.36, -.05, 0.);
+  p.xy = tour(.34+.05*sin(ft*1.1)+.16*hr_*sin(mn_))*p.xy;
+  p.y -= .05*hr_*sin(mn_*2.);
+  float d = cap(p, vec3(0., -.1, 0.), vec3(0., .42, 0.), .125, .095);
+  e = cap(p, vec3(0., .46, 0.), vec3(0., .60, 0.), .072, .072);
+  vec3 q = p-vec3(0., 1.18, 0.);
+  float l = length(q.xy);
+  d = min(d, length(vec2(l-.56, q.z*.8))-.088);
+  verre_ = max(l-.54, abs(q.z)-.020+.03*l*l);
+  return d;
+}
+float longuevue(vec3 p, out float e) {
+  vec3 q = p;
+  float s = 2.0944, a = atan(q.z, q.x)+.5;
+  a = mod(a+s*.5, s)-s*.5;
+  q.xz = length(q.xz)*vec2(cos(a), sin(a));
+  e = min(cap(q, vec3(.03, 1.0, 0.), vec3(.50, -.1, 0.), .045, .058), length(p-vec3(0., 1.04, 0.))-.125);
+  p.y -= 1.20;
+  p.xz = tour(-.30+.10*sin(ft*.7)+.42*hr_*sin(mn_))*p.xz;
+  p.xy = tour(.38+.04*sin(ft*.9)+.12*hr_*sin(mn_*1.7))*p.xy;
+  float d = tube(p, -.74, -.18, .115, .03);
+  d = min(d, tube(p, -.30, .34, .155, .03));
+  d = min(d, tube(p, .20, .84, .200, .04));
+  d = max(d, -tube(p, .72, .99, .150, .02));
+  e = min(e, min(tube(p, -.24, -.14, .172, .02), tube(p, .28, .38, .222, .02)));
+  e = min(e, tube(p, -.84, -.70, .140, .03));
+  return d;
+}
+float marteau(vec3 p, out float e) {
+  // le bloc s'écrase un peu à chaque coup : hr_
+  p.x = -p.x;
+  float d = bte(p-vec3(-.30, .20-.03*hr_, 0.), vec3(.27+.03*hr_, .26-.04*hr_, .27+.03*hr_), .055);
+  p -= vec3(.52, .06, 0.);
+  p.xy = tour(mn_)*p.xy;
+  e = cap(p, vec3(0., -.12, 0.), vec3(0., 1.04, 0.), .075, .058);
+  vec3 q = p-vec3(0., 1.06, 0.);
+  d = min(d, bte(q, vec3(.36, .180, .195), .07));
+  return min(d, tube(q, -.42, .42, .15, .04));
+}
+float balance(vec3 p, out float e) {
+  float b = .07*sin(ft*1.3)+.30*hr_*sin(mn_), d = 9.;
+  e = min(cap(p, vec3(0., -.1, 0.), vec3(0., 1.52, 0.), .090, .055), length(p-vec3(0., 1.68, 0.))-.115);
+  vec3 q = p-vec3(0., 1.52, 0.);
+  q.xy = tour(b)*q.xy;
+  e = min(e, cap(vec3(abs(q.x), q.y-.05*q.x*q.x, q.z), vec3(0.), vec3(.66, 0., 0.), .055, .040));
+  for(int i = 0;i<2;i++) {
+    float s = i==0?-1.:1.;
+    vec3 u = p-vec3(s*.66*cos(b), 1.54+s*.66*sin(b), 0.);
+    u.x += .05*sin(ft*1.3+1.)*u.y;
+    // le plateau, creux, et ses trois fils
+    float l = length(u.xz);
+    d = min(d, max(abs(length(vec3(u.x, (u.y+.60)*1.0, u.z)*vec3(1., 1.7, 1.))-.33)-.030, u.y+.62));
+    float a = atan(u.z, u.x);
+    a = mod(a+1.0472, 2.0944)-1.0472;
+    e = min(e, cap(vec3(l*cos(a), u.y, l*sin(a)), vec3(0.), vec3(.31, -.64, 0.), .016, .016));
+  }
+  return d*.8;
+}
+uniform vec3 qa_[4], qb_[4];
+uniform float nq_; // combien de couleurs dans la boule, de 0 à 4
+// la boule : elle ondule quand une goutte la rejoint (hr_), et s'étire quand elle vole (acc.x)
+float boule(vec3 p) {
+  p.y -= .82;
+  float k = sqrt(acc.x);
+  p *= vec3(k, 1./acc.x, k);
+  return (length(p)-.86+(.012+.075*hr_)*sin(p.x*4.6+mn_)*sin(p.y*4.1+mn_*.8+1.)*sin(p.z*4.3+mn_*.6))*.86;
+}
+float etoile(vec3 p, out float e) {
+  e = cap(p, vec3(0., -.1, 0.), vec3(0., .55, 0.), .11, .07);
+  p.y -= 1.12+.03*sin(ft*1.6);
+  const vec2 k1 = vec2(.809016994, -.587785252), k2 = vec2(-.809016994, -.587785252);
+  vec2 q = vec2(abs(p.x), p.y);
+  q -= 2.*max(dot(k1, q), 0.)*k1;
+  q -= 2.*max(dot(k2, q), 0.)*k2;
+  q.x = abs(q.x);
+  q.y -= .72;
+  vec2 ba_ = .52*vec2(-k1.y, k1.x)-vec2(0., 1.);
+  float h = clamp(dot(q, ba_)/dot(ba_, ba_), 0., .72), s = length(q-ba_*h)*sign(q.y*ba_.x-q.x*ba_.y);
+  return length(vec2(max(s+.10, 0.), p.z*.80))-.20+.06*smoothstep(.2, .8, length(p.xy));
+}
+` +
+    S.slice(S.indexOf('float sculpture('));
+  r('  if(fo>0&&fo<11)d = forme(p);\n  else if(fo>10) {\n    float a = sin(ft*.5)*.26+(fo==11?.52:fo==12?.10:fo==13?-.62:.22);', '  verre_ = 9.;\n  {\n    float a = sin(ft*.5)*(fo==20?.40:.12)+(fo==16?-.10:fo==17?.10:fo==18?-.30:.18);');
+  r('d = fo==11?cadeau(p, e):fo==12?panneaux(p, e):fo==13?commode(p, e):parapluie(p, e);', 'd = fo==16?loupe(p, e):fo==17?longuevue(p, e):fo==18?marteau(p, e):fo==19?balance(p, e):fo==20?etoile(p, e):boule(p);');
+  r('length(max(c, 0.))-.05, d = 9., e = 9.;', 'length(max(c, 0.))-.05, d = 9., e = 9.;\n  if(fo==21)so = 9.;');
+  // les quatre encres, en nappes qui tournent lentement, avec un filet de lait entre deux
+  r('void main() {', `vec3 quatre(vec3 q) {
+  q.y -= 1.15;
+  q.xz = tour(ft*.24)*q.xz;
+  vec3 p = q*1.25, w = vec3(vn(p*1.1+vec3(0., ft*.09, 0.)), vn(p*1.1+vec3(5.2, ft*.07, 1.3)), vn(p*1.1+vec3(1.7, 9.2, -ft*.08)))-.5;
+  p = p*1.05+w*2.7;
+  float n = clamp(nq_, .001, 4.), s = clamp((vn(p+3.1)*.82+vn(p*2.7+4.)*.18-.5)*2.3+.5, 0., .999)*n, i = floor(s), u = s-i;
+  int k = int(i);
+  float l = min(i>0.?u:1., i+1.<n?1.-u:1.), f = vn(p*3.3+8.)*.62+vn(p*7.5+2.)*.38;
+  vec3 c = mix(qa_[k], qb_[k], smoothstep(.40, .74, f));
+  c = mix(vec3(.93, .935, .93), c, smoothstep(.03, .10, l));
+  return mix(c, vec3(.93, .935, .93), .85*smoothstep(.70, .80, vn(p*1.9+21.)));
+}
+void main() {`);
+  r('m>.5?acc:lait(', 'm>.5?acc:fo>19?quatre(q):lait(');
+  r('ma_ = so<min(d, e)?2.:e<d?1.:0.;\n  return min(so, min(d, e));', 'ma_ = so<min(d, e)?2.:e<d?1.:0.;\n  d = min(so, min(d, e));\n  if(verre_<d) {\n    ma_ = 3.;\n    d = verre_;\n  }\n  return d;');
+  // la lentille de la loupe : on voit au travers
+  r('  o = vec4(ton(c)*al, al);\n}\n', '  if(m>2.5) {\n    float nv_ = abs(dot(n, v)), k_ = .10+.65*pow(1.-nv_, 2.);\n    c = c*.55+enb*.10+vec3(.75)*smoothstep(.06, .0, abs(dot(q.xy, vec2(.6, .8))-1.02))*.5;\n    al *= clamp(k_+.35*dot(c, vec3(.33)), 0., .75);\n  }\n  o = vec4(ton(c)*al, al);\n}\n');
+  return S;
+})();
+const progOutil = (fo) => (DX ? 'outil' + fo : 'outil');
+let preparent_ = null;
+function preparerOutils() {
+  return (preparent_ ||= (async () => {
+    const K = gl.getExtension('KHR_parallel_shader_compile');
+    for (const [k, fs] of DX ? [16, 17, 18, 19, 20, 21].map((f) => [progOutil(f), seule(FSCU_O, f)]) : [['outil', FSCU_O]]) {
+      const p = prog(VETR, fs);
+      if (K) while (!gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) await souffler(90);
+      P[k] = finir(p);
+      V[k] = vao(k, [['q', car, 2]]);
+    }
+  })().catch((e) => console.error(e))); // au pire, les petits travaillent à mains nues
+}
+
+/* ---- les petits ----
+   Le même corps que lui, en plus simple : une tête, un ventre, deux bras. Tout est mesuré en h, la taille de sa tête.
+   but : là où il va, au ras de l'eau ; sous 0, il est dessous. mains : où il les tend, ou null : elles pendent */
+const petit_ = (i) => ({
+  i,
+  X: [nb(), nb(-4), nb()],
+  but: [0, -4, 0],
+  h: nb(0.1),
+  hb: 0.4,
+  rot: [0, 0, 0],
+  vrot: [0, 0, 0],
+  rc: [0, 0, 0],
+  look: [0, 0],
+  vlook: [0, 0],
+  lc: [0, 0],
+  ouv: 0.4,
+  vouv: 0,
+  oc: 0.4,
+  nb: 1 + i * 0.7,
+  cl: -1,
+  blink: 0,
+  wide: nb(1),
+  wc: 1,
+  joie: 0,
+  joieC: 0,
+  penche: 0,
+  saut: nb(),
+  mains: [null, null],
+  M: [0, 1].map(() => [nb(), nb(), nb()]),
+  ph: i * 1.9 + 0.6,
+  enc: [0.02, 0.02, 0.03],
+  enb: [0.3, 0.3, 0.4],
+  quan: 1,
+  A: null,
+  neuf: true,
+  vu: false,
+});
+/* la tête vers le monde, en colonnes : comme MR, dans corps.js */
+function matrice(y, x, z) {
+  const cy = Math.cos(y),
+    sy = Math.sin(y),
+    cx = Math.cos(x),
+    sx = Math.sin(x),
+    cz = Math.cos(z),
+    sz = Math.sin(z);
+  return [cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz, -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz, sy * cx, -sx, cy * cx];
+}
+const teteDe = (Q) => {
+  const h = Q.h.v,
+    b = calme ? 0 : 1,
+    t = T + Q.ph;
+  return [Q.X[0].v + 0.05 * h * Math.sin(t * 1.1) * b, Q.X[1].v + Q.saut.v + (2.02 + 0.03 * Math.sin(t * 1.7) * b) * h, Q.X[2].v + 0.06 * h];
+};
+/* il tourne la tête et les yeux vers p */
+function regarder(Q, p) {
+  const t = teteDe(Q),
+    x = p[0] - t[0],
+    y = p[1] - t[1],
+    z = Math.max(p[2] - t[2], 0.5);
+  Q.rc[0] = clamp(Math.atan2(x, z) * 0.7, -0.85, 0.85);
+  Q.rc[1] = clamp(-Math.atan2(y, Math.hypot(x, z)) * 0.6, -0.4, 0.5);
+  Q.rc[2] = Q.penche + (calme ? 0 : 0.05 * Math.sin((T + Q.ph) * 0.9));
+  Q.lc[0] = clamp(x / 2.2, -1, 1);
+  Q.lc[1] = clamp(y / 2, -1, 1);
+}
+function vivrePetit(Q, dt) {
+  const f = (k) => 1 - Math.exp(-k * dt),
+    n = dt > 0.02 ? 2 : 1,
+    d = dt / n;
+  if (Q.neuf) {
+    Q.X.forEach((o, i) => Object.assign(o, { v: Q.but[i], w: 0 }));
+    Object.assign(Q.h, { v: Q.hb, w: 0 });
+  }
+  const h = Q.hb,
+    repos_ = (s) => [Q.X[0].v + s * 0.86 * h, Q.X[1].v + 0.06 * h, Q.X[2].v + 0.34 * h];
+  for (let k = 0; k < n; k++) {
+    res(Q.X[0], Q.but[0], 34, 9.4, d);
+    res(Q.X[1], Q.but[1], 60, 9.2, d);
+    res(Q.X[2], Q.but[2], 34, 9.4, d);
+    res(Q.h, Q.hb, 70, 10, d);
+    res(Q.saut, 0, 130, 9.5, d);
+    res(Q.wide, Q.wc, 120, 15, d);
+    [0, 1].forEach((j) => {
+      const c = Q.mains[j] || repos_(j ? 1 : -1);
+      Q.M[j].forEach((o, i) => (Q.neuf ? Object.assign(o, { v: c[i], w: 0 }) : res(o, c[i], 90, 13, d)));
+    });
+  }
+  Q.neuf = false;
+  amortir(Q.look, Q.lc, Q.vlook, 20, dt);
+  amortir(Q.rot, Q.rc, Q.vrot, 10, dt);
+  Q.vouv += ((Q.oc * (1 - 0.6 * Math.tanh((Q.X[1].w + Q.saut.w) * 0.14)) - Q.ouv) * 7 - Q.vouv * 1.25) * 7 * dt;
+  Q.ouv = Math.min(2.4, Q.ouv + Q.vouv * dt);
+  Q.joie += (Q.joieC - Q.joie) * f(9);
+  if (Q.notes > 0) {
+    const n = Math.floor(Q.notes);
+    Q.notes -= dt / 0.2;
+    if (Q.notes > 0 && Math.floor(Q.notes) < n) Q.vouv += 2;
+  }
+  if (Q.cl < 0 && (Q.nb -= dt) < 0) Q.cl = 0;
+  if (Q.cl >= 0) {
+    Q.cl += dt / 0.28;
+    Q.blink = paupiere(Q.cl);
+    if (Q.cl >= 1) Object.assign(Q, { cl: -1, nb: rnd() < 0.2 ? 0.16 : 1.8 + rnd() * 3.6 });
+  }
+  Q.vu = Q.h.v > 0.05 && Q.X[1].v + Q.saut.v > -3.1 * Q.h.v;
+}
+/* ce que le programme du géant a besoin de savoir sur lui : comme forme_(), dans corps.js */
+function formePetit(Q) {
+  const h = Math.max(0.05, Q.h.v),
+    [x, y0, z] = Q.X.map((o) => o.v),
+    y = y0 + Q.saut.v,
+    hc = teteDe(Q),
+    s = calme ? 0 : Math.sin((T + Q.ph) * 1.7) * 0.02,
+    // il se penche du côté où va sa tête
+    lx = Math.sin(Q.rot[0]) * 0.1,
+    el = [
+      [0, 0.04, 0, 0.92, 0.2, 0.8],
+      [0, 0.44 + s, -0.02, 0.68, 0.62, 0.6],
+      [lx * 0.5, 0.96 + s, -0.04, 0.5, 0.52, 0.46],
+      [lx, 1.34 + s, -0.02, 0.38, 0.36, 0.36],
+    ],
+    B = { ba: [], bb: [], bd: [], be: [], bR: [] },
+    M = matrice(Q.rot[0], Q.rot[1], Q.rot[2]);
+  let lo = [x - 1.65 * h, Math.min(0, y), z - 1.6 * h],
+    hi = [x + 1.65 * h, y + 3.75 * h, z + 1.6 * h];
+  for (let j = 0; j < 2; j++) {
+    const c = j ? 1 : -1,
+      S = [x + (c * 0.44 + lx) * h, y + 1.08 * h, z + 0.04 * h, 0.2 * h],
+      m = Q.M[j].map((o) => o.v),
+      L_ = Math.hypot(m[0] - S[0], m[1] - S[1], m[2] - S[2]) / h,
+      g = clamp(1.5 / Math.max(L_, 0.1), 0.62, 1), // tendu, il s'affine
+      plis = (0.34 - 0.12 * Math.min(L_, 2)) * h,
+      q = [0, 1, 2].map((i) => mix(S[i], m[i], 0.36)),
+      u = [0, 1, 2].map((i) => mix(S[i], m[i], 0.72));
+    q[0] += c * plis * 0.7;
+    u[0] += c * plis * 0.5;
+    q[1] -= plis * 0.8;
+    u[1] -= plis * 0.7;
+    q.push(0.17 * h * g);
+    u.push(0.14 * h * g);
+    m.push(0.17 * h);
+    const w = q.map((v, i) => (v + u[i]) / 2);
+    bras_(B, S, q, w);
+    bras_(B, w, u, m);
+    lo = lo.map((v, i) => Math.min(v, m[i] - 0.4 * h, q[i] - 0.4 * h));
+    hi = hi.map((v, i) => Math.max(v, m[i] + 0.4 * h, q[i] + 0.4 * h));
+  }
+  return {
+    ec: el.flatMap((e) => [x + e[0] * h, y + e[1] * h, z + e[2] * h]),
+    ei: el.flatMap((e) => [1 / (e[3] * h), 1 / (e[4] * h), 1 / (e[5] * h)]),
+    ...B,
+    nbr: 2,
+    dr: [0, 0, 0, 0],
+    ndr: 0,
+    tc: [0, 0, 0, 0],
+    tv: [1, 1, 1, 1],
+    rt: 1.62 + 0.3 * 1,
+    lo,
+    hi,
+    bc: [0, 0, 0],
+    bh: [1, 1, 1],
+    gp: 0,
+    fg: 0,
+    fs: 1,
+    fc: [0, -9, 0],
+    br: 0.3,
+    hc,
+    ...eclats({ ouv: Q.ouv, cour: 1, ph: Q.ph }),
+    M: [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]],
+    tou: [0, 0, 0, 0],
+    kk: 0.42 * h,
+    amp: 0.012 * h,
+    hk: h,
+    ouv: Q.ouv,
+    cour: 1,
+    fo: 0,
+    mn_: 0,
+    hr_: 0,
+    pos: [x + Q.ph * 7, 0, z],
+    enc: Q.enc,
+    enb: Q.enb,
+    iris: [0.03, 0.035, 0.05],
+    quan: Q.quan,
+    sepa: 0.5,
+    haut: hc[1] + h,
+    blink: Q.blink,
+    wide: Q.wide.v,
+    plis: 0.38,
+    pen: 0,
+    peine: 0,
+    joie: Q.joie,
+    look: Q.look,
+    // pas de lampe ici : c'est lui qui la dessine
+    llo: [0, 0, 900],
+    lhi: [1, 1, 901],
+  };
+}
+
+/* ---- ce qu'on voit à l'image ----
+   P : les petits ; O : leurs outils, qui se dessinent comme les sculptures des projets (voir sculptures.js) ; vu : l'un d'eux est hors de l'eau */
+const ETAB = {
+  P: [0, 1, 2, 3].map(petit_),
+  O: [16, 17, 18, 19].map((fo, i) => ({ ...enSculpture({ fo, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0, 0, 0] }), i, X: [nb(), nb(-3), nb()], but: [0, -3, 0], sb: 0.6, q: 1, mn: 0, hr: 0, hb: 0, neuf: true })),
+  E: { ...enSculpture({ fo: 20, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [0.9, 0.9, 0.88] }), q: 1 }, // l'étoile, à côté du résumé
+  B: { ...enSculpture({ fo: 21, outil: true, enc: [0, 0, 0], enb: [0, 0, 0], acc: [1, 0, 0] }), X: [nb(), nb(2), nb(-1)], but: [0, 2, -1], r: nb(), rb: 0, n: 0, nc: 0, L: [], q: 1, mn: 0, hr: 0, la: false, tenue: false }, // la boule : voir vivreBoule()
+  G: [], // les gouttes en vol
+  vu: false,
+};
+function vivreOutil(S, dt) {
+  const n = dt > 0.02 ? 2 : 1,
+    f = (k) => 1 - Math.exp(-k * dt);
+  for (let k = 0; k < n; k++)
+    S.X.forEach((o, i) => (S.neuf ? Object.assign(o, { v: S.but[i], w: 0 }) : res(o, S.but[i], i === 1 ? 46 : 34, i === 1 ? 8.2 : 9.4, dt / n)));
+  S.neuf = false;
+  S.s += (S.sb - S.s) * f(7);
+  S.hr += (S.hb - S.hr) * f(5);
+  S.P = S.X.map((o) => o.v);
+  S.vu = S.P[1] > -2.42 * S.s;
+}
+/* ---- la boule ----
+   C'est le projet du visiteur. Chaque étape finie lui donne sa couleur, et elle grossit. À la fin, le géant l'attrape : voir finale(), dans atelier.js.
+   L : les étapes qu'elle contient, dans l'ordre où elles sont arrivées ; nc : combien ; rb : sa taille ; tenue : c'est lui qui la porte, elle ne flotte plus toute seule */
+function vivreBoule(dt) {
+  const B = ETAB.B,
+    f = (k) => 1 - Math.exp(-k * dt),
+    n = dt > 0.02 ? 2 : 1,
+    b = calme || B.tenue ? 0 : 1;
+  for (let k = 0; k < n; k++) {
+    if (!B.tenue) B.X.forEach((o, i) => res(o, B.but[i] + (i ? 0 : 0.05 * b * Math.sin(T * 0.8)) + (i === 1 ? 0.09 * b * Math.sin(T * 1.3) : 0), 26, 7.4, dt / n));
+    res(B.r, B.la ? B.rb : 0, 95, 9.5, dt / n);
+  }
+  B.r.v = Math.max(0, B.r.v);
+  B.n += (B.nc - B.n) * f(3.4);
+  B.hr *= Math.exp(-dt * 1.9);
+  B.mn += dt * 7;
+  const v = Math.min(9, Math.abs(B.X[1].w));
+  B.g.acc[0] += (1 + v * 0.028 - B.g.acc[0]) * f(12);
+  if (!(B.vu = B.r.v > 0.012)) return;
+  B.s = B.r.v / 0.86;
+  B.P = [B.X[0].v, B.X[1].v - 1.15 * B.s, B.X[2].v];
+}
+/* les encres des étapes, dans l'ordre de la boule ; l'étoile a toujours les quatre */
+const encresDe = (S) => {
+  const L_ = S.L || [0, 1, 2, 3],
+    e = (k) => [0, 1, 2, 3].flatMap((i) => ATELIER.etapes[L_[i] ?? L_.at(-1) ?? 0][k]);
+  return { qa_: e('enc'), qb_: e('enb'), nq_: S.n ?? 4 };
+};
+/* une fois par image : les mesures des petits servent au reflet et à l'image */
+function mesurerPetits() {
+  ETAB.vu = false;
+  for (const Q of ETAB.P) if (Q.vu) (Q.f = formePetit(Q)), (ETAB.vu = true);
+}
+function dessinerPetits(U0, UE, mir, h) {
+  if (!ETAB.vu) return;
+  const { lat, la, lgr, lh, TV, zero, amb, nuit, nacre, soi } = UE,
+    commun = { lat, la, lgr, lh, TV, zero, amb, nuit, nacre, soi, mir, passe: 0, precone: 0, px: 2 / (h * C.F), TC: T_.c.t };
+  for (const Q of [...ETAB.P].sort((a, b) => a.X[2].v - b.X[2].v)) {
+    if (!Q.vu) continue;
+    const cad = boite(Q.f.lo, Q.f.hi, mir);
+    if (cad[2] <= cad[0] || cad[3] <= cad[1]) continue;
+    uni('etr', U0, commun, Q.f, { ft: T + Q.ph * 5, cad });
+    carre('etr');
+  }
+}
+
+/* ---- ce qu'ils font ----
+   Chacun se tient à côté de son outil. w : de 0, il attend, à 1, il travaille. Tout est en ressorts : on peut l'interrompre à n'importe quel instant */
+const FRAPPE = 0.7; // secondes entre deux coups de marteau
+function geste(i, Q, S, dt) {
+  const w = Q.w,
+    [x, , z] = S.P,
+    s = S.s,
+    h = Q.h.v,
+    b = calme ? 0 : 1,
+    main_ = (p, m = w) => (m > 0.15 ? p : null);
+  Q.mains = [null, null];
+  if (i === 0) {
+    // la loupe : il passe derrière, et regarde à travers. Son oeil grossit
+    S.mn += dt * 2.6;
+    const cx = x + (0.36 - 1.18 * Math.sin(0.34 + 0.16 * S.hr * Math.sin(S.mn))) * s - 0.02 * s;
+    Q.but = [mix(Q.but[0], cx, w), Q.but[1] + 0.13 * w, mix(Q.but[2], z - 0.66 * s, w)];
+    Q.wc = 1 + 0.3 * w;
+    Q.mains[1] = main_([x + 0.3 * s, 0.62 * s, z + 0.06]);
+    Q.vise = [cx + 1.6 * Math.sin(T * 1.7) * b, 1 + 0.5 * Math.sin(T * 1.1), z + 4];
+  } else if (i === 1) {
+    // la longue-vue : il colle un oeil dessus, et la fait tourner
+    S.mn += dt * 1.7;
+    Q.but = [mix(Q.but[0], x - 0.84 * s - 0.62 * h, w), Q.but[1] + 0.1 * w, mix(Q.but[2], z - 0.04, w)];
+    Q.mains[1] = main_([x - 0.16 * s, 1.36 * s, z + 0.24 * s]);
+    Q.vise = [x + 3, 2.1, z + 0.5];
+  } else if (i === 2) {
+    // le marteau : il le lève, il tape, et des gouttes sautent
+    const u = ((Q.t = (Q.t || 0) + dt * (w > 0.4 ? 1 : 0)) % FRAPPE) / FRAPPE,
+      a = w < 0.4 ? 0.1 : u < 0.5 ? mix(0.98, 0, ezi(u / 0.5)) : u < 0.6 ? 0 : u < 0.74 ? mix(0, 0.98, Math.pow((u - 0.6) / 0.14, 2)) : 0.98;
+    S.mn = calme ? 0.1 : S.mn + (a - S.mn) * (1 - Math.exp(-dt * (w < 0.4 ? 7 : 60)));
+    if (w > 0.4 && b && u >= 0.74 && Q.u < 0.74) {
+      S.hr = 1;
+      Q.saut.w += 1.5;
+      bruit(1500, 420, 0.13, 0.07, 1);
+      sGoutte(190 + rnd() * 60, 0.13);
+      for (let k = 0; k < 3; k++)
+        AV.push({ P: [x + 0.26 * s + rr(-0.1, 0.1), 0.72 * s, z + 0.1], V: [rr(-1.6, 1.9), rr(2.2, 3.8), rr(0, 1.3)], r: rr(0.035, 0.07), enc: Q.enc, enb: Q.enb, ph: rnd() * 9, e: [0, 0], m: 'pluie' });
+    }
+    Q.u = u;
+    S.hb = 0;
+    Q.but[0] = mix(Q.but[0], x - 0.52 * s - 1.05 * h, w);
+    const m = (l) => [x + (-0.52 + l * Math.sin(S.mn)) * s, (0.39 + l * Math.cos(S.mn)) * s, z + 0.1 * s];
+    Q.mains = [main_(m(0.34)), main_(m(0.66))];
+    Q.vise = [x + 0.25 * s, 0.75 * s, z + 0.9];
+  } else {
+    // la balance : il dépose, il regarde d'un côté, puis de l'autre
+    S.mn += dt * 3.4;
+    const a = 0.07 * Math.sin(T * 1.3) + 0.3 * S.hr * Math.sin(S.mn);
+    Q.but[0] = mix(Q.but[0], x - 1.0 * s - 0.7 * h, w);
+    Q.mains[1] = main_([x - 0.68 * s, (1.3 - 0.66 * Math.sin(a)) * s, z + 0.12]);
+    Q.vise = [x + 0.7 * s * Math.sin(S.mn * 0.5), 1.1 * s, z + 1];
+  }
+  if (i !== 2) S.hb = w > 0.3 ? 1 : 0;
+  // content : les deux bras en l'air
+  if (Q.bravo) Q.mains = [-1, 1].map((c) => [Q.X[0].v + c * 0.95 * h, Q.X[1].v + Q.saut.v + 2.75 * h, Q.X[2].v + 0.1]);
+}
+/* où regarde chacun : ce qu'on écrit, son outil, celui qui travaille, ou nous */
+function regardPetit(i, Q) {
+  const barre_ = () => mond(...pxp(VB.g[0].x.v + mix(-0.36, 0.3, clamp(VB.lu || 0)) * VB.g[0].w.v, VB.g[0].y.v), 3.4);
+  if (Q.w > 0.35) return Q.vise;
+  if (Q.bravo) return [Q.X[0].v, 1.6, 9];
+  if (frappe > 0) return barre_();
+  if (ETAB.G.length) return ETAB.G[0].P;
+  const A = ETAB.P[ATE.v],
+    n = Math.floor((T + Q.ph * 3) / 2.6) % 5;
+  if (ATE.travaille >= 0 && A !== Q && A) return [A.X[0].v + 0.5, 0.9, A.X[2].v + 0.6];
+  if (vuP < 3 && !calme) return mond(ptr[0], ptr[1], 3.5);
+  if (i === ATE.v) return n < 4 ? [Q.X[0].v * 0.4, 1.4, 9] : barre_();
+  return n === 1 ? [ETAB.O[i].P[0], 0.9, Q.X[2].v + 1] : n === 3 && A ? [A.X[0].v, 0.9, A.X[2].v] : [Q.X[0].v * 0.6 + 2 * Math.sin(n * 2.1 + i), 1.3, 9];
+}
+/* les couleurs des quatre étapes, deux à la fois : elles se suivent sur lui. d : de combien on est en avance */
+function quatreCouleurs(d = 0) {
+  const O_ = [0, 1, 3, 2], // du bleu à l'orange, au violet, au rose : jamais deux voisines
+    e = (j) => ATELIER.etapes[O_[j % 4]],
+    t = (((calme ? 0 : T * 0.18) + d) % 4 + 4) % 4,
+    i = Math.floor(t),
+    u = ss(0.82, 1, t - i),
+    m = (j, k) => e(i + j)[k].map((v, c) => mix(v, e(i + j + 1)[k][c], u));
+  return { enc: m(0, 'enc'), enb: m(1, 'enb') };
+}
+/* l'étoile se tient là où se tient la sculpture d'une carte : voir sculpter(), dans sculptures.js */
+function vivreEtoile(dt) {
+  const S = ETAB.E,
+    la = L.id === 'resume',
+    { v } = S;
+  if (la && E.f === 'panneau' && !L.sort) Object.assign(E, quatreCouleurs());
+  if (la || ATE.demande) ENC = { ...quatreCouleurs(), css: ATELIER.etapes[0].css };
+  // la boule a éclaté sur lui : ses quatre couleurs lui restent, jusqu'à ce qu'on parle d'autre chose
+  if (ATE.teint && (L.id || L.occ || VB.envoi || E.f !== 'corps' || !E.qc)) ATE.teint = false;
+  if (ATE.teint) {
+    const c = quatreCouleurs();
+    for (const k of ['enc', 'enb']) E[k] = E[k].map((v, i) => v + (c[k][i] - v) * (1 - Math.exp(-dt * 5)));
+  }
+  if (la && !L.sort && E.gp.v > 0.6) res(v, 1, 46, 7.4, dt);
+  else if (v.v > 0) res(v, 0, 144, 24, dt);
+  v.v = Math.max(0, v.v);
+  if (!(S.vu = v.v > 0.02)) return;
+  const h = Math.min(1, v.v),
+    pose = E.fc[1] > 1 ? (1 - E.gp.v) * 2.02 * E.bh[1] : 0;
+  S.s = 0.88 * E.fs.v * (0.25 + 0.75 * v.v);
+  S.P = [E.fc[0], E.fc[1] - pose - (1 - h) * 1.2 * E.fsc, E.fc[2] - (1 - h) * E.recul];
+}
+const LA0 = [...LA.at]; // la place de la lampe, d'habitude
+function vivreEtabli(dt) {
+  const { P: PP, O: OO } = ETAB,
+    la = ATE.on && L.id === 'atelier',
+    f = (k) => 1 - Math.exp(-k * dt);
+  if (ATE.on && !la) fermerAtelier(); // on est passé à autre chose
+  vivreEtoile(dt);
+  vivreBoule(dt);
+  // la lampe vient au-dessus de celui qui travaille
+  const lb = la ? ATE.L.lampe : [LA0[0], LA0[2]];
+  if (Math.abs(LA.at[0] - lb[0]) + Math.abs(LA.at[2] - lb[1]) > 1e-3) {
+    LA.at[0] += (lb[0] - LA.at[0]) * f(2.4);
+    LA.at[2] += (lb[1] - LA.at[2]) * f(2.4);
+  }
+  if (la && !ETAB.B.tenue) ETAB.B.but = ATE.L.boule;
+  if (!la && !PP.some((Q) => Q.vu) && !OO.some((S) => S.vu)) return;
+  const F = file_();
+  for (let i = 0; i < 4; i++) {
+    const Q = PP[i],
+      S = OO[i],
+      pl = la ? ATE.L.rang[F.indexOf(i)] : null;
+    if (pl && S.la) Object.assign(S, { but: [...pl.o], sb: pl.s });
+    vivreOutil(S, dt);
+    if (pl && Q.la) {
+      Object.assign(Q, { but: [...pl.p], hb: pl.h });
+      Q.w += ((ATE.travaille === i && S.la ? 1 : 0) - Q.w) * f(6);
+      Q.wc += (1 - Q.wc) * f(5);
+      if (S.la || S.vu) geste(i, Q, S, dt);
+      if (i === ATE.v && frappe > 0 && Q.w < 0.2 && !Q.bravo) {
+        // on lui écrit : il se penche, une main derrière l'oreille
+        const t = teteDe(Q);
+        Q.mains[0] = [t[0] - 1.16 * Q.h.v, t[1] + 0.12 * Q.h.v, t[2] + 0.3 * Q.h.v];
+        Q.penche = calme ? 0 : -0.16;
+      } else Q.penche = 0;
+      if (Q.ri > 0) Q.joieC = (Q.ri -= dt) > 0 ? 1 : 0; // on l'a chatouillé
+    } else {
+      Q.w = 0;
+      if (!Q.bravo) Q.mains = [null, null];
+    }
+    if (Q.la || Q.vu) {
+      regarder(Q, regardPetit(i, Q));
+      vivrePetit(Q, dt);
+      if (Q.vu && Q.la && (Q.on = (Q.on || i * 0.2) + dt) > 0.7) {
+        Q.on = 0;
+        onde(Q.X[0].v + rr(-0.2, 0.2), Q.X[2].v + 0.3, 0.4, 0.8 + Math.min(4, Math.hypot(Q.X[0].w, Q.X[2].w) * 1.4));
+      }
+    }
+  }
+}
+
+/* ---- on peut les toucher ----
+   Un petit, ou son outil : il sursaute et il rit */
+function petitSous() {
+  let m = null,
+    n = 1e9;
+  if (ATE.on)
+    for (const Q of ETAB.P) {
+      if (!Q.la) continue;
+      const S = ETAB.O[Q.i],
+        t = teteDe(Q);
+      for (const [p, r] of [[[t[0], t[1] - 0.5 * Q.h.v, t[2]], 1.5 * Q.h.v], ...(S.la ? [[[S.P[0], S.s, S.P[2]], 1 * S.s]] : [])]) {
+        const q = pj(p),
+          d = Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) / ((r * C.F) / q[2]);
+        if (d < 1 && d < n) [m, n] = [Q, d];
+      }
+    }
+  return m;
+}
+function toucherPetit() {
+  const Q = petitSous();
+  if (!Q) return false;
+  Q.saut.w += 7;
+  Q.vouv += 8;
+  Q.ri = 1.1;
+  Q.joieC = 1;
+  gouttes_(Q, 3);
+  onde(Q.X[0].v, Q.X[2].v + 0.3, 0.6, 12);
+  sGoutte(320 + 60 * Q.i, 0.16);
+  sVoix([4, 5, 4].map((n) => n - Q.i), 0.06);
+  return true;
+}
+
+/* ---- le nom de chaque étape, sous le petit qui la porte ---- */
+const NOMS_E = ETAPES_NOMS();
+function ETAPES_NOMS() {
+  const z = $('etabli');
+  return ATELIER.etapes.map((e) => {
+    const s = document.createElement('span');
+    s.textContent = e.nom;
+    s.style.setProperty('--c', e.css);
+    z.append(s);
+    return s;
+  });
+}
+function nommerPetits() {
+  const F = ATE.on && L.id === 'atelier' ? file_() : [];
+  NOMS_E.forEach((s, i) => {
+    const r = F.indexOf(i),
+      Q = ETAB.P[i],
+      S = ETAB.O[i],
+      v = !!(r >= 0 && Q.la && S.la && !ATE.fait[i] && Q.X[1].v > -0.4 && (r === 0 || !portrait()) && H_ >= 480),
+      un = r === 0;
+    if (v !== !!s.v) s.classList.toggle('in', (s.v = v));
+    if (!v) return;
+    if (un !== !!s.un) s.classList.toggle('actif', (s.un = un));
+    const q = pj([(Q.X[0].v + S.X[0].v) / 2 + 0.1, 0, Math.max(Q.X[2].v, S.X[2].v)]),
+      k = `translate(${(((q[0] / asp + 1) / 2) * W_).toFixed(1)}px,${(((1 - q[1]) / 2) * H_ + (r ? 12 : 26)).toFixed(1)}px) translate(-50%,0)`;
+    if (k !== s.k) s.style.transform = s.k = k;
+  });
+}
+
+/* ================= L'ATELIER : on lui raconte un projet, et il se met en quatre =================
+   Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
+   1. il fond, et il se divise : quatre petits sortent de la flaque, un par étape de la méthode STAR. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
+   2. le premier vient devant. C'est lui qui écoute, et qui parle. On répond dans la barre : nos mots partent en goutte vers lui, et il se met au travail aussitôt.
+      L'attente de l'IA, c'est ça. Puis il redit le besoin avec les mots du visiteur
+   3. l'étape est claire : son outil replonge, il rentre sous l'eau, et sa couleur rejoint la boule, au milieu. Le suivant vient devant poser la question d'après
+   4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus. « Je peux le transmettre à Ahmet ? »
+   5. oui : la carte montre le projet, avec les mots du visiteur, et il laisse son mail. Tout part vers Ahmet : voir api/projet.mjs
+   Ses textes sont dans ATELIER, dans src/contenu.js ; ce qu'on voit, dans etabli.js ; ce que dit l'IA, dans serveur/atelier.mjs.
+   Rien n'est enregistré : tout s'efface quand on quitte la page */
+const ETAPES_ = ATELIER.etapes,
+  ATE = {
+    on: false,
+    fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
+    pret: false, // il a fini de se mettre en quatre
+    i: 0, // l'étape dont on parle, de 0 à 3 ; 4 : tout est dit
+    v: 0, // celui qui est devant : le même, une fois que celui d'avant est rentré sous l'eau
+    T: ['', '', '', ''], // ce qu'on a compris, avec les mots du visiteur
+    fait: [false, false, false, false], // les étapes claires, et vus : ceux qui sont déjà rentrés sous l'eau
+    vus: [false, false, false, false],
+    tours: 0, // combien de fois de suite on a parlé de cette étape
+    dits: [], // ce que le visiteur vient d'écrire, et qu'on n'a pas encore compris
+    moi: 0, // la réponse attendue : un nouveau message l'annule
+    cherche: false,
+    travaille: -1, // le petit qui se sert de son outil
+    question: '', // la dernière qu'il a posée
+    H: [], // les derniers échanges, pour l'IA
+    L: null, // qui se tient où : voir cadreEtabli()
+    rite: false, // il ressort de l'eau, et se jette la boule dessus
+    demande: false, // il attend un oui
+    teint: false, // il porte les quatre couleurs
+    part: false, // le projet est en route
+    rate: false, // il n'est pas arrivé : on propose la messagerie du visiteur
+    envoye: false,
+    dehors: null, // la phrase qui nous a fait sortir d'ici
+  };
+/* un projet commencé, et pas encore envoyé : voir suites.js */
+const enCours = () => !ATE.envoye && ATE.T.some(Boolean);
+/* ce qu'on programme d'ici porte le même fil */
+const ici_ = (f) => {
+  const av = fil;
+  fil = ATE.fil;
+  f();
+  fil = av;
+};
+const parler_ici = () => L.id === 'atelier' || L.id === 'resume';
+
+/* ---- qui se tient où ----
+   Tout se place en points d'écran, puis on cherche où c'est dans le tunnel : ça tombe juste sur n'importe quel écran.
+   rang : devant, sous la lampe, puis ceux qui attendent, de plus en plus loin. p : le petit ; o : son outil ; h et s : leurs tailles */
+function cadreEtabli() {
+  LT.large = 0;
+  const p = portrait(),
+    bas = H_ < 480,
+    // sous le petit de devant, il reste la place du nom de l'étape, puis la barre
+    eau = p ? Math.min(H_ * 0.5, H_ * 0.7556 - 188) : bas ? H_ * 0.55 : Math.min(H_ * 0.585, H_ * 0.8358 - 190),
+    k = p ? clamp(asp / 0.5, 0.86, 1.5) : clamp(asp / 1.68, 0.6, 1.1);
+  Object.assign(CT, { x: 0, y: p ? 2.2 : 1.3, z: p ? 10.6 : 10, F: 2.4, shx: 0, sh: (2 * eau) / H_ - 1 });
+  // sur un grand écran, la lumière du fond se lève à côté de celui qui est devant : il n'est pas blanc sur blanc.
+  // sur un téléphone couché, le texte prend toute la gauche : elle passe à droite
+  const jour_ = p ? 0.5 : bas ? 0.83 : 0.275;
+  if (!p) CT.shx = -pxp(W_ * jour_, 0)[0];
+  const rang = (p
+    ? [[0.265, -0.2, 0.66, 0.96], [0.79, -6, 0.46, 0.7], [0.52, -10.5, 0.46, 0.7], [0.85, -15, 0.46, 0.7]]
+    : [[0.468, 0.5, 0.82, 1.16], [0.715, -5, 0.48, 0.75], [0.812, -8.5, 0.48, 0.75], [0.893, -12, 0.48, 0.75]]
+  ).map(([x, z, h, s]) => {
+    const a = mond(pxp(x * W_, 0)[0], 0, z, CT)[0];
+    return { p: [a, 0, z], o: [a + (0.92 * h + 0.79 * s + 0.12) * k, 0, z + 0.1], h: h * k, s: s * k };
+  });
+  // la boule flotte dans la lumière du fond, au-dessus de l'eau
+  const boule = mond(...pxp(W_ * jour_, eau - H_ * (p ? 0.062 : bas ? 0.125 : 0.058)), -1, CT);
+  ATE.L = { rang, boule, k, lampe: [rang[0].p[0] + 0.8 * k, rang[0].p[2] - 0.9] };
+}
+
+/* ---- il se met en quatre ----
+   mots : ce que le visiteur a déjà raconté */
+const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque étape
+// « j'ai un projet », « reprendre mon projet » : ça ouvre l'atelier, ça ne dit encore rien
+const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
+  AUTRE_ = /\b(autres?|nouve\w+)\b/;
+/* un projet dont on ne sait encore rien */
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, H: [], question: '', envoye: false });
+function commencer(mots = '') {
+  mots = mots.trim();
+  if (scene !== 'atelier') return;
+  if (mots === ATE.dehors) mots = ''; // il vient de sortir de l'atelier avec cette phrase : elle n'y revient pas
+  if (L.id === 'atelier') return mots && parler(mots);
+  if (ATE.envoye || (VIDE_.test(plat(mots)) && AUTRE_.test(plat(mots)))) Object.assign(ATE, vierge()); // un autre projet
+  if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
+  entendu();
+  couper();
+  oublier();
+  finConte();
+  preparerOutils();
+  repos = 0;
+  feuillette = false;
+  // au bout du tunnel, ou après le dernier projet, il y a la goutte noire : c'est « Votre problème »
+  const noir = !calme && (noire.m === 'lancee' || (noire.m === 'libre' && !noire.cache && vue === 'projets' && etape() === noire));
+  if (noir) noire.m = 'dedans';
+  if (L.id) laisser();
+  taire();
+  vue = 'parle';
+  VOY.n = 0;
+  for (const g of GT) if (g.m === 'lancee' || g.m === 'vol') Object.assign(g, { m: 'part', V: [0, 2, 0] });
+  const reprend = ATE.T.some(Boolean),
+    vide = !mots || VIDE_.test(plat(mots)),
+    dit = [...ATE.dits, ...(vide ? [] : [mots])].join('\n');
+  Object.assign(ATE, { on: true, pret: false, v: ATE.i, vus: [...ATE.fait], tours: 0, dits: [], travaille: -1, cherche: false, note: '', neufs: null, vous: '', fil: ++fils });
+  LUES.add('probleme');
+  L.id = L.genre = 'atelier';
+  L.R = { id: 'atelier', genre: 'atelier', g: gde('question') };
+  ENC = ETAPES_[ATE.i];
+  marque();
+  compo(true);
+  cadreEtabli();
+  barre('bas');
+  proposer([]);
+  dire((/\b(projet|idee|appli|site|creer|lancer)/.test(plat(mots)) || reprend ? 'Un projet' : 'Un problème') + NB + '? ' + ATELIER.quatre);
+  if (dit) parler(dit); // l'IA commence à lire pendant qu'il se divise
+  ici_(() => {
+    if (!noir) return diviser();
+    Object.assign(noire, { r: noire.rh * 0.9, cache: false });
+    E.oc = 1.5;
+    cibleR = () => noire.P;
+    vol(noire, 0.72, () => {
+      cibleR = null;
+      noire.m = 'absent';
+      E.agit = 1;
+      sGoutte(300, 0.2);
+      diviser();
+    });
+  });
+  if (!matchMedia('(pointer:coarse)').matches) champQ.focus({ preventScroll: true });
+}
+function diviser() {
+  const deja = E.f === 'flaque', // l'IA vient de reconnaître un projet : il avait déjà fondu
+    d = calme || deja ? 0 : 0.32,
+    F = file_(),
+    e = ETAPES_[ATE.i];
+  Object.assign(ETAB.B, { L: [0, 1, 2, 3].filter((i) => ATE.vus[i]), tenue: false });
+  E.oc = 1.7;
+  E.wc = 1.14;
+  if (!deja) {
+    E.saut.w -= 6;
+    sVoix([2, 4, 5], 0.06);
+  }
+  apres(d, () => {
+    if (E.f !== 'nage') E.x = 0;
+    fondre();
+    E.agit = 1;
+  });
+  // les petits sortent de la flaque l'un après l'autre, et il n'en reste rien : il s'enfonce sous l'eau
+  const x0 = () => (E.f === 'flaque' ? EL[0][0].v : 0);
+  F.forEach((i, r) =>
+    apres(d + (calme ? 0 : 0.2 + 0.13 * r), () => {
+      const Q = ETAB.P[i],
+        S = ETAB.O[i],
+        c = ETAPES_[i],
+        a = [x0() + 0.75 * (r - (F.length - 1) / 2), -1.2, E.z + 0.7];
+      Object.assign(Q, { la: true, neuf: true, but: a, hb: 0.1, enc: c.enc, enb: c.enb, quan: 1, joieC: 0, bravo: false, w: 0, oc: 1.6, wc: 1.15, A: null });
+      vivrePetit(Q, 1e-3);
+      Q.saut.w += 9;
+      Object.assign(S.g, { enc: c.enc, enb: c.enb, acc: c.enb.map((v, j) => mix(v, c.enc[j], 0.35)) });
+      Object.assign(S, { la: false, neuf: true, A: null, hb: 0, mn: i === 2 ? 0.1 : 0 });
+      sPlouf(0.13);
+      sNote(r * 2, 0.06);
+      gouttes(2, [a[0], 0.3, a[2]], 0.8);
+      onde(a[0], a[2], 0.6, 14);
+      apres(calme ? 0 : 0.66, () => {
+        Object.assign(Q, { oc: 0.45, wc: 1 });
+        // et chacun sort son outil de l'eau
+        const o = ATE.L.rang[file_().indexOf(i)]?.o;
+        if (!o) return;
+        Object.assign(S, { la: true, but: [o[0], -2.6 * S.sb, o[2]] });
+        vivreOutil(S, 1e-3);
+        S.but = [...o];
+        eclabousser(o, 1);
+        sPlouf(0.12);
+      });
+    }),
+  );
+  apres(d + (calme ? 0 : 0.42), () => {
+    const y = E.oy;
+    anim(calme ? 0.01 : 0.6, (u) => (E.oy = mix(y, SOUS, u * u)));
+  });
+  // on reprend : la boule ressort avec ce qu'on avait déjà trouvé
+  if (ETAB.B.L.length)
+    apres(d + (calme ? 0 : 0.9), () => {
+      const S = ETAB.B,
+        [x, , z] = ATE.L.boule;
+      Object.assign(S, { la: true, nc: S.L.length, n: S.L.length, hr: 1, rb: TAILLES_[S.L.length] * ATE.L.k });
+      S.X.forEach((o, j) => Object.assign(o, { v: [x, -0.8, z][j], w: 0 }));
+      eclabousser([x, 0, z], 1);
+    });
+  apres(d + (calme ? 0 : 1.7), () => {
+    ATE.pret = true;
+    if (ATE.cherche) return void (ATE.travaille = ATE.i); // on lui a déjà raconté quelque chose : le premier s'y met
+    const suite = ATE.T.some(Boolean) || ATE.fait.some(Boolean);
+    poser_(suite ? `On en était ${e.ou}.` : '', ATE.question && suite ? ATE.question : e.demande, e.idees);
+  });
+}
+const SOUS = -4.2; // là où est le géant tant que ses petits travaillent
+const eclabousser = (p, f) => {
+  onde(p[0], p[2], 0.7, 16 * f);
+  onde(p[0] + rr(-0.4, 0.4), p[2] + rr(-0.3, 0.3), 0.5, 10 * f);
+};
+/* l'étape en cours, puis les suivantes, tant que leur outil n'a pas replongé */
+const file_ = () => {
+  const R = [0, 1, 2, 3].filter((i) => !ATE.vus[i]);
+  return R.includes(ATE.v) ? [ATE.v, ...R.filter((i) => i !== ATE.v)] : R;
+};
+
+/* ---- ce qu'on lit ----
+   vous : ce que le visiteur vient d'écrire, en petit ; redit : le géant le reprend ; question : ce qu'il demande ensuite */
+function poser_(redit, question, idees = [], retard = 0) {
+  ATE.question = question || ATE.question;
+  ecrireAtelier({ vous: ATE.vous, redit, question, retard });
+  apres(retard, () => proposer(idees.slice(0, 3).map((t) => ({ t, ia: true }))));
+}
+/* retard : la question se laisse attendre, le temps que celui qui la pose arrive */
+function ecrireAtelier({ vous, redit, question, act, retard = 0 }) {
+  const e = $('dire');
+  dire('', act, false, '', true);
+  e.classList.add('atelier');
+  e.classList.toggle('long', (redit || '').length + (question || '').length > 170);
+  let n = 0;
+  const p = (cl, t) => {
+    const p = document.createElement('p');
+    p.className = cl;
+    t.split(' ').forEach((m, i, M) => {
+      const s = document.createElement('span');
+      s.textContent = m;
+      s.style.animationDelay = (calme ? 0 : n++ * 0.034).toFixed(3) + 's';
+      p.append(s, i < M.length - 1 ? ' ' : '');
+    });
+    return p;
+  };
+  const P_ = [];
+  if (vous) {
+    const v = document.createElement('p');
+    v.className = 'vous';
+    v.setAttribute('aria-hidden', 'true'); // il vient de l'écrire
+    v.textContent = `«${NB}${vous}${NB}»`;
+    P_.push(v);
+  }
+  if (redit) P_.push(p('redit', redit));
+  if (redit && !calme) n = Math.max(n, retard / 0.034);
+  if (question) P_.push(p('question', question));
+  e.querySelector('p').replaceWith(...P_);
+  const m = Math.min(7, Math.ceil(((redit || '') + ' ' + (question || '')).split(' ').length / 3)),
+    Q = ETAB.P[ATE.v];
+  if (redit || question) sVoix([...Array(m)].map((_, i) => [0, 2, 1, 3, 2, 4, 1][(i + m) % 7]), 0.05);
+  if (Q && !calme) Q.notes = m; // sa couronne frémit pendant qu'il parle
+}
+
+/* ---- on lui parle ----
+   Tout part tout de suite : ses mots s'écrivent, la goutte s'envole, le petit travaille. La réponse arrive pendant ce temps */
+function parler(q, de) {
+  repos = 0;
+  if (L.id === 'resume') return corriger_(q);
+  ATE.dits.push(q);
+  ATE.vous = ATE.dits.join(' ');
+  const moi = ++ATE.moi,
+    dits = [...ATE.dits],
+    debut = T,
+    ia = IA_ ? demanderAtelier(dits.join('\n')) : null;
+  ATE.cherche = true;
+  proposer([]);
+  if (ATE.pret) {
+    ecrireAtelier({ vous: ATE.vous, redit: ETAPES_[ATE.i].attend });
+    ici_(() => porter(de));
+  }
+  (async () => {
+    const x = await ia;
+    while (ATE.on && moi === ATE.moi && (!ATE.pret || T - debut < (calme ? 0 : 1.5))) await souffler(40);
+    if (moi !== ATE.moi || !ATE.on || scene !== 'atelier') return;
+    Object.assign(ATE, { cherche: false, travaille: -1, dits: [] });
+    ici_(() => recevoir(x || sansIA(dits), dits));
+  })();
+}
+/* nos mots partent de la barre en goutte, et le petit de devant l'avale. Il n'attend pas qu'elle arrive pour s'y mettre
+   de : l'endroit de l'écran d'où elle part, si ce n'est pas la barre */
+function porter(de) {
+  const i = ATE.i,
+    Q = ETAB.P[i],
+    e = ETAPES_[i],
+    q = VB.q,
+    a = mond(...pxp(...(de || [q.x, q.y])), 3),
+    g = { P: a, V: [0, 0, 0], r: 0.02, enc: e.enc, enb: e.enb, ph: 2, e: [0, 0.3], m: 'passe' };
+  apres(0.1, () => ATE.cherche && (ATE.travaille = i));
+  if (!Q.la) return;
+  if (!de) {
+    q.r = 2;
+    projeter(q.x, q.y - 12, 3);
+    VB.g[0].y.w += 330;
+    VB.g[0].w.w -= 420;
+    VB.g[0].r = 5;
+  }
+  sGoutte(520, 0.16);
+  ETAB.G.push(g);
+  anim(
+    calme ? 0.02 : 0.62,
+    (u) => {
+      const t = teteDe(Q),
+        b = [t[0], t[1] + 1.15 * Q.h.v, t[2]],
+        v = ezi(u);
+      g.P = [0, 1, 2].map((j) => mix(a[j], b[j], v) + (j === 1 ? Math.sin(u * PI) * 0.7 : 0));
+      g.r = 0.3 * Q.h.v * ss(0, 0.2, u) * (1 - 0.5 * ss(0.85, 1, u));
+    },
+    () => {
+      ETAB.G = ETAB.G.filter((x) => x !== g);
+      Q.saut.w -= 3.4;
+      Q.vouv += 7;
+      sGoutte(420, 0.16);
+      [0, 2].forEach((k, j) => sNote(i * 2 + k, 0.045, 0.05 + j * 0.1));
+    },
+  );
+}
+
+/* ---- ce qu'on a compris ----
+   x : { ecrit: [[étape, texte]], corrige, redit, question, demande, idees, ailleurs }. Il vient de l'IA, ou de sansIA() */
+function recevoir(x, dits) {
+  const q = dits.join(' ');
+  if (x.ailleurs) {
+    ATE.dehors = q;
+    quitterAtelier(() => {});
+    return demander(q, 'ia');
+  }
+  for (const [i, t] of x.ecrit) ATE.T[i] = t;
+  if (x.ecrit.some(([i]) => ATE.vus[i])) ETAB.B.hr = 1; // un détail de plus sur une étape finie : la boule frémit
+  const avant = ATE.i,
+    // on ne revient pas à une étape finie, et rien ne reste vide à la fin
+    va = x.demande < 4 && ATE.fait[x.demande] ? ([0, 1, 2, 3].find((i) => !ATE.fait[i] && !ATE.T[i]) ?? 4) : x.demande;
+  if (va > 3) ATE.T = ATE.T.map((t) => t || ATELIER.plus_tard);
+  const finis = [0, 1, 2, 3].filter((i) => !ATE.fait[i] && ATE.T[i] && i !== va);
+  ATE.tours = va === avant ? ATE.tours + 1 : 0;
+  ATE.i = va;
+  ATE.H.push({ q: q.slice(0, 240), r: [x.redit, x.question].filter(Boolean).join(' ').slice(0, 340) });
+  if (ATE.H.length > 4) ATE.H.shift();
+  finis.forEach((i, k) => {
+    ATE.fait[i] = true;
+    apres(k * 0.55, () => reussir(i));
+  });
+  if (va > 3) {
+    ATE.question = '';
+    ecrireAtelier({ vous: ATE.vous, redit: x.redit }); // la boule reçoit ses dernières couleurs, puis le géant ressort : voir nourrir()
+  } else poser_(x.redit, x.question, x.idees, finis.length && !calme ? 0.7 + (finis.length - 1) * 0.55 : 0);
+}
+/* l'étape est claire. Il fête ça, son outil replonge, il rentre sous l'eau, et le suivant vient devant */
+function reussir(i) {
+  const Q = ETAB.P[i],
+    S = ETAB.O[i],
+    d = calme ? 0 : 1;
+  Object.assign(Q, { joieC: 1, bravo: true });
+  Q.saut.w += 6.5;
+  Q.vouv += 6;
+  sNote(i * 2, 0.07);
+  sNote(i * 2 + 2, 0.06, 0.1);
+  apres(0.48 * d, () => {
+    S.la = false;
+    S.but = [S.X[0].v, -2.7 * S.s, S.X[2].v];
+    eclabousser(S.but, -1.2);
+    sPlouf(0.2);
+  });
+  apres(0.68 * d, () => {
+    Q.saut.w += 5; // il prend son élan
+    Q.bravo = false;
+  });
+  apres(0.84 * d, () => {
+    Object.assign(Q, { la: false, but: [Q.X[0].v, -3.9 * Q.h.v, Q.X[2].v] });
+    ATE.vus[i] = true;
+    ATE.v = Math.min(ATE.i, 3);
+    if (ATE.i < 4) ENC = ETAPES_[ATE.i]; // la goutte de la barre prend la couleur du suivant
+  });
+  apres(0.98 * d, () => {
+    eclabousser([Q.X[0].v, 0, Q.X[2].v], -1.5);
+    gouttes_(Q, 5);
+    sPlouf(0.22);
+    nourrir(i);
+  });
+}
+/* des gouttes à sa couleur, là où il vient de plonger */
+function gouttes_(Q, n) {
+  if (calme) return;
+  for (let k = 0; k < n; k++) {
+    const a = rr(0, 6.28);
+    AV.push({ P: [Q.X[0].v + Math.cos(a) * 0.3, 0.15, Q.X[2].v + 0.2 + Math.sin(a) * 0.2], V: [Math.cos(a) * rr(0.6, 1.6), rr(2, 3.8), Math.sin(a) * 0.8 + 0.4], r: rr(0.045, 0.1), enc: Q.enc, enb: Q.enb, ph: rnd() * 9, e: [0, 0], m: 'pluie' });
+  }
+}
+/* sa couleur sort de l'eau là où il a plongé, et rejoint la boule. La quatrième arrivée, c'est fini */
+function nourrir(i) {
+  const S = ETAB.B,
+    { enc, enb } = ETAPES_[i],
+    a = ETAB.P[i].X.map((o) => o.v),
+    g = { P: [a[0], 0, a[2]], V: [0, 0, 0], r: 0.02, enc, enb, ph: i, e: [0, 0.3], m: 'passe' };
+  ETAB.G.push(g);
+  anim(
+    calme ? 0.02 : 0.66,
+    (u) => {
+      const b = S.la ? S.X.map((o) => o.v) : ATE.L.boule,
+        v = ezi(u);
+      g.P = [a[0], 0, a[2]].map((c, j) => mix(c, b[j], v) + (j === 1 ? Math.sin(u * PI) * 1.1 : 0));
+      g.r = 0.2 * ATE.L.k * ss(0, 0.14, u);
+    },
+    () => {
+      ETAB.G = ETAB.G.filter((x) => x !== g);
+      if (!S.la) {
+        // la première goutte devient la boule
+        S.X.forEach((o, j) => Object.assign(o, { v: g.P[j], w: 0 }));
+        Object.assign(S.r, { v: g.r, w: 0 });
+        Object.assign(S, { la: true, n: 0.98, L: [] });
+      }
+      S.L.push(i);
+      S.nc = S.L.length;
+      S.rb = TAILLES_[S.nc] * ATE.L.k;
+      S.hr = 1;
+      S.r.w += 1.6;
+      S.X[0].w -= 1.5;
+      sGoutte(420, 0.16);
+      [0, 2, 4].slice(0, S.nc).forEach((n, j) => sNote(S.nc + n, 0.055, j * 0.09));
+      if (!calme)
+        for (let k = 0; k < 4; k++) AV.push({ P: S.X.map((o) => o.v), V: [rr(-1.8, 1.8), rr(1, 3), rr(0, 1)], r: rr(0.03, 0.07), enc, enb, ph: rnd() * 9, e: [0, 0], m: 'pluie' });
+      if (S.nc > 3) apres(calme ? 0 : 0.75, finale);
+    },
+  );
+}
+
+/* ---- la fin ----
+   Les quatre sont sous l'eau, et la boule a leurs couleurs : c'est le projet du visiteur. Le géant ressort, entier, l'attrape, et se la jette dessus.
+   C'est un geste, comme quand il danse : on peut l'interrompre à n'importe quel instant (voir faire(), dans scene.js) */
+function finale() {
+  if (!ATE.on || L.id !== 'atelier') return;
+  fermerAtelier(true);
+  laisser();
+  R_.mots = enBref(); // s'il prend rendez-vous, son projet part avec
+  Object.assign(E, { f: 'corps', x: 0, z: -3, oy: calme ? 0 : FOND_, hkc: 1.26, oc: 0.6, cc: 1, wc: 1, agit: 1, qv: 9, qc: 0 });
+  cadreAtelier();
+  proposer([]);
+  ATE.rite = true;
+  barre('bas');
+  compo(false);
+  faire(attraper);
+}
+const FOND_ = -7.4; // de là, rien de lui ne dépasse de l'eau
+function attraper() {
+  const S = ETAB.B,
+    p = portrait(),
+    M = { i: 0, p: [0, 0, 0], m: 0, r: 0.26 }, // sa main
+    paume = () => [S.X[0].v + 0.12, S.X[1].v - S.r.v - 0.1, S.X[2].v - 0.08],
+    // la boule et la main vont ensemble jusqu'en b
+    mener = (d, b, f = ezi, e) => {
+      const a = S.X.map((o) => o.v);
+      anim(
+        d,
+        (u) => {
+          S.X.forEach((o, j) => (o.v = mix(a[j], b[j], f(u))));
+          M.p = paume();
+        },
+        e,
+      );
+    };
+  GESTE.fin = () => {
+    // on lui a demandé autre chose : la boule retombe à l'eau
+    Object.assign(ATE, { rite: false });
+    if (S.la) eclabousser([S.X[0].v, 0, S.X[2].v], -1);
+    Object.assign(S, { la: false, tenue: false, but: [S.X[0].v, -1, S.X[2].v] });
+  };
+  if (calme) {
+    eclater();
+    return demanderOui();
+  }
+  // là où il la prend, sous la lampe, puis là où il nous la montre
+  const A_ = p ? [-0.96, 2.4, 0.1] : [-1.75, 2.5, -0.1],
+    B_ = p ? [-0.98, 2.95, 0.3] : [-1.7, 3.3, 0];
+  S.but = A_;
+  cibleR = () => S.X.map((o) => o.v);
+  // il sort de l'eau
+  let v1 = false;
+  anim(
+    1.3,
+    (u) => {
+      E.oy = mix(FOND_, 0, ezb(u));
+      E.agit = Math.max(E.agit, 0.8 * (1 - u));
+      if (u < 0.7 && rnd() < 0.55) {
+        const a = rnd() * 6.28;
+        onde(3.2 + Math.cos(a) * 2.2, -3 + Math.sin(a) * 1.7, 0.5, (1 - u) * 13);
+      }
+      if (u > 0.12 && !v1) {
+        v1 = true;
+        sPlouf(0.42);
+        gouttes(6, [0.3, 0.3, -1.8], 1.4);
+        teinte(3, -2, 1.8, 4);
+        teinte(0.5, -2, 1, 4);
+      }
+    },
+    null,
+    0.1,
+  );
+  // sa main passe dessous
+  apres(0.75, () => {
+    const a = mainLa();
+    E.bras = [M];
+    anim(
+      0.55,
+      (u) => {
+        const q = paume(),
+          e = ezi(u);
+        M.p = [mix(a[0], q[0], e), mix(a[1], q[1], e) - Math.sin(u * PI) * 0.12, mix(a[2], q[2], e)];
+        M.m = e;
+      },
+      () => {
+        S.tenue = true;
+        S.hr = 0.7;
+        sNote(4, 0.06);
+        ressentir('curieux');
+        const [x, y, z] = S.X.map((o) => o.v);
+        mener(0.16, [x, y - 0.16, z], (u) => Math.sin((u * PI) / 2)); // elle pèse un peu
+        apres(0.16, () => mener(0.6, B_)); // il la lève, et la regarde
+      },
+    );
+  });
+  // il prend son élan, et la jette en l'air
+  apres(2.3, () => {
+    E.saut.w -= 3;
+    E.oc = 2.1;
+    mener(0.24, [B_[0] - 0.05, B_[1] - 0.62, B_[2] + 0.1], ezi, () => {
+      sVoix([2, 5], 0.07);
+      mener(0.17, [B_[0] + 0.3, B_[1] + 1.15, B_[2] - 0.35], (u) => u * u, () => {
+        const a = S.X.map((o) => o.v);
+        S.hr = 0.8;
+        bruit(500, 1500, 0.05, 0.3, 1);
+        baisser(M);
+        anim(
+          0.78,
+          (u) => {
+            const b = versMonde([0.02, 1.0, 0.12]);
+            S.X.forEach((o, j) => {
+              const n = mix(a[j], b[j], j === 1 ? u : ss(0, 1, u)) + (j === 1 ? 4 * (p ? 2 : 1.75) * u * (1 - u) : 0);
+              o.w = (n - o.v) * 40;
+              o.v = n;
+            });
+          },
+          () => {
+            eclater();
+            apres(0.95, demanderOui);
+          },
+        );
+      });
+    });
+  });
+}
+/* elle éclate sur sa tête : ses quatre couleurs giclent, et coulent sur lui */
+function eclater() {
+  const S = ETAB.B,
+    [x, y, z] = S.X.map((o) => o.v);
+  Object.assign(S, { la: false, tenue: false, nc: 0, L: [] });
+  Object.assign(S.r, { v: 0, w: 0 });
+  ATE.teint = true;
+  cibleR = null;
+  boire({ ...quatreCouleurs(), n: 1 });
+  E.qv = 1.7;
+  E.oc = 0.6;
+  E.nb = 0;
+  if (calme) return;
+  E.saut.w -= 5.5;
+  sPlouf(0.34);
+  [0, 2, 4, 7].forEach((n, i) => sNote(n, 0.07, i * 0.08));
+  for (let i = 0; i < 4; i++) onde(rr(-1.5, 1.5), rr(-2.6, -0.8), 0.7, 13);
+  for (let i = 0; i < 30; i++) {
+    const e = ETAPES_[i % 4],
+      a = rr(0, 6.28),
+      v = rr(1.4, 4.6);
+    AV.push({ P: [x + Math.cos(a) * 0.4, y + rr(-0.1, 0.3), z + Math.sin(a) * 0.4 + 0.3], V: [Math.cos(a) * v, rr(1.6, 5.6), Math.sin(a) * v * 0.5 + 0.9], r: rr(0.06, 0.16), enc: e.enc, enb: e.enb, ph: rnd() * 9, e: [0, 0], m: 'pluie' });
+  }
+  apres(0.4, () => ressentir('content'));
+}
+
+/* ---- « Je peux le transmettre à Ahmet ? » ---- */
+function demanderOui(t) {
+  ATE.rite = false;
+  if (L.id || L.occ || scene !== 'atelier') return;
+  ATE.demande = true;
+  dire(typeof t === 'string' ? t : ATELIER.tout, H_ < 480 ? [[ATELIER.reponses[0], 'envoi']] : []);
+  proposer(ATELIER.reponses.map((t) => ({ t })));
+  inviter();
+}
+const OUI_ = /^(oui|ouais|ouaip|yes|yep|ok|okay|d accord|dac|dacc?ord|vas y|allez|allez y|go|bien sur|volontiers|avec plaisir|carrement|absolument|exactement|parfait|c est (bon|ca|parfait|juste)|(je )?(veux|voudrais) bien|transmet\w*|envoi\w*|envoy\w*|bien entendu|evidemment|certainement|pourquoi pas|si)\b/,
+  NON_ = /^(non|nan|nope|no|pas (maintenant|encore|tout de suite|la peine|besoin)|plus tard|attend\w*|une (minute|seconde)|surtout pas|laisse\w*)( (merci|stp|svp|s il (te|vous) plait|pas maintenant|plus tard|pas encore|laisse\w*|tomber))*$/,
+  RELIRE_ = /\b(relis|relire|relisons|revoir|voir|montre\w*|verifi\w*|lire|regarder)\b/;
+/* ce qu'on lui répond : oui, non, ou un mot à changer. Rend faux si on lui parle d'autre chose */
+function repondreAuGeant(q, sur, de) {
+  if (!ATE.demande || L.id || L.occ) return false;
+  const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
+    court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
+  if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
+  else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
+  else if (NON_.test(t)) {
+    entendu();
+    dire(ATELIER.non);
+  } else if (sur === true || evident(comprendre(q), q)) return false; // « ses projets », « danse »
+  else changer(q, de);
+  return true;
+}
+/* il a encore quelque chose à dire : le géant avale ses mots, les garde tels quels, et redemande */
+async function changer(q, de) {
+  const moi = ++ATE.moi,
+    g = gde('question'),
+    x = corrections(q);
+  ATE.demande = false;
+  proposer([]);
+  Object.assign(g, { ...quatreCouleurs(), css: ETAPES_[0].css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
+  occuper();
+  lancer({ g }, de);
+  E.oc = 1.5;
+  cibleR = () => g.P;
+  await new Promise((r) => (g.m === 'lancee' ? vol(g, calme ? 0.05 : 0.7, r) : r()));
+  if (moi !== ATE.moi || L.id) return;
+  cibleR = null;
+  g.m = 'absent';
+  E.oc = 0.6;
+  boire(g);
+  L.occ = false;
+  const y = await x;
+  if (moi !== ATE.moi || L.id || scene !== 'atelier') return;
+  if (!y) return demander(q, 'ia'); // ça ne parlait pas du projet
+  for (const [i, t] of y) ATE.T[i] = t;
+  R_.mots = enBref();
+  demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
+}
+/* ce que cette phrase change dans le projet : [[étape, ses mots]], ou null si elle parle d'autre chose */
+async function corrections(q) {
+  const x = IA_ ? await demanderAtelier(q, true) : null;
+  if (x) return !x.ailleurs && x.ecrit.length ? x.ecrit : null;
+  const t = plat(q),
+    M = (s) => new Set(plat(s).split(/[^a-z0-9]+/).filter((m) => m.length > 3)),
+    mots = M(q),
+    communs = (s) => [...M(s)].filter((m) => mots.has(m)).length,
+    nom = ETAPES_.findIndex((e) => t.includes(plat(e.nom)));
+  // sans l'IA : l'étape qu'il nomme, sinon celle qui a le plus de mots en commun avec sa phrase, sinon la dernière
+  let i = nom;
+  if (i < 0) {
+    if (/\?\s*$/.test(q)) return null;
+    const N = ATE.T.map(communs),
+      n = Math.max(...N);
+    i = n ? N.indexOf(n) : 3;
+  }
+  const s = sesMots(nom < 0 ? q : q.replace(new RegExp('^\\W*(la |l.|le |les )?' + ETAPES_[i].nom + '\\w*[\\s,:]*(c.est)?\\s*', 'i'), ''));
+  return s ? [[i, s]] : null;
+}
+
+/* ---- sans l'IA ----
+   Pas de serveur, pas de clé, ou une panne : l'échange continue. Il ne reformule pas, il garde les mots tels quels */
+const CORRIGE_ = /^(ah |euh |mais |enfin )*(non|nan|nope|pas (exactement|tout a fait|vraiment|du tout|ca)|c est pas|ce n est pas|plutot|en fait|je voulais dire|je veux dire|correction|j ai mal)\b/,
+  SAIS_PAS_ = /\b(sais pas|aucune idee|pas encore|je ne sais|j sais pas|on verra|jsp)\b/;
+/* « non, c'est plutôt deux heures » : on enlève le « non », le reste lui appartient */
+const sesMots = (t) => {
+  const s = t
+    .replace(/\s+/g, ' ')
+    .replace(/^\s*((ah|euh|mais|enfin|non|nan)[\s,.!;:]+)+/i, '')
+    .replace(/^(c['’]est pas (ça|ca)|ce n['’]est pas (ça|ca)|pas (exactement|tout à fait|vraiment|du tout))[\s,.!;:]+/i, '')
+    .trim();
+  return s ? majuscule(s) + (/[.!?…]$/.test(s) ? '' : '.') : '';
+};
+function sansIA(dits) {
+  const q = dits.join('. ').replace(/([.!?…])\. /g, '$1 '),
+    t = plat(q),
+    i = ATE.i,
+    suivante = (de) => [0, 1, 2, 3].find((j) => j >= de && !ATE.fait[j] && !ATE.T[j]) ?? 4,
+    poser = (j) => (j > 3 ? { demande: 4, question: '', idees: [] } : { demande: j, question: ETAPES_[j].demande, idees: ETAPES_[j].idees }),
+    dernier = i - 1;
+  // il corrige ce qu'on vient d'écrire : on prend ses mots à la place
+  if (CORRIGE_.test(t) && dernier >= 0 && ATE.T[dernier] && t.split(' ').length > 1)
+    return { ecrit: [[dernier, sesMots(q)]], corrige: true, redit: ATELIER.garde, ...poser(i) };
+  if (/\?\s*$/.test(q)) {
+    const r = comprendre(q),
+      rep = r.id === 'inconnu' || r.id === 'probleme' ? null : REP[r.id]?.(r.arg, q);
+    return { ecrit: [], redit: rep?.d || 'Ça, je le demanderai à Ahmet.', demande: i, question: ETAPES_[i].demande, idees: ETAPES_[i].idees };
+  }
+  if (SAIS_PAS_.test(t) && t.split(' ').length < 9)
+    return { ecrit: [[i, ATELIER.plus_tard]], redit: ATELIER.sais_pas, ...poser(suivante(i + 1)) };
+  // trop court pour une situation : on demande une fois d'en dire plus
+  if (i === 0 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [], redit: '', demande: 0, question: ETAPES_[0].encore, idees: ETAPES_[0].idees };
+  const texte = sesMots(q);
+  return { ecrit: [[i, texte]], redit: ATELIER.note[(i + ATE.H.length) % ATELIER.note.length], ...poser([0, 1, 2, 3].find((j) => j !== i && !ATE.fait[j] && !ATE.T[j]) ?? 4) };
+}
+
+/* ---- avec l'IA : voir serveur/atelier.mjs. Rend null si elle n'est pas là */
+async function demanderAtelier(q, relire_ = false) {
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), 9000);
+  ATE.appel?.abort(); // il a ajouté quelque chose : on relit tout
+  ATE.appel = c;
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ q: q.slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T, tours: ATE.tours, question: ATE.question, relire: relire_ } }),
+      signal: c.signal,
+    });
+    if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!Array.isArray(j.ecrit)) return null; // un serveur d'avant l'atelier
+    return {
+      ecrit: j.ecrit.filter(([i, t]) => i >= 0 && i < 4 && t).map(([i, t]) => [i, String(t)]),
+      corrige: !!j.corrige,
+      ailleurs: !!j.ailleurs,
+      redit: (j.corrige ? ATELIER.garde + ' ' : '') + String(j.redit || ''),
+      question: String(j.question || ''),
+      demande: Number.isInteger(j.demande) ? clamp(j.demande, 0, 4) : ATE.i,
+      idees: (Array.isArray(j.idees) ? j.idees : []).map(String),
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/* ---- on s'en va ----
+   Ce qu'on a compris reste là : on reprend où on en était */
+function quitterAtelier(suite) {
+  const dit = enCours() || ATE.dits.length;
+  fermerAtelier();
+  laisser();
+  Object.assign(E, { f: 'corps', x: 0, z: -3, hkc: 1.26, wc: 1, oc: 0.6, agit: 1 });
+  cadreAtelier();
+  barre('centre');
+  compo(false);
+  rincer(1.2);
+  sPlouf(0.2);
+  gouttes(3, [1, 1, E.z], 1);
+  proposer(suitesDe('probleme'));
+  if (typeof suite === 'function') return suite();
+  if (dit) apres(0.5, () => !L.id && !L.occ && dire(ATELIER.pause));
+  else devise();
+}
+/* « on recommence » : tous replongent, et il se divise à nouveau */
+function recommencer() {
+  Object.assign(ATE, vierge());
+  fermerAtelier();
+  L.id = L.genre = '';
+  taire();
+  proposer([]);
+  apres(calme ? 0 : 0.7, () => !L.id && !L.occ && commencer());
+}
+/* les petits et leurs outils replongent, et plus rien de ce qui était prévu n'arrive. garde : la boule, elle, reste là */
+function fermerAtelier(garde = false) {
+  ATE.on = ATE.pret = ATE.cherche = false;
+  E.oy = 0; // il ressort de l'eau, sous la forme qu'on lui demande
+  ENC = encreAuHasard();
+  ATE.travaille = -1;
+  ATE.moi++;
+  ATE.appel?.abort();
+  TL = TL.filter((a) => a.fil !== ATE.fil);
+  ETAB.G = [];
+  for (const Q of ETAB.P) {
+    if (Q.la) eclabousser([Q.X[0].v, 0, Q.X[2].v], -0.8);
+    Object.assign(Q, { la: false, bravo: false, but: [Q.X[0].v, -3.6 * Q.h.v - 0.2, Q.X[2].v] });
+  }
+  for (const S of ETAB.O) Object.assign(S, { la: false, hb: 0, but: [S.X[0].v, -2.7 * S.s, S.X[2].v] });
+  const S = ETAB.B;
+  if (!garde && S.la) Object.assign(S, { la: false, but: [S.X[0].v, -1, S.X[2].v] });
+}
+
+/* ---- la carte : son projet, et son mail ----
+   Le géant tient la carte, comme celle d'un projet d'Ahmet, et l'étoile est posée à côté. On corrige en parlant, dans la barre */
+const RESUME = gde('resume'),
+  texteDuResume = (i) => ATE.T[i] || ATELIER.plus_tard;
+/* de : l'endroit d'où part la goutte ; vite : il a dit oui, le curseur l'attend dans le champ */
+function ouvrirEnvoi(de, vite = false) {
+  if (scene !== 'atelier' || L.id === 'resume') return;
+  entendu();
+  couper();
+  oublier();
+  finConte();
+  repos = 0;
+  vue = 'parle';
+  VOY.n = 0;
+  Object.assign(ATE, { demande: false, note: '', neufs: null, rate: false, vite });
+  Object.assign(RESUME, { ...quatreCouleurs(), css: ETAPES_[0].css, n: 2, noir: 0, m: 'absent', r: 0 });
+  LUES.add('probleme');
+  proposer([]);
+  const R = { id: 'resume', genre: 'fiche', g: RESUME };
+  R.dim = mesure(R);
+  rangerGouttes();
+  lancer(R, de);
+  if (RESUME.m !== 'lancee') R.bu = true;
+  devenir(R);
+}
+/* note : ce qu'il répond quand on corrige ; neufs : ce qui vient de changer */
+function contenuResume(h, lire) {
+  const c = ETAPES_[0].css;
+  return (
+    `<div class="defile" tabindex="0">${h(ATELIER.titre, c)}<p class="note" role="status"${ATE.note ? '' : ' hidden'}>${fr_(ATE.note || '')}</p>` +
+    ETAPES_.map((e, i) => `<section class="point${ATE.neufs?.includes(i) ? ' neuf' : ''}" style="--c:${e.css}"><h3>${e.nom}</h3><p>${fr_(texteDuResume(i))}</p></section>`).join('') +
+    `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
+    (ATE.rate
+      ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
+      : `<label class="champ" for="pmail"><span>${ATELIER.mail}</span><input id="pmail" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="send" value="${ech(RDV.mail)}"></label><p class="sr" id="pnote" role="alert"></p>`) +
+    `<div class="actes">${ATE.rate ? `<a class="a" data-a="messagerie" href="${ech(lienResume())}">${ATELIER.messagerie}</a>` : `<button class="a" type="submit">${ATELIER.envoyer}</button>`}<button type="button" data-a="corriger">${ATELIER.corriger}</button></div></form>`
+  );
+}
+const lettreResume = () => [ATELIER.bonjour, ...ETAPES_.map((e, i) => `${e.nom}\n${texteDuResume(i)}`)].join('\n\n'),
+  lienResume = () => `mailto:${MAIL}?subject=${encodeURIComponent(ATELIER.objet)}&body=${encodeURIComponent(lettreResume().replace(/\n/g, '\r\n'))}`,
+  /* le même, assez court pour accompagner un rendez-vous : voir rdv.js */
+  enBref = () => {
+    const P_ = ETAPES_.map((e, i) => [e.nom, ATE.T[i]]).filter(([, t]) => t && t !== ATELIER.plus_tard),
+      n = Math.floor(580 / Math.max(1, P_.length)) - 14;
+    return P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`).join('\n');
+  };
+/* la carte est affichée : le curseur attend dans le champ, sauf sur un téléphone, où le clavier la cacherait */
+function montrerResume() {
+  if (ATE.vite && !ATE.rate && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('pmail')?.focus({ preventScroll: true });
+}
+/* devant la carte, ce qu'on écrit dans la barre corrige le projet, avec les mots du visiteur */
+async function corriger_(q) {
+  const moi = ++ATE.moi;
+  E.agit = Math.max(E.agit, 0.8);
+  E.saut.w -= 3;
+  sVoix([2, 1], 0.06);
+  const x = await corrections(q);
+  if (moi !== ATE.moi || L.id !== 'resume') return;
+  if (!x) return demander(q, 'ia');
+  for (const [i, t] of x) ATE.T[i] = t;
+  Object.assign(ATE, { note: ATELIER.garde, neufs: x.map(([i]) => i) });
+  R_.mots = enBref();
+  refaireResume();
+}
+/* la carte se réécrit sur place : elle change de taille s'il le faut, sans se refermer */
+async function refaireResume() {
+  while (L.occ) await souffler(60);
+  if (L.id !== 'resume') return;
+  const R = L.R,
+    y = comp.querySelector('.defile')?.scrollTop || 0,
+    ecrit = document.activeElement?.id === 'pmail';
+  L.dim = mesure(R);
+  cadreComp();
+  placer(calme ? 0 : 0.35);
+  comp.innerHTML = contenu(R);
+  poserFiche();
+  const d = comp.querySelector('.defile'),
+    n = d.querySelector('.neuf');
+  d.scrollTop = n && n.offsetTop + n.offsetHeight > d.clientHeight ? n.offsetTop - 60 : y;
+  bords(d);
+  if (ecrit) $('pmail')?.focus({ preventScroll: true });
+  E.agit = Math.max(E.agit, 0.6);
+  sNote(4, 0.06);
+}
+/* rend 'ok', ou ce qui n'a pas marché : 'mail', 'doucement', 'absent' */
+async function transmettre(mail) {
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), 25e3);
+  try {
+    const r = await fetch('/api/projet', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)) }),
+        signal: c.signal,
+      }),
+      j = await r.json();
+    return j.ok ? 'ok' : j.erreur === 'mail' ? 'mail' : 'absent';
+  } catch {
+    return 'absent';
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function envoyerProjet() {
+  if (ATE.part || L.occ || L.id !== 'resume') return;
+  const champ = $('pmail'),
+    b = $('projet').querySelector('[type=submit]'),
+    mail = (RDV.mail = champ.value.trim()),
+    // l'erreur prend la place du titre du champ : rien d'autre ne bouge
+    rater = (k) => {
+      champ.previousElementSibling.textContent = $('pnote').textContent = RATES[k];
+      champ.setAttribute('aria-invalid', 'true');
+      champ.focus({ preventScroll: true });
+      E.saut.w -= 3;
+      sVoix([2, 1], 0.06);
+    },
+    e = verifier(mail);
+  if (e) return rater(e);
+  ATE.part = b.disabled = true;
+  b.textContent = ATELIER.envoi;
+  if (matchMedia('(pointer:coarse)').matches) document.activeElement?.blur?.();
+  E.agit = 1;
+  sVoix([0, 1, 2], 0.06);
+  const r = await transmettre(mail);
+  while (L.occ && scene === 'atelier') await souffler(60);
+  ATE.part = false;
+  if (r === 'ok') return transmis();
+  if (L.id !== 'resume') return !L.id && scene === 'atelier' ? dire(ATELIER.rate, [[ATELIER.messagerie, lienResume()]]) : undefined;
+  if (r === 'mail') {
+    b.disabled = false;
+    b.textContent = ATELIER.envoyer;
+    return rater('mail');
+  }
+  ATE.rate = true;
+  refaireResume();
+}
+/* c'est parti : ses mots remontent vers Ahmet, et il devient le mot de la fin */
+function transmis() {
+  const la = L.id === 'resume',
+    r = comp.getBoundingClientRect();
+  ATE.envoye = true;
+  R_.mots = '';
+  if (scene !== 'atelier') return;
+  if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);
+  proposer(suitesDe('probleme'));
+  repondre({ ...ATELIER.parti, hum: 'content', ink: { ...quatreCouleurs(), css: ETAPES_[0].css }, de: la ? [r.left + r.width / 2, r.top + r.height * 0.6] : null });
+}
+/* sans serveur : le mail est prêt dans l'application du visiteur, il n'a plus qu'à l'envoyer */
+function parMessagerie() {
+  if (L.id !== 'resume' || L.occ) return;
+  const p = [E.bc[0], E.bc[1], E.bc[2] + 0.8];
+  ATE.envoye = true;
+  fermer(() => {
+    sVoix([0, 1, 3], 0.07);
+    cibleR = () => [p[0], 8, 2];
+    envoler(p);
+    apres(2.2, () => (cibleR = null));
+    apres(0.9, () => {
+      dire('Envoyez le mail qui vient de s’ouvrir, et je le transmets à Ahmet.', [[ATELIER.copier, 'copier']]);
+      proposer(suitesDe('probleme'));
+    });
+  });
+}
+async function copierResume() {
+  try {
+    await navigator.clipboard.writeText(lettreResume());
+    dire(ATELIER.copie);
+  } catch {
+    dire(`Écrivez-lui à ${MAIL}.`);
+  }
 }
 
 /* ================= SON PREMIER TETRIS =================
@@ -12974,6 +14589,7 @@ async function preparerPasse() {
   P.voute = finir(await fini(prog(VS, FVOUTE)));
   V.voute = vao('voute', [['q', tri, 2]]);
   if (trouve.v) await preparerTrouvaille();
+  await preparerOutils(); // ceux de l'atelier : voir etabli.js
 }
 function installerOri(p) {
   P.ori = finir(p);
@@ -14657,10 +16273,10 @@ window.lui = {
   sortir,
   ouvrir,
   fermer,
-  confier,
   envoyer,
   demander,
   comprendre,
+  evident,
   VB,
   MOT,
   dire,
@@ -14690,6 +16306,13 @@ window.lui = {
   jouerT,
   GLY,
   CAL,
+  ETAB,
+  ATE,
+  commencer,
+  finale,
+  ouvrirEnvoi,
+  parler,
+  preparerOutils,
   P,
   plongerDans,
   lieu(s) {

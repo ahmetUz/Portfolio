@@ -1,6 +1,7 @@
 /* ================= L'AGENDA DU SITE =================
    À coller dans script.google.com : les étapes sont dans le README, « Les rendez-vous ».
    Il lit les événements « Dispo » de l'agenda, et y place les rendez-vous pris sur le site.
+   Il vous envoie aussi par mail les projets qu'un visiteur a racontés au personnage.
 
    Ouvrir des créneaux : créer un événement « Dispo » dans Google Agenda, une fois ou chaque semaine.
    En fermer : supprimer « Dispo », ou poser n'importe quel autre événement par-dessus. */
@@ -11,6 +12,7 @@ const PREAVIS = 4; // heures : on ne peut pas réserver au dernier moment
 const HORIZON = 45; // jours : jusqu'où on voit vos dispos
 const JOURNEE = ['09:00', '18:00']; // ce que vaut un « Dispo » posé sur toute la journée
 const MAX = 10; // rendez-vous pris en 24 heures, au plus : contre les abus
+const PROJETS_MAX = 10; // et projets reçus en six heures
 
 const MIN = 60 * 1000,
   SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
@@ -128,6 +130,33 @@ function prevenir(t, mail, mot) {
   }
 }
 
+/* un projet raconté sur le site : il vous arrive par mail, et y répondre écrit au visiteur */
+function transmettre(r) {
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(15000);
+  try {
+    const mail = String(r.mail || ''),
+      P = (Array.isArray(r.projet) ? r.projet : []).map((t) => String(t || '').trim()),
+      memoire = CacheService.getScriptCache(),
+      n = Number(memoire.get('projets') || 0);
+    if (!/^[^\s@]+@[^\s@]+$/.test(mail) || !P.some(Boolean)) return { erreur: 'vide' };
+    if (n >= PROJETS_MAX) return { erreur: 'trop' };
+    MailApp.sendEmail(
+      Session.getEffectiveUser().getEmail(),
+      'Nouveau projet de ' + mail,
+      mail +
+        ' a raconté un projet sur votre portfolio.\n\n' +
+        ['Situation', 'Objectif', 'Actions', 'Résultat'].map((e, i) => e.toUpperCase() + '\n' + (P[i] || 'À voir ensemble.')).join('\n\n') +
+        '\n\nPour lui répondre, répondez simplement à ce mail.',
+      { replyTo: mail },
+    );
+    memoire.put('projets', String(n + 1), 21600);
+    return { ok: true };
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
 const fuseau = () => CalendarApp.getDefaultCalendar().getTimeZone();
 function quand(t) {
   const f = (x) => Number(Utilities.formatDate(new Date(t), fuseau(), x)),
@@ -140,7 +169,7 @@ function doPost(e) {
   let r;
   try {
     const d = JSON.parse(e.postData.contents);
-    r = d.quoi === 'reserver' ? reserver(d) : { creneaux: lire().libres, duree: DUREE };
+    r = d.quoi === 'reserver' ? reserver(d) : d.quoi === 'projet' ? transmettre(d) : { creneaux: lire().libres, duree: DUREE };
   } catch (x) {
     console.error(x);
     r = { erreur: 'script' };

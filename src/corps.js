@@ -509,22 +509,24 @@ const regarde = (p, d = 1) => {
   E.lc[1] = clamp(y / 5, -1, 1);
 };
 /* boîte englobante et uniformes */
-/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point */
-function eclats() {
+/* les quatre éclats de porcelaine : leur place ne dépend que de l'instant, on la calcule ici plutôt qu'à chaque point.
+   Q : sa tête, ou celle d'un petit (voir etabli.js) */
+function eclats(Q = E) {
   const { sin, cos } = Math,
-    ouv = Math.max(0.03, E.ouv), // même tassés, ils ne rentrent pas dans la tête
+    { cour, ph = 0 } = Q,
+    ouv = Math.max(0.03, Q.ouv), // même tassés, ils ne rentrent pas dans la tête
     eA = [],
     eB = [];
   for (let i = 0; i < 4; i++) {
     const f = i * 1.5708 + 0.55 + 0.22 * sin(i * 2.7),
       h = 0.75 + 0.05 * sin(i * 5.1),
-      bob = sin(T * (0.6 + 0.12 * i) + i * 2.1),
-      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * ouv + E.cour * (0.15 + 0.05 * sin(i * 3.1)),
+      bob = sin((T + ph) * (0.6 + 0.12 * i) + i * 2.1),
+      ecart = (0.055 + 0.045 * cos(i * 2.2 + 0.5)) * ouv + cour * (0.15 + 0.05 * sin(i * 3.1)),
       haut =
         (0.16 + 0.08 * sin(i * 2.4 + 0.4) + 0.035 * bob) * ouv +
         0.012 +
-        E.cour * (0.03 + 0.05 * sin(i * 1.9)),
-      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * ouv - E.cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
+        cour * (0.03 + 0.05 * sin(i * 1.9)),
+      a = (0.025 * bob - 0.11 - 0.1 * sin(i * 2.3)) * ouv - cour * (0.78 + 0.16 * sin(i * 2.9 + 1));
     eA.push(cos(f), sin(f), ecart, haut);
     eB.push(cos(a), sin(a), cos(h), sin(h));
   }

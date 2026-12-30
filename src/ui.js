@@ -3,7 +3,7 @@ const body = document.body,
   comp = $('comp'),
   jauge = $('mesure'),
   ech = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const R_ = { mots: '', css: null };
+const R_ = { mots: '' };
 const indice = () => {};
 
 /* ---- ce qui s'affiche sur lui ---- */
@@ -30,7 +30,7 @@ const jalonDe = (e, a) =>
   `<h3><small>${ech(e.quand)}</small> ${fr_(e.t)}</h3>` +
   (a && e.accroche ? `<p>${fr_(e.q)}</p><p class="dit">${fr_(e.accroche)}</p>` : `<p class="dit">${fr_(e.q)}</p><p>${fr_(e.d)}</p>`);
 /* ces cartes se lisent en faisant défiler : un projet, son parcours */
-const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons);
+const longue = (R) => !R.corps && !!(gde(R.id)?.q || gde(R.id)?.jalons || gde(R.id)?.resume);
 function contenu(R) {
   const id = R.id,
     g = gde(id) || R.g,
@@ -58,11 +58,7 @@ function contenu(R) {
         pas,
       )
     );
-  if (id === 'noir')
-    return (
-      h('Racontez-\u2060moi votre problème') +
-      `<form style="--encre:${co}"><label class="champ" for="mots"><textarea id="mots" aria-label="Votre problème" placeholder="Avec vos mots, même si c’est flou." rows="${R.pas && H_ < 720 && !portrait() ? 2 : 4}" maxlength="600">${ech(R_.mots)}</textarea></label>${fin(A('Continuer', 'type="submit"'), pas)}</form>${R.pas ? signe(id, -1) : ''}`
-    );
+  if (g.resume) return contenuResume(h, lire); // voir atelier.js
   if (id === 'rdv') return contenuRdv(co, h, fin); // voir rdv.js
   if (g.jalons)
     return (
@@ -83,11 +79,11 @@ const lienMail = (m, sujet) =>
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 // le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
 const sousMenu = () => (portrait() ? 0 : clamp((H_ - 640) * 0.2, 0, 30));
-const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
+const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' + (R.id === 'resume' ? ' resume' : '') : R.id);
 function mesure(R) {
   const p = portrait(),
     // le calendrier a besoin d'un peu plus de large quand la fenêtre est étroite
-    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
+    w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' || (R.id === 'resume' && H_ < 480) ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
   jauge.style.width = w + 'px';
@@ -102,7 +98,7 @@ function mesure(R) {
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
-    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
+    place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q || R.id === 'resume' ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
   if (rdv) ajusterCal(place(R.dem && H_ >= 760));
   const entiere = jauge.querySelector('.agenda')
     ? 700
@@ -167,10 +163,9 @@ function montrer(R) {
   inviter();
   bords(comp.querySelector('.defile'));
   comp.inert = false;
-  if (R.id === 'noir' && !enTrainDEcrire() && !matchMedia('(pointer:coarse)').matches) $('mots').focus({ preventScroll: true });
-  else if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
-  if (R.id === 'noir') taper(true);
+  if (clavier && document.activeElement !== champQ) comp.querySelector('h2').focus({ preventScroll: true });
   if (R.id === 'rdv') montrerRdv();
+  if (R.id === 'resume') montrerResume();
 }
 /* ---- son parcours : la sculpture suit l'étape qu'on lit ---- */
 let lue = 0;
@@ -236,7 +231,6 @@ function marque() {
     .forEach((b) =>
       b.setAttribute('aria-pressed', b.dataset.k === (L.id || (vue === 'projets' ? 'projets' : ''))),
     );
-  if (!L.id) R_.css = R_.mots ? R_.css : null;
 }
 let retourDe = null;
 const retour_ = () => {
@@ -249,6 +243,11 @@ comp.addEventListener('click', (e) => {
   if (b.dataset.a === 'fermer') fermer();
   else if (b.dataset.a === 'noir') ouvrir('noir');
   else if (b.dataset.a === 'jouer') rejouer(); // voir trouvaille.js
+  else if (b.dataset.a === 'corriger') {
+    // on le dit dans la barre : voir atelier.js
+    champQ.placeholder = ATELIER.corrige;
+    champQ.focus({ preventScroll: true });
+  } else if (b.dataset.a === 'messagerie') setTimeout(parMessagerie, 120);
   else if (b.dataset.a === 'lire') {
     const d = comp.querySelector('.defile'),
       y = d.scrollTop,
@@ -271,13 +270,7 @@ comp.addEventListener('click', (e) => {
 });
 comp.addEventListener('submit', (e) => {
   e.preventDefault();
-  e.target.id === 'reserver' ? reserver() : confier();
-});
-comp.addEventListener('input', (e) => {
-  if (e.target.id === 'mots') {
-    R_.mots = e.target.value;
-    taper();
-  }
+  e.target.id === 'reserver' ? reserver() : envoyerProjet(); // voir rdv.js et atelier.js
 });
 /* l'horloge tourne jusqu'à l'heure choisie */
 function reglerHorloge(h, m) {
@@ -296,104 +289,6 @@ function reglerHorloge(h, m) {
     E.heure = [mix(a[0], y0, e), mix(a[1], y1, e)];
   });
 }
-/* chaque mot écrit remue la matière et y met de la couleur */
-function couleurDe(t) {
-  let h = 2166136261;
-  for (const c of t.toLowerCase().replace(/[^a-zà-ÿ0-9]/g, '')) {
-    h ^= c.charCodeAt(0);
-    h = Math.imul(h, 16777619);
-  }
-  h >>>= 0;
-  const H = (218 + ((h % 1000) / 1000) * 172) % 360,
-    H2 = (() => {
-      let k = (H + ((h >> 10) & 1 ? 48 : -48) + 360) % 360;
-      return k > 34 && k < 216 ? (k < 125 ? 28 : 222) : k;
-    })(),
-    lin = (h, s, l) => {
-      const f = (n) => {
-        const k = (n + h / 30) % 12,
-          a = s * Math.min(l, 1 - l);
-        return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-      };
-      return [f(0), f(8), f(4)].map((v) => Math.pow(v, 2.3) * 1.05);
-    };
-  return {
-    enc: lin(H, 0.92, 0.4),
-    enb: lin(H2, 0.88, 0.6),
-    css: `hsl(${H.toFixed(0)} 82% ${H < 40 ? 31 : 35}%)`,
-  };
-}
-function taper(debut) {
-  if (E.quan < 0.5) return;
-  const n = R_.mots.trim().length,
-    c = couleurDe(R_.mots),
-    k = clamp(n / 70);
-  frappe = 1.2;
-  if (L.id !== 'noir') return;
-  for (let i = 0; i < 3; i++) {
-    E.enb[i] = mix(NOIR.enb[i], c.enb[i], k);
-    E.enc[i] = mix(NOIR.enc[i], c.enc[i] * 0.8, k * 0.35);
-  }
-  E.sepa = mix(0.35, 0.72, k);
-  if (debut) return;
-  E.agit = Math.min(0.8, E.agit + 0.16);
-  E.tou = [E.fc[0] + rr(-0.6, 0.6), E.fc[1] + rr(0.8, 1.7) * E.fs.v, E.fc[2] + 0.6, 0.5];
-  if (n % 3 === 1) sGoutte(260 + rnd() * 340, 0.05);
-  if (n % 12 === 1) onde(E.fc[0], E.fc[2] + 1, 0.5, 5);
-}
-/* il a compris : la lumière revient, la matière prend forme */
-function confier() {
-  if (L.occ || L.id !== 'noir') return;
-  const t = R_.mots.trim(),
-    c = t ? couleurDe(t) : encreAuHasard(),
-    o = L.R.g,
-    g = gde('question');
-  R_.css = t ? c.css : null;
-  o.m = 'absent';
-  o.r = 0;
-  Object.assign(g, {
-    enc: [...c.enc],
-    enb: [...c.enb],
-    css: c.css,
-    noir: 0,
-    fo: 7,
-    m: 'dedans',
-    q: null,
-    plis: undefined,
-    rh: 0.4,
-  });
-  const R = { id: 'rdv', genre: 'fiche', g, fo: 7 };
-  occuper();
-  cacher();
-  E.fgc = 0;
-  E.agit = 1;
-  LT.meca += 1;
-  sVoix([0, 2, 4], 0.07);
-  jour();
-  E.wc = 1.16;
-  apres(1, () => (E.wc = 1));
-  teindre(g, 1.1);
-  [0, 2, 4, 6].forEach((k, i) => sNote(k, 0.05, 0.25 + i * 0.15));
-  L.id = 'rdv';
-  L.R = R;
-  marque();
-  L.dim = mesure(R);
-  apres(0.55, () => {
-    cadreComp();
-    placer(0.55);
-    sPlouf(0.16);
-  });
-  apres(0.95, () => {
-    E.fo = 7;
-    E.fgc = 1;
-    reglerHorloge(10, 10);
-  });
-  apres(1.55, () => {
-    montrer(R);
-    L.occ = false;
-  });
-}
-
 /* ---- les gouttes et la fenêtre sont de vrais boutons ----
    Une goutte au loin : il nage jusqu'à elle. Une fenêtre : il l'avale, et c'est sa carte qui s'ouvre.
    Un doigt qui glisse fait avancer dans le tunnel, il n'ouvre rien (voir traversee.js) */
@@ -590,6 +485,7 @@ function etiquettes() {
   collerVerre();
   for (const g of visibles) suivreBoule(g);
   dessinerJeu(); // le passé : voir passe.js
+  nommerPetits(); // l'atelier : voir etabli.js
   const v = enVoyage();
   if (v !== REPERES.v) {
     REPERES.classList.toggle('in', (REPERES.v = v));
@@ -775,6 +671,7 @@ addEventListener(
 cv.addEventListener('pointerdown', () => {
   if (scene !== 'atelier') return;
   repos = 0;
+  if (L.id === 'atelier' && toucherPetit()) return; // voir etabli.js
   const q = pj(CORDE()),
     l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   if (
@@ -842,7 +739,7 @@ addEventListener(
   (e) => {
     const ecrit =
       matchMedia('(pointer:coarse)').matches && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
-    appui = L.id && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null;
+    appui = L.id && L.genre !== 'atelier' && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null; // à l'atelier, on ne perd pas sa conversation pour un clic à côté
   },
   true,
 );
@@ -867,8 +764,7 @@ cv.addEventListener('pointermove', () => {
   const q = pj(CORDE()),
     l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
   cv.style.cursor =
-    !L.id &&
-    (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
+    (!L.id && (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)) || (L.id === 'atelier' && petitSous())
       ? 'pointer'
       : '';
 });

@@ -152,6 +152,7 @@ async function preparerPasse() {
   P.voute = finir(await fini(prog(VS, FVOUTE)));
   V.voute = vao('voute', [['q', tri, 2]]);
   if (trouve.v) await preparerTrouvaille();
+  await preparerOutils(); // ceux de l'atelier : voir etabli.js
 }
 function installerOri(p) {
   P.ori = finir(p);

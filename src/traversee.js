@@ -147,7 +147,7 @@ function accoster(g) {
   sGoutte(520, 0.1);
   [0, 2].forEach((k, i) => sNote(g.n + k, 0.045, i * 0.09));
   if (g.noir) {
-    dire('Le prochain, c’est peut-être le vôtre.', [['Raconter mon problème', 'noir']]);
+    dire('Le prochain, c’est peut-être le vôtre.', [[enCours() ? texteDe('probleme') : 'Raconter mon problème', 'noir']]);
     VOY.mot = true;
   }
   if (clavier && VOY.clavier) (g.s || g.b).focus({ preventScroll: true });

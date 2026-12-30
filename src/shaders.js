@@ -1441,9 +1441,9 @@ uniform vec4 ba[6], be[6], bav[6], bev[6];
 uniform mat3 M, Mv;
 // avz, dav : les mètres parcourus dans le tunnel, et combien depuis l'image d'avant
 uniform float F, Fv, hk, hkv, gp, fg, fs, fsv, avz, dav;
-// st : les sculptures, pieds et taille ; sd : de combien elles ont bougé
-uniform vec4 st[5];
-uniform vec3 sd[5];
+// st : les sculptures et les petits, pieds et taille ; sd : de combien ils ont bougé
+uniform vec4 st[10];
+uniform vec3 sd[10];
 uniform int nbr, nst;
 void main() {
   // le point le plus proche de l'oeil dans le voisinage : le bord du décor suit ainsi l'objet qui passe devant
@@ -1498,7 +1498,8 @@ void main() {
     s += w*(fcv+u*fsv-P);
     t += w;
   }
-  for(int i = 0;i<5;i++)if(i<nst) {
+  for(int i = 0;i<10;i++) {
+    if(i>=nst)break;
     vec3 u = P-st[i].xyz;
     w = max(length(u.xz)-st[i].w, 0.)+max(abs(u.y-1.15*st[i].w)-1.25*st[i].w, 0.)+.03;
     w = 1./(w*w*w);
