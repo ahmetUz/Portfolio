@@ -663,7 +663,7 @@ function devenir(R) {
   finConte();
   const av = L.id ? L.genre : '',
     g = R.g,
-    v = calme ? 0.2 : fois++ ? 0.8 : 1;
+    v = calme ? 0.2 : R.genre === 'fiche' ? 0.36 : fois++ ? 0.8 : 1; // une carte s'ouvre vite, dès la première fois
   occuper();
   indice('');
   taire();
@@ -749,7 +749,7 @@ function arriver(R, av, v) {
       gouttes(4, [R.genre === 'mot' ? E.tt.c[0] : E.bc[0], 1, -3], 1);
       sPlouf(0.14);
     });
-    apres(1.16 * v + 0.86, () => {
+    apres(1.16 * v + (R.genre === 'fiche' ? 0.58 : 0.86), () => {
       montrer(R);
       L.occ = false;
     });
@@ -773,7 +773,7 @@ function arriver(R, av, v) {
       lever(R, av === R.genre ? 0.45 : 0);
       E.agit = 0.7;
     });
-    apres(deja ? 0.95 + reste : av !== R.genre ? 1.32 : 1.02, () => {
+    apres(deja ? 0.95 + reste : av !== R.genre ? 1.32 : R.genre === 'fiche' ? 0.8 : 1.02, () => {
       montrer(R);
       L.occ = false;
     });
@@ -1718,13 +1718,13 @@ function entendu() {
 }
 /* ---- son allure ----
    Il prend son temps, sans à-coup. Un clic de plus pendant qu'il bouge, et il file au bout de ce qu'il fait ; plusieurs, encore plus vite */
-const ALLURE = { v: 1, clics: 0, retour: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; retour : on revient en arrière ; b : le dernier bouton touché
+const ALLURE = { v: 1, clics: 0, b: null }; // v : combien de secondes passent pour lui en une seconde ; b : le dernier bouton touché
 const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
 function allure(s) {
-  if (!occupe()) ALLURE.clics = ALLURE.retour = 0;
+  if (!occupe()) ALLURE.clics = 0;
   const cherche = VB.envoi && !L.occ, // il attend l'IA : aller plus vite ne servirait à rien
     pose = L.occ || ATE.rite || VOY.attend > 0 || scene === 'remonte',
-    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : ALLURE.retour ? 1.5 : pose ? 0.9 : 1;
+    c = calme || cherche ? 1 : ALLURE.clics ? (ALLURE.clics > 1 ? 5.5 : 3.2) : pose ? 0.9 : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
 }
@@ -1827,10 +1827,11 @@ function pas(dt, eauAussi = true) {
       amortir(ECR.rg, c, ECR.vrg, 13, dt);
     }
     RM.lampe = (RM.lampe ?? 1) + (RM.lamp - (RM.lampe ?? 1)) * (1 - Math.exp(-dt * 9));
-    // la souris est sur l'ordinateur : on s'en approche un peu
-    RM.vu += ((RM.vise && !RM.part ? 1 : 0) - RM.vu) * (1 - Math.exp(-dt * 9));
+    // la souris est sur l'ordinateur : il s'éclaire. Arrivé, on ne bouge plus rien : la pièce n'est redessinée que si elle change
+    const vu = RM.vise && !RM.part ? 1 : 0;
+    RM.vu += (vu - RM.vu) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(vu - RM.vu) < 0.01) RM.vu = vu;
     RM.onde += dt;
-    if (scene === 'haut' && !RM.part && !TL.length && !calme) RM.m = RM.m0 * (1 + 0.02 * RM.vu);
     return;
   }
   if (scene !== 'haut' && scene !== 'chambre')

@@ -136,7 +136,6 @@ function revenir() {
 }
 function partirVers() {
   Object.assign(RET, { vers: RET.pile[RET.i], parti: false });
-  ALLURE.retour = 1; // revenir va un peu plus vite que découvrir
   rejoindreEcran();
 }
 /* on va à l'écran demandé. S'il est trop tôt, parce qu'il plonge, que la vue remonte ou qu'on voyage, on réessaie à l'image suivante */
