@@ -6387,30 +6387,30 @@ function fermer(suite) {
   E.fgc = 0;
   VOY.carte = '';
   E.tgc = 0;
-  apres(0.12, () => {
+  apres(0.05, () => {
     E.gpc = 0;
     E.agit = 1;
   });
-  apres(0.34, () => {
+  apres(0.15, () => {
     fondre();
     cadreAtelier();
     E.hkc = vue === 'projets' ? VOY.hk : 1.26;
     if (LUM.ecl > 0.1) jour();
   });
-  apres(0.95, () => {
+  apres(0.5, () => {
     if (vue === 'projets') Object.assign(E, { f: 'nage', x: placeX(VOY.l), z: -3 });
     else Object.assign(E, { f: 'corps', x: 0, z: -3 });
     E.agit = 0.6;
     gouttes(3, [1, 1, E.z], 1);
     barre(vue === 'projets' ? 'bas' : 'centre');
   });
-  apres(1.4, () => {
+  apres(0.72, () => {
     E.qv = 1.15;
     E.qc = 0;
     E.oc = 1.5;
     E.haut = 6;
   });
-  apres(1.95, () => {
+  apres(0.95, () => {
     E.oc = 0.6;
     rendre(g);
     sGoutte(640, 0.14);
