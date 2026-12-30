@@ -9,9 +9,9 @@ uniform vec4 zone, V[6], N[4], gi, pen;
 uniform vec2 ecr_;
 uniform sampler2D TF;
 uniform vec3 enc, enb, sol;
-uniform float fus, encre, time, foc, rid[6], dx, ray, plaque, clair;
+uniform float fus, encre, time, foc, rid[6], dx;
 float gel(vec2 p, vec4 v, float a) {
-  float r = min(min(v.z, v.w), ray);
+  float r = min(v.z, v.w);
   vec2 q = abs(p-v.xy)-v.zw+r;
   float d = length(max(q, 0.))+min(max(q.x, q.y), 0.)-r;
   if(a>.02)d += a*(sin(p.x*.050+time*7.)+.6*sin(p.x*.105-time*9.+2.));
@@ -65,29 +65,18 @@ void main() {
   }
   // un bord bombé : la pente s'envole vers le contour, l'image derrière s'y retourne ; au centre, elle est grossie
   float ep = min(g.w*.72, 24.), x = clamp(-d/ep, 0., 1.), b = 1.-x, pe = min(b/sqrt(max(1.-b*b, .02)), 5.), of = pe*ep*.50+b*b*10.;
-  vec2 zo = g.xy+(p-g.xy)*mix(vec2(1.), plaque>.5?vec2(.965):vec2(.965, .66), smoothstep(0., 1., x));
+  vec2 zo = g.xy+(p-g.xy)*mix(vec2(1.), vec2(.965, .66), smoothstep(0., 1., x));
   vec3 c = flou(zo-n*of, n*of*.145, mix(.35, 1.9, x));
   // fumé juste ce qu'il faut pour que le texte se lise partout
   float co = smoothstep(.0, .55, x), lu = dot(c, vec3(.3, .6, .1));
   c = mix(c*(1.02-.18*lu), c*mix(.62, .40, smoothstep(.1, .9, lu))+.018, co);
   // l'encre de la question monte dans le verre
-  if(encre>.002&&barre>.5&&plaque<.5) {
+  if(encre>.002&&barre>.5) {
     float D = length((p-gi.xy)*vec2(.62, 1.));
     vec2 w = p*.017+vec2(-time*.10, time*.05);
     float f = fb(w+1.7*vec2(fb(w*1.3+time*.05), fb(w*1.3+7.))), va = smoothstep(.0, 1., encre*1.35-D/(60.+520.*encre)+(f-.5)*.85)*barre;
     vec3 ic = ton(mix(enc, enb, smoothstep(.42, .70, f)*.62)*1.25);
     c = mix(c, ic, va*.80*smoothstep(.0, .35, x));
-  }
-  // le calendrier : une plaque pleine de l'encre du géant, assez sombre pour qu'on y lise en blanc.
-  // clair : la goutte posée sur le jour choisi, presque blanche. Au bord, tout se tord comme dans la barre
-  if(plaque>.5) {
-    vec2 w = (zo-n*of*1.5)*.0085+vec2(-time*.020, time*.013);
-    float f = fb(w+1.8*vec2(fb(w*1.2+time*.014), fb(w*1.2+7.))), h = clamp((p.y-V[0].y)/V[0].w*.5+.5, 0., 1.);
-    vec3 ic = ton(mix(enc, enb, smoothstep(.30, .76, f)*.80)*1.15);
-    float l = dot(ic, vec3(.3, .6, .1)), k = min(l, .38);
-    // on baisse la lumière sans salir la couleur, un peu plus vive en haut, où le jour arrive
-    vec3 so = max(mix(vec3(k), ic*k/max(l, .01), 1.22), 0.)*mix(1.10, .86, h);
-    c = mix(c, clair>.5?mix(ic, vec3(.985), .30+.66*smoothstep(.0, .7, x)):so, smoothstep(.0, .30, x));
   }
   // la goutte qui envoie
   float q = length(p-gi.xy)-gi.z;
@@ -137,7 +126,7 @@ const VB = {
     e: null,
   })),
   n: [...Array(4)].map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0 })),
-  q: { x: 0, y: 0, r: 0, a: 0 },
+  q: { x: 0, y: 0, r: 0, a: 0, sur: 0 }, // sur : la souris est sur la goutte qui envoie
   haut: 0,
 };
 const PAL = [
@@ -300,7 +289,7 @@ function vieDuVerre(dt) {
   const q = VB.q;
   q.x = B.x.v + B.w.v / 2 - B.h.v / 2 - 2.6 * Math.min(26, Math.abs(B.y.w) * 0.018);
   q.y = B.y.v;
-  q.r += ((VB.mode === 'absente' ? 0 : VB.plein ? 20 : 15.5) * (VB.mode === 'bas' ? 0.9 : 1) - q.r) * f(9);
+  q.r += ((VB.mode === 'absente' ? 0 : VB.plein ? 20 : 15.5) * (VB.mode === 'bas' ? 0.9 : 1) * (1 + 0.15 * q.sur) - q.r) * f(9);
 }
 function projeter(x, y, n = 3, f = 1) {
   let k = 0;
@@ -342,7 +331,7 @@ function dessinerVerre() {
   const q = VB.q;
   verser(VV, RD, NN, [x0, y0, x1, y1], { gi: [q.x, q.y, q.r, 1], fus: VB.fus, encre: VB.ink, foc: VB.foc });
 }
-/* V : jusqu'à six gélules (milieu, demi-largeur, demi-hauteur) ; la première est celle où monte l'encre. ray : le rayon de leurs coins, au plus. b : ce qu'elles couvrent, en points de page */
+/* V : jusqu'à six gélules (milieu, demi-largeur, demi-hauteur) ; la première est celle où monte l'encre. b : ce qu'elles couvrent, en points de page */
 function verser(V, rid, N, b, o) {
   const M = 44,
     dx = cw / W_,
@@ -379,9 +368,6 @@ function verser(V, rid, N, b, o) {
     enc: ENC.enc,
     enb: ENC.enb,
     time: T % 200,
-    ray: 1e3,
-    plaque: 0,
-    clair: 0,
     ...o,
   });
   carre('ver');

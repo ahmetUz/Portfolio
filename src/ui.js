@@ -83,10 +83,10 @@ const lienMail = (m, sujet) =>
 const basDe = (s) => (portrait() ? H_ - (s ? 127 : 72) : H_ < 480 ? H_ - 22 : Math.min(H_ * 0.835, H_ - (s ? 143 : 62)));
 // le menu est une gélule de verre : sur un grand écran, la carte descend un peu, et sa tête reste dessous
 const sousMenu = () => (portrait() ? 0 : clamp((H_ - 640) * 0.2, 0, 30));
-const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id);
+const classe = (R) => 'fiche ' + (R.corps ? 'libre' : longue(R) ? 'projet' : R.id === 'rdv' ? 'rdv' + RDV.serre : R.id);
 function mesure(R) {
   const p = portrait(),
-    // le calendrier a besoin d'un peu plus de large quand la fenêtre est étroite
+    // son agenda a besoin d'un peu plus de large quand la fenêtre est étroite
     w = Math.round(p ? Math.min(W_ - 20, 460) : Math.min(600, Math.max(W_ * 0.52, R.id === 'rdv' ? Math.min(W_ - 150, H_ < 480 ? 560 : 440) : 0))),
     pad = Math.round((((0.345 * 2.4) / 12.72) * H_) / 2 + (p ? 6 : 20));
   body.style.setProperty('--pad', pad + 'px');
@@ -96,14 +96,21 @@ function mesure(R) {
     etait = { ...RDV },
     rdv = R.id === 'rdv';
   // un rendez-vous garde la taille de son calendrier, même devant le formulaire
-  if (rdv) Object.assign(RDV, { t: 0, note: '' });
+  if (rdv) {
+    Object.assign(RDV, { t: 0, note: '', serre: '' });
+    jauge.className = classe(R);
+  }
   remplir();
   // une carte qui défile s'arrête sous sa tête, sur un téléphone, pour qu'on le voie toujours
   // la page de Google Agenda, elle, prend toute la place qu'elle peut
   // son parcours : la carte a la hauteur de l'étape la plus longue, et du début de la suivante, pour donner envie de descendre
   const et = [...jauge.querySelectorAll('.jalon')].map((e) => e.offsetHeight),
     place = (s) => basDe(s) - (p ? H_ * (gde(R.id)?.q ? 0.235 : longue(R) ? 0.3 : rdv ? (H_ < 520 ? 0.15 : 0.2) : 118 / H_) : clamp(H_ * 0.19, 46, 140) + sousMenu());
-  if (rdv) ajusterCal(place(R.dem && H_ >= 760));
+  // elle ne tient pas : tout se rapproche
+  if (rdv) {
+    RDV.serre = etait.serre = jauge.offsetHeight > place(R.dem && H_ >= 760) ? ' serre' : '';
+    jauge.className = classe(R);
+  }
   const entiere = jauge.querySelector('.agenda')
     ? 700
     : jauge.offsetHeight - et.reduce((a, b) => a + b, 0) + (et.length && Math.max(...et) + 52);
@@ -111,12 +118,6 @@ function mesure(R) {
   // sur un petit téléphone, le calendrier prend toute la place, et le formulaire après lui : la barre ne saute pas de l'un à l'autre
   if (H_ < 480 || (rdv ? H_ < 760 : entiere > place(true) && !(longue(R) && !et.length))) R.dem = false;
   const h = Math.round(Math.min(entiere, place(R.dem)));
-  if (rdv && jauge.querySelector('.cal')) {
-    const t = +new Date(2026, 8, 30, 16, 30); // le titre le plus long : « Mercredi 30 septembre à 16 h 30 »
-    Object.assign(RDV, { t, C: [t], etat: 'pret' });
-    remplir();
-    ajusterForm(h);
-  }
   // un projet : l'aperçu laisse toujours lire le titre, sans défiler
   const v = longue(R) && !et.length && jauge.querySelector('.vue'),
     t = v && v.nextElementSibling;
@@ -139,7 +140,7 @@ function poserFiche() {
     e = jalonsDe(d);
   // un téléphone qu'on tourne : on reste sur l'étape qu'on lisait
   if (e[lue] && jalonLu(d, e) !== lue) d.scrollTop = hautDe(d, e[lue]);
-  rhabiller();
+  if (L.id === 'rdv') comp.className = classe(L.R) + (comp.classList.contains('in') ? ' in' : '');
   bords(d);
 }
 let clavier = false,
@@ -160,6 +161,7 @@ function montrer(R) {
   comp.innerHTML = contenu(R);
   comp.scrollTop = 0;
   lue = 0;
+  comp.style.setProperty('--encre', (R.id === 'rdv' && R_.css) || R.g.css);
   if (gde(R.id)?.jalons) comp.style.setProperty('--c', R.g.css);
   poserFiche();
   comp.offsetWidth;
@@ -261,9 +263,9 @@ comp.addEventListener('click', (e) => {
     });
   } else if (b.dataset.a === 'carte') ouvrir(b.dataset.p);
   else if (b.id === 'envoi') setTimeout(envoyer, 120);
+  else if (b.dataset.a === 'copier') copierMail(b);
   else if (b.dataset.j) choisirJour(+b.dataset.j);
-  else if (b.dataset.m) tournerPage(+b.dataset.m);
-  else if (b.dataset.mois) choisirMois(+b.dataset.mois);
+  else if (b.dataset.g) glisserJours(+b.dataset.g);
   else if (b.dataset.t) prendreHeure(+b.dataset.t);
   else if (b.dataset.a === 'heure') changerHeure();
   else if (b.dataset.a === 'suite') feuilleter(1, milieu(b));
@@ -530,7 +532,7 @@ function suivreBoule(g) {
 for (const [k, t] of [
   ['projets', 'Projets'],
   ['parcours', 'Parcours'],
-  ['rdv', 'Rendez-vous'],
+  ['rdv', 'Contact'],
 ]) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -595,6 +597,8 @@ function etiquettes() {
     REPERES.classList.toggle('in', (REPERES.v = v));
     REPERES.inert = !v;
   }
+  survoler();
+  suivreEcrans(); // voir retour.js
 }
 
 /* ---- toucher ---- */
@@ -708,17 +712,40 @@ function touche() {
   );
   return t < 1e8 ? o.map((v, i) => v + d[i] * t) : null;
 }
-/* dans la chambre : l'écran s'ouvre au clic, la lampe s'éteint, la molette suffit pour entrer */
+/* dans la chambre : on entre par « Commencer » ou par l'ordinateur, cadre compris, et nulle part ailleurs. L'abat-jour éteint la lampe, la molette suffit pour entrer */
 const surEcran = () => {
     const q = dansVue(SCR[0], SCR[1]),
       w = SCR[2] * 2.4 * RM.m,
       h = SCR[3] * 2.4 * RM.m;
-    return Math.abs(ptr[0] - q[0]) < w * 1.06 && Math.abs(ptr[1] - q[1]) < h * 1.1;
+    return Math.abs(ptr[0] - q[0]) < w * 1.045 && Math.abs(ptr[1] - q[1]) < h * 1.075;
   },
   surLampe = () => {
     const q = dansVue(...LAMPE.abat);
-    return Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.13;
+    return q[0] > -asp && Math.hypot((ptr[0] - q[0]) / 0.11, (ptr[1] - q[1]) / 0.08) < RM.m; // sur un téléphone, elle est hors de la page
+  },
+  /* devant lui : la lampe du tunnel, ou sa corde */
+  surCorde = () => {
+    if (L.id || vue === 'projets') return false;
+    const q = pj(CORDE()),
+      l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
+    return Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15;
   };
+/* ---- la main ----
+   Elle ne se montre que sur ce qui se touche. On regarde à chaque image, et pas seulement quand la souris bouge : la vue bouge aussi */
+const SURVOL = { toile: false, sur: '', scu: null }; // toile : la souris est sur l'image, pas sur un bouton ; scu : la sculpture qui est dessous
+addEventListener('pointermove', (e) => (SURVOL.toile = e.pointerType === 'mouse' && e.target === cv), true);
+document.documentElement.addEventListener('pointerleave', () => (SURVOL.toile = false));
+function survoler() {
+  let sur = '';
+  SURVOL.scu = null;
+  if (SURVOL.toile && $('texte').hidden) {
+    if (scene === 'haut' && !RM.part) sur = surLampe() ? 'lampe' : surEcran() ? 'ecran' : '';
+    else if (scene === 'atelier') sur = surCorde() ? 'lampe' : (SURVOL.scu = jouable()) ? 'sculpture' : '';
+  }
+  if (sur === 'ecran' && !RM.vise) RM.onde = 0; // l'écran ondule un peu, comme de l'eau qu'on effleure : on peut y entrer
+  RM.vise = sur === 'ecran';
+  if (sur !== SURVOL.sur) cv.style.cursor = (SURVOL.sur = sur) ? 'pointer' : '';
+}
 /* le code à l'écran défile : au doigt, à la souris ou à la molette. Lui reste à sa place, en bas à droite.
    Un toucher sans glisser entre toujours dans l'écran */
 let glisse = null,
@@ -734,7 +761,7 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (!glisse || e.pointerId !== glisse.id) return;
-  if (!aGlisse && Math.abs(e.clientY - glisse.y0) < 7) return;
+  if (!aGlisse && Math.abs(e.clientY - glisse.y0) < (e.pointerType === 'mouse' ? 24 : 7)) return; // une souris bouge toujours un peu pendant un clic
   if (!aGlisse) glisse.y = e.clientY;
   aGlisse = ECR.tient = true;
   const d = (glisse.y - e.clientY) * ligneDe(),
@@ -775,12 +802,7 @@ addEventListener(
 cv.addEventListener('pointerdown', () => {
   if (scene !== 'atelier') return;
   repos = 0;
-  const q = pj(CORDE()),
-    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
-  if (
-    !L.id &&
-    (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
-  ) {
+  if (surCorde()) {
     const on = LT.lamp < 0.5;
     LT.lamp = on ? 1 : 0;
     LT.remp = on ? 1.25 : 0.55;
@@ -826,8 +848,9 @@ cv.addEventListener('pointerdown', () => {
     sGoutte(480 + rnd() * 200, 0.1);
   }
 });
-/* un clic à côté de ce qu'il montre le referme, comme « Fermer », et il se remet à regarder le chat.
-   Pas sur le chat, ni sur un bouton, ni juste au bord ; et sur un téléphone, le premier toucher range le clavier */
+/* une sculpture qu'on touche s'anime : voir amuser(), dans sculptures.js.
+   Un clic dans le vide, à côté de ce qu'il montre, le referme, comme « Fermer », et il se remet à regarder le chat.
+   Pas sur lui, sur le chat ni sur un bouton, ni juste au bord ; et sur un téléphone, le premier toucher range le clavier */
 const pres = (e, x, y, m) => {
     const r = e.getBoundingClientRect();
     return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
@@ -836,47 +859,33 @@ const pres = (e, x, y, m) => {
     !e.target.closest?.('button,a,input,textarea,#comp,#chat,#texte') &&
     !pres($('chat'), e.clientX, e.clientY, 14) &&
     !pres(L.genre === 'mot' ? $('dire') : comp, e.clientX, e.clientY, 14);
-let appui = null;
+let appui = null,
+  jouet = null;
 addEventListener(
   'pointerdown',
   (e) => {
     const ecrit =
       matchMedia('(pointer:coarse)').matches && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
-    appui = L.id && !L.occ && !ecrit && aCote(e) ? [e.clientX, e.clientY] : null;
+    jouet = e.target === cv && e.isPrimary && !e.button ? jouable() : null;
+    appui = L.id && !L.occ && !ecrit && !jouet && aCote(e) && !(e.target === cv && touche()) ? [e.clientX, e.clientY] : null;
   },
   true,
 );
 addEventListener('click', (e) => {
-  const a = appui;
-  appui = null;
+  const a = appui,
+    j = jouet;
+  appui = jouet = null;
+  if (j && e.target === cv && !VOY.bouge) return amuser(j);
   if (!a || !L.id || L.occ || scene !== 'atelier') return;
-  if (Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 12 || !aCote(e)) return;
+  if (Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 30 || !aCote(e)) return;
   vuP = 99;
   fermer();
-});
-cv.addEventListener('pointermove', () => {
-  if (scene === 'haut') {
-    cv.style.cursor = surEcran() || surLampe() ? 'pointer' : '';
-    RM.vise = surEcran();
-    return;
-  }
-  if (scene !== 'atelier') {
-    cv.style.cursor = '';
-    return;
-  }
-  const q = pj(CORDE()),
-    l = pj([lampeX(), LA.at[1] - LA.l - 0.3, LA.at[2]]);
-  cv.style.cursor =
-    !L.id &&
-    (Math.hypot(ptr[0] - q[0], ptr[1] - q[1]) < 0.09 || Math.hypot(ptr[0] - l[0], ptr[1] - l[1]) < 0.15)
-      ? 'pointer'
-      : '';
 });
 
 /* ---- boutons fixes ---- */
 $('nom').onclick = remonter;
 $('entrer').onclick = () => plongerDans();
-$('remonter').onclick = remonter;
+$('remonter').onclick = revenir; // voir retour.js
 $('passer').onclick = () => {
   vite = 5;
   $('passer').blur();
