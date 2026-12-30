@@ -18,6 +18,7 @@ const RDV = {
   mail: '',
   sur: '', // une adresse étrange, mais confirmée
   note: '', // ce qui n'a pas marché
+  accueil: '', // ce qu'il dit en ouvrant le calendrier lui-même, pour un renfort : voir suiteRenfort(), dans atelier.js
   ecrire: false, // proposer aussi le mail
   part: false, // la demande est en route
   serre: '', // ' serre' : la carte manque de place, tout se rapproche
@@ -296,7 +297,8 @@ async function copierMail(b) {
 
 /* ---- le panneau ---- */
 /* sous « Ou réservez un Meet » : ce que c'est, ou sa réponse à ce qu'on lui a demandé dans le chat */
-const sousMeet = () => (RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : `<p>${RDV.duree} minutes en visio. Le lien arrive par mail.</p>`);
+const accueil_ = () => (R_.mots.trim() ? RDV.accueil : ''), // il parle de ses réponses : si elles n'y sont plus, il n'en parle pas
+  sousMeet = () => (RDV.note ? `<p class="note" role="status">${fr_(RDV.note)}</p>` : `<p>${accueil_() ? fr_(accueil_()) : `${RDV.duree} minutes en visio. Le lien arrive par mail.`}</p>`);
 function contenuRdv(co, h, fin) {
   const c = co,
     m = R_.mots.trim(),
@@ -315,7 +317,7 @@ function contenuRdv(co, h, fin) {
       `<div class="actes"><button class="a" style="--c:${c}" type="submit">Réserver</button>${RDV.ecrire ? `<a id="envoi" href="${ech(lienMail(m, 'Rendez-vous ' + quand))}">Écrire à Ahmet</a>` : ''}<button type="button" data-a="heure">Changer d’heure</button></div></form>`
     );
   }
-  const haut = tete('Contact') + adresse(m) + (m && H_ > 759 ? `<p class="mot">Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></p>` : ''),
+  const haut = tete('Contact') + adresse(m) + (m && H_ > 759 && !accueil_() ? `<p class="mot">Je joins votre message <b>«\u00a0${ech(m)}\u00a0»</b></p>` : ''),
     meet = (sous, t = 'Ou réservez un Meet') => `<div class="meet"><h3 style="color:${c}">${t}</h3>${sous}</div>`;
   if (RDV.etat === 'absent' && AGENDA_CADRE)
     return (
@@ -469,7 +471,7 @@ function reserve(t, la) {
   const n = dansJours(t),
     r = comp.getBoundingClientRect();
   RDV.C = RDV.C.filter((x) => x !== t);
-  Object.assign(RDV, { t: 0, j: 0, dit: false, libre: false, recu: false, note: '', ecrire: false });
+  Object.assign(RDV, { t: 0, j: 0, dit: false, libre: false, recu: false, note: '', accueil: '', ecrire: false });
   R_.mots = '';
   if (scene !== 'atelier') return;
   if (la) envoler([E.bc[0], E.bc[1], E.bc[2] + 0.8]);

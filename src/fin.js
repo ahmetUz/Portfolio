@@ -92,6 +92,8 @@ window.lui = {
   ECLAT,
   passer,
   lireInvite,
+  casDe,
+  R_,
   sousLesYeux,
   parleDeCeQuOnLit,
   ECHANGES,

@@ -145,7 +145,7 @@ function barre(m) {
 function inviter() {
   const libre = L.id === 'rdv' && comp.classList.contains('in') && RDV.etat === 'pret' && RDV.C.length && !RDV.t;
   champQ.autocomplete = (L.id === 'rdv' && RDV.t) || L.id === 'resume' ? 'email' : 'off'; // la barre aussi peut proposer ses adresses
-  champQ.placeholder = ATE.invite ? ATELIER.champ_oui : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : ATE.rapide >= 0 ? ATELIER.champ_rapide : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
+  champQ.placeholder = ATE.invite ? (ATE.invite.ouvre || ATE.invite.renfort ? ATELIER.champ_rapide : ATELIER.champ_oui) : L.id === 'atelier' ? ATELIER.champ[+(W_ < 380)] : ATE.rapide >= 0 ? ATELIER.champ_rapide : L.id === 'resume' || ATE.rite || ATE.demande ? ATELIER.relire[+(W_ < 380)] : libre ? (RDV.dit && jourVu() ? 'Dites-moi une heure' : 'Dites-moi un jour, une heure') : L.id === 'rdv' && RDV.t ? 'Votre mail, ou un message' : VB.mode === 'bas' ? 'Une autre question' + NB + '?' : 'Posez-moi une question';
 }
 
 /* ---- ses gestes ---- */

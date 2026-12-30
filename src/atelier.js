@@ -1,6 +1,7 @@
 /* ================= L'ATELIER : on lui raconte un projet, et il se met en quatre =================
    Un problème, une idée, un projet : le chat le reconnaît (« probleme », dans cerveau.js et serveur/consignes.mjs) et ouvre l'atelier. Pas de formulaire.
-   0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il attend un oui. Si on raconte déjà, c'est un oui
+   0. il ne l'impose pas : debout devant nous, il explique en deux phrases, et il demande ce qui nous amène. Un projet à lancer, un outil à améliorer : il s'y met.
+      Un renfort dans l'équipe : deux questions, et le calendrier s'ouvre. Si on lui a déjà raconté quelque chose, il attend seulement un oui
    1. il se clone : sa tête rentre dans son corps, ça remue, et il se sépare en quatre morceaux. Chacun s'étale en flaque, et un petit s'en relève,
       un par étape : la situation, le problème, l'impact, le résultat. Chacun a sa couleur, et son outil sort de l'eau à côté de lui
    2. le premier vient devant. C'est lui qui écoute, et qui parle. On répond dans la barre : nos mots partent en goutte vers lui, et il se met au travail aussitôt.
@@ -8,7 +9,7 @@
    3. l'étape est claire : son outil replonge, il rentre sous l'eau, et sa couleur rejoint la boule, au milieu. Le suivant vient devant poser la question d'après
    4. la boule a les quatre couleurs : c'est le projet du visiteur. Le géant ressort de l'eau, entier, l'attrape et se la jette dessus.
       Il pose encore deux questions qu'on règle d'un doigt, pour quand et le budget, puis « Je peux le transmettre à Ahmet ? »
-   5. oui : la carte montre le projet, avec les mots du visiteur, et il laisse son mail. Tout part vers Ahmet : voir api/projet.mjs
+   5. oui : la carte montre le projet, avec les mots du visiteur, et il laisse son mail. Tout part vers Ahmet, le résumé et ses réponses exactes : voir api/projet.mjs
    Ses textes sont dans ATELIER, dans src/contenu.js ; ce qu'on voit, dans etabli.js ; ce que dit l'IA, dans serveur/atelier.mjs.
    Rien n'est enregistré : tout s'efface quand on quitte la page */
 const ETAPES_ = ATELIER.etapes,
@@ -16,7 +17,8 @@ const ETAPES_ = ATELIER.etapes,
   ATE = {
     on: false,
     fil: 0, // tout ce qu'il programme ici s'arrête quand on part : voir couper(), dans scene.js
-    invite: null, // il a demandé s'il pouvait s'en occuper, et attend la réponse. mots : ce qu'on lui a déjà raconté
+    invite: null, // il a posé une question, debout, et attend la réponse : ce qui nous amène (ouvre), s'il peut s'en occuper, ou la suite d'un renfort. mots : ce qu'on lui a déjà raconté
+    cas: '', // 'projet', à lancer ; 'outil', à améliorer : ses questions en dépendent
     presque: null, // on lui a répondu, et c'est l'IA qui dira si c'est un projet. q : ce qu'on a écrit ; mots : ce qu'on avait dit avant
     oui: false, // on lui a dit oui : pour ce projet, il ne redemande pas
     pret: false, // il a fini de se cloner
@@ -35,6 +37,7 @@ const ETAPES_ = ATELIER.etapes,
     travaille: -1, // le petit qui se sert de son outil
     question: '', // la dernière qu'il a posée
     H: [], // les derniers échanges, pour l'IA
+    J: [], // tout ce qu'il a écrit, mot pour mot : [la question, sa réponse]
     L: null, // qui se tient où : voir cadreEtabli()
     rite: false, // il ressort de l'eau, et se jette la boule dessus
     demande: false, // il attend un oui
@@ -46,6 +49,10 @@ const ETAPES_ = ATELIER.etapes,
   };
 /* i, de 0 à 3 : une étape ; 4 : pour quand ; 5 : le budget. Il en parle parfois de lui-même, au milieu d'une phrase */
 const noter_ = (i, t) => void (i < 4 ? (ATE.T[i] = t) : (ATE.plus[i - 4] = t));
+/* une étape, avec ses questions : elles changent un peu quand l'outil existe déjà */
+const etapeDe = (i) => ({ ...ETAPES_[i], ...(ATE.cas === 'outil' && ETAPES_[i].outil) });
+/* l'IA remet ses phrases au propre. Celles-ci ne bougent pas, et partent à la fin du mail. De la question, on ne garde pas l'exemple */
+const garderMots = (question, q) => void ATE.J.push([(question.match(/[^.!?]*\?/)?.[0] || question).trim(), q.trim()]);
 /* un projet commencé, et pas encore envoyé : voir suites.js */
 const enCours = () => !ATE.envoye && ATE.T.some(Boolean);
 /* ce qu'on programme d'ici porte le même fil */
@@ -93,7 +100,27 @@ const TAILLES_ = [0, 0.27, 0.36, 0.44, 0.52]; // la boule grossit à chaque éta
 const VIDE_ = /^((bonjour|bonsoir|salut|hello)\W+)?(((j ai|on a|j aurais|nous avons) )?(un |une |des |d autres |besoin d )?((petite?s?|grosse?s?|gros|autres?|nouve\w+) )*(problemes?|projets?|idees?|besoins?|soucis?|aide)|(\w+ )*(raconter|reprendre|transmettre|envoyer|continuer|parler de) (mon|ma|notre) (projet|probleme|idee))\W*$/,
   AUTRE_ = /\b(autres?|nouve\w+)\b/;
 /* un projet dont on ne sait encore rien */
-const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], question: '', envoye: false, oui: false, dits: [] });
+const vierge = () => ({ i: 0, v: 0, T: ['', '', '', ''], plus: ['', ''], fait: [false, false, false, false], vus: [false, false, false, false], tours: 0, total: 0, H: [], J: [], cas: '', question: '', envoye: false, oui: false, dits: [] });
+
+/* ---- ce qui l'amène, quand il le dit avec ses mots ----
+   Rend 'renfort' s'il cherche quelqu'un pour son équipe, 'outil' si ce qu'il veut améliorer existe déjà, ou rien.
+   « On recrute un dev pour notre appli » : un renfort. « Un outil pour recruter », « un dev pour refaire mon site » : un projet */
+const RENFORT_ = /\b(renfort\w*|renforcer|recrut(e|er|ons|ez|ent)|embauch\w*|cdi|cdd|regie|rejoindre)\b/,
+  QUELQU_UN_ = /\b(un|une|des|d|deux|trois) (bons? |autres? )?(devs?|developpeu\w+|ingenieu\w+|freelances?|profils?)\b/,
+  A_FAIRE_ = /\b(mon|ma|notre|nos|un|une|le|la) (petite? |nouve\w+ )?(site|appli\w*|outil|logiciel|projet|plateforme|boutique|crm|erp)\b/,
+  OUTIL_ = /\b(refaire|refont\w*|refond\w*|amelior\w*|modernis\w*|migrer|migration|corriger|bugs?|bugu\w*|lente?s?|rame|rament|vieilli\w*|vieux|vieille|(existe|avons|a|ai) deja)\b/,
+  mots_nus = (q) => plat(q).replace(/[^a-z0-9]+/g, ' ').trim();
+function casDe(q) {
+  const t = mots_nus(q),
+    i = t.search(RENFORT_),
+    j = t.search(A_FAIRE_);
+  if (!/^(il|elle|ahmet|est ce|vous|tu)\b/.test(t) && (i < 0 ? j < 0 && QUELQU_UN_.test(t) && !/\bpour (\w+(er|ir|re))\b/.test(t) : j < 0 || i < j)) return 'renfort';
+  return OUTIL_.test(t) ? 'outil' : '';
+}
+/* « un projet à lancer », « améliorer un outil » : il a choisi, il n'a encore rien raconté. « On cherche un développeur » non plus : pour quoi faire ? */
+const CHOISI_ = /^((je|on|nous) \w+ |j ai (besoin d )?|besoin d )?((lancer|creer|ameliorer|trouver|chercher|refaire) )?(un |une |mon |notre )?(nouve\w+ )?(projet|outil|renfort)( a (lancer|creer|ameliorer|refaire))?( dans (l |une |mon |notre )?equipe)?$/,
+  CHERCHE_ = /\b(je|j|on|nous|ai|a|avons|cherch\w*|recherch\w*|voudr\w*|aimer\w*|veu\w+|besoin|pour|dans|sur|avec|equipe|entreprise|boite|societe|start ?up|agence|un|une|des|du|de|d|l|la|le|les|notre|nos|mon|ma|quelqu|bonjour|bonsoir|salut|actuellement)\b/g,
+  precise = (t) => /[a-z]{3}/.test([RENFORT_, QUELQU_UN_].reduce((s, r) => s.replace(new RegExp(r, 'g'), ' '), t).replace(CHERCHE_, ' '));
 /* on veut raconter un projet, ou y revenir. rep : la réponse du chat qui nous amène, voir repondre(), dans dialogue.js. Rien : un bouton, ou le menu */
 function commencer(mots = '', rep) {
   mots = mots.trim();
@@ -101,7 +128,8 @@ function commencer(mots = '', rep) {
   if (mots === ATE.dehors) mots = ''; // il vient de sortir de l'atelier avec cette phrase : elle n'y revient pas
   if (L.id === 'atelier') return mots && parler(mots);
   const t = plat(mots),
-    vide = !mots || VIDE_.test(t);
+    vide = !mots || VIDE_.test(t),
+    cas = vide ? '' : casDe(mots);
   if (ATE.envoye || (VIDE_.test(t) && AUTRE_.test(t))) Object.assign(ATE, vierge()); // un autre projet
   if (enCours() && ATE.i > 3) return ouvrirEnvoi(); // tout est dit, il ne reste qu'à l'envoyer
   const { presque } = ATE;
@@ -111,8 +139,13 @@ function commencer(mots = '', rep) {
     ATE.oui = true;
     if (presque.mots) mots = presque.mots + '\n' + mots;
   }
+  if (cas === 'outil') ATE.cas ||= cas;
   if (enCours() || ATE.oui) return lancerAtelier(vide ? '' : mots);
-  inviterProjet(vide ? '' : mots, /\b(projet|idee|appli|site|creer|lancer)/.test(t) ? 'Un projet' : 'Un problème', rep);
+  if (cas === 'renfort') return inviterProjet({ mots: '', renfort: precise(mots_nus(mots)) ? [sesMots(mots)] : [] }, rep);
+  const projet_ = /\b(projet|idee|appli|site|creer|lancer)/.test(t),
+    nom = mots && (projet_ ? 'Un projet' : 'Un problème');
+  // rien de raconté : il demande ce qui nous amène. « J'ai un projet », c'est déjà le dire
+  inviterProjet({ mots: vide ? '' : mots, nom, ouvre: vide && !projet_ }, rep);
 }
 /* il quitte ce qu'il montrait, ou les projets, sort de l'eau, et se tient debout devant nous. Puis f().
    Au bout du tunnel, il y a l'étoile, « Votre problème » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
@@ -166,15 +199,25 @@ function seDresser(f, occupe_ = () => {}) {
     if (etoile && ATE.invite) ATE.teint = true; // il garde les quatre couleurs pendant qu'il pose sa question
   });
 }
+/* après une virgule. « API » et « CRM » ne changent pas */
+const minuscule = (s) => (/^\S[A-Z]/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+/* des réponses qu'on voit toutes, même s'il leur faut plusieurs lignes : voir verre.js */
+const toutVoir = (L_) => Object.assign(L_.map((t) => ({ t })), { toutes: true });
+/* ce qu'il demande debout, et ce qu'on peut toucher. I : voir ATE.invite */
+function poserInvite(I) {
+  const e = I.renfort && ATELIER.renfort.questions[I.renfort.length];
+  ATE.invite = I;
+  dire(e ? e.demande : `${I.nom ? I.nom + NB + '? ' : ''}${I.ouvre ? ATELIER.ouvre.demande : ATELIER.invite}`);
+  proposer(e ? toutVoir(e.choix) : I.ouvre ? toutVoir(ATELIER.ouvre.choix.map((c) => c.t)) : ATELIER.oui_non.map((t) => ({ t })));
+  inviter();
+}
 /* ---- on ne l'impose pas ----
-   Il avale ce qu'on vient d'écrire, il explique ce qu'il propose, et il attend un oui */
-function inviterProjet(mots, nom, rep) {
+   Il avale ce qu'on vient d'écrire, il explique ce qu'il propose, et il attend */
+function inviterProjet(I, rep) {
   const g = gde('question'),
     demande_ = () => {
       L.occ = false;
-      dire(`${nom}${NB}? ${ATELIER.invite}`);
-      proposer(ATELIER.oui_non.map((t) => ({ t })));
-      inviter();
+      poserInvite(I);
       Object.assign(HUM, { n: 'curieux', t: 3 });
       if (!matchMedia('(pointer:coarse)').matches) champQ.focus({ preventScroll: true });
       apres(0.7, chauffer); // il ne bouge pas, on lit : c'est le bon moment. Voir etabli.js
@@ -203,11 +246,11 @@ function inviterProjet(mots, nom, rep) {
       compo(false);
       marque();
       occuper();
-      ATE.invite = { mots };
+      ATE.invite = I;
     },
   );
 }
-/* ce qu'on répond à « Vous voulez qu'on s'y mette ? » : 'oui', 'non', 'projet' si on raconte déjà, ou 'autre'.
+/* ce qu'on répond à « On s'y met ? » : 'oui', 'non', 'projet' si on raconte déjà, ou 'autre'.
    « Un site pour mon restaurant », « mes clients... » : c'est son projet. « Montre-moi ses projets », « c'est long ? », « son mail » : c'est autre chose.
    Ce qui est trop court pour qu'on sache compte aussi pour autre chose : l'IA tranche, et si c'est un projet, il ne redemande pas */
 function lireInvite(q, sur) {
@@ -227,25 +270,65 @@ function lireInvite(q, sur) {
   }
   return n > 3 || chose || r.id === 'probleme' ? 'projet' : 'autre';
 }
-function repondreInvite(q, sur) {
-  const { mots } = ATE.invite,
-    quoi = lireInvite(q, sur);
+function repondreInvite(q, sur, de) {
+  const { mots, ouvre, renfort } = ATE.invite;
+  if (renfort) return repondreRenfort(q, sur, de);
+  const t = mots_nus(q),
+    bouton = ouvre && ATELIER.ouvre.choix.find((c) => mots_nus(c.t) === t), // touché, ou tapé tel quel
+    choisi = !!bouton || CHOISI_.test(t),
+    cas = bouton ? bouton.quoi : casDe(q),
+    question = /\?\s*$/.test(q);
+  if (cas === 'renfort' && !question && !NON_.test(t)) {
+    // il cherche quelqu'un, pas une appli : pas la peine de se mettre en quatre
+    entendu();
+    suiteRenfort(!choisi && precise(t) ? [sesMots(q)] : [], de);
+    return true;
+  }
+  const quoi = choisi && !question ? 'oui' : lireInvite(q, sur);
   if (quoi === 'autre') {
     ATE.presque = { q, mots }; // si l'IA y voit un projet, c'est un oui : voir commencer()
     return false;
   }
+  if (quoi === 'non') return pasMaintenant();
   ATE.invite = null;
-  if (quoi === 'non') {
-    entendu();
-    dire(ATELIER.pas);
-    if (E.qc) rincer();
-    proposer(suitesDe('probleme'));
-    inviter();
-    return true;
-  }
   ATE.oui = true;
+  ATE.cas ||= cas || (quoi === 'oui' && !mots ? 'projet' : '');
   lancerAtelier([mots, quoi === 'oui' || VIDE_.test(plat(q)) ? '' : q].filter(Boolean).join('\n'));
   return true;
+}
+function pasMaintenant() {
+  ATE.invite = null;
+  entendu();
+  dire(ATELIER.pas);
+  if (E.qc) rincer();
+  proposer(suitesDe('probleme'));
+  inviter();
+  return true;
+}
+/* ---- un renfort dans l'équipe ----
+   Sur quoi, et à partir de quand. Puis le calendrier s'ouvre : le mieux, c'est d'en parler. Ses réponses sont déjà dans le message du rendez-vous.
+   Rend faux si on lui parle d'autre chose */
+function repondreRenfort(q, sur, de) {
+  const R = ATE.invite.renfort,
+    t = mots_nus(q),
+    r = comprendre(q);
+  if (sur !== true) {
+    if (/\?\s*$/.test(q) || (AILLEURS_.test(r.id) && evident(r, q))) return false;
+    if (!R.length && NON_.test(t)) return pasMaintenant();
+  }
+  entendu();
+  suiteRenfort([...R, sur !== true && /^(non|nan|rien|on verra|aucune idee|(je |j )?(ne )?sais pas)\b/.test(t) ? ATELIER.plus_tard : sesMots(q)], de);
+  return true;
+}
+/* il avale la réponse, et passe à la suite. R : ce qu'on lui a répondu jusqu'ici */
+async function suiteRenfort(R, de) {
+  const { objet, questions, rdv } = ATELIER.renfort;
+  if (!(await avalerMots(de, 0.5, { enc: [...ENC.enc], enb: [...ENC.enb], css: ENC.css }))) return;
+  if (R.length < questions.length) return poserInvite({ mots: '', renfort: R });
+  ATE.invite = null;
+  R_.mots = [objet, ...questions.map((e, i) => `${e.nom}, ${minuscule(R[i])}`)].join('\n').slice(0, 600);
+  Object.assign(RDV, { t: 0, j: 0, dit: false, libre: false, recu: false, ecrire: false, note: '', accueil: rdv });
+  ouvrir('rdv');
 }
 /* ---- il se met au travail ----
    Tout de suite, sans un temps mort : on vient de lui dire oui */
@@ -282,7 +365,7 @@ const TEMPS_C = { rentre: 0.08, remue: 0.48, separe: 1.22, etale: 1.56, leve: 1.
 function diviser() {
   const F = file_(),
     n = Math.max(1, F.length),
-    e = ETAPES_[ATE.i],
+    e = etapeDe(ATE.i),
     t = calme ? Object.fromEntries(Object.keys(TEMPS_C).map((k) => [k, 0])) : TEMPS_C,
     loin = portrait() || H_ < 480 ? 0.6 : 1, // sur un téléphone, les derniers attendent très loin : leur morceau retombe plus près, et ils y vont à la nage
     P_ = [0, 1, 2, 3].map((i) => {
@@ -519,6 +602,7 @@ function recevoir(x, dits) {
     quitterAtelier(() => {});
     return demander(q, 'ia');
   }
+  garderMots(ATE.question || ATELIER.avant, q);
   for (const [i, t] of x.ecrit) noter_(i, t);
   if (x.ecrit.some(([i]) => ATE.vus[i])) ETAB.B.hr = 1; // un détail de plus sur une étape finie : la boule frémit
   const avant = ATE.i,
@@ -780,7 +864,7 @@ function demanderVite(t) {
   if (L.id || L.occ || scene !== 'atelier') return;
   Object.assign(ATE, { demande: true, rapide: i });
   dire(t || PLUS_[i].demande);
-  proposer(Object.assign(PLUS_[i].choix.map((t) => ({ t })), { toutes: true }));
+  proposer(toutVoir(PLUS_[i].choix));
   inviter();
 }
 const POURQUOI_ = /\b(pourquoi|oblig\w*|sert|servir|necessaire|important|besoin de savoir|c est quoi|combien|coute\w*|cher|prix|tarifs?)\b/,
@@ -831,7 +915,7 @@ function repondreAuGeant(q, sur, de) {
   if (!(ATE.demande || ATE.invite) || L.id || L.occ) return false;
   const t = plat(q).replace(/[^a-z0-9]+/g, ' ').trim(),
     court = t.split(' ').length < 7 && !/\b(mais|sauf|plutot|sans|avec)\b/.test(t.replace('avec plaisir', ''));
-  if (ATE.invite) return repondreInvite(q, sur);
+  if (ATE.invite) return repondreInvite(q, sur, de);
   if (ATE.rapide >= 0) return repondreVite(q, sur, de);
   if (OUI_.test(t) && court) ouvrirEnvoi(de, true);
   else if (RELIRE_.test(t) && court) ouvrirEnvoi(de);
@@ -843,12 +927,12 @@ function repondreAuGeant(q, sur, de) {
   return true;
 }
 /* le géant avale ce qu'on vient de lui dire, aux quatre couleurs. Rend 0 si on est passé à autre chose entre-temps */
-async function avalerMots(de, d = 0.7) {
+async function avalerMots(de, d = 0.7, encre = { ...quatreCouleurs(), css: ATELIER.css }) {
   const moi = ++ATE.moi,
     g = gde('question');
   Object.assign(ATE, { demande: false, rapide: -1 });
   proposer([]);
-  Object.assign(g, { ...quatreCouleurs(), css: ATELIER.css, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
+  Object.assign(g, { ...encre, noir: 0, fo: 0, n: 2, plis: 0.38, q: null });
   occuper();
   lancer({ g }, de);
   E.oc = 1.5;
@@ -865,12 +949,14 @@ async function avalerMots(de, d = 0.7) {
 /* il a encore quelque chose à dire : le géant garde ses mots tels quels, et redemande */
 async function changer(q, de) {
   const vite = ATE.rapide >= 0,
+    question = vite ? PLUS_[ATE.rapide].demande : ATELIER.apres,
     x = corrections(q),
     moi = await avalerMots(de);
   if (!moi) return;
   const y = await x;
   if (moi !== ATE.moi || L.id || scene !== 'atelier') return;
   if (!y) return demander(q, 'ia'); // ça ne parlait pas du projet
+  garderMots(question, q);
   for (const [i, t] of y) noter_(i, t);
   R_.mots = enBref();
   vite && ATE.plus.includes('') ? demanderVite() : demanderOui(ATELIER.garde + ' ' + ATELIER.redemande);
@@ -915,7 +1001,7 @@ function sansIA(dits) {
     t = plat(q),
     i = ATE.i,
     suivante = (de) => [0, 1, 2, 3].find((j) => j >= de && !ATE.fait[j] && !ATE.T[j]) ?? 4,
-    poser = (j) => (j > 3 ? { demande: 4, question: '', idees: [] } : { demande: j, question: ETAPES_[j].demande, idees: ETAPES_[j].idees }),
+    poser = (j) => (j > 3 ? { demande: 4, question: '', idees: [] } : { demande: j, question: etapeDe(j).demande, idees: etapeDe(j).idees }),
     dernier = i - 1;
   // il corrige ce qu'on vient d'écrire : on prend ses mots à la place
   if (CORRIGE_.test(t) && dernier >= 0 && ATE.T[dernier] && t.split(' ').length > 1)
@@ -923,13 +1009,13 @@ function sansIA(dits) {
   if (/\?\s*$/.test(q)) {
     const r = comprendre(q),
       rep = r.id === 'inconnu' || r.id === 'probleme' ? null : REP[r.id]?.(r.arg, q);
-    return { ecrit: [], redit: rep?.d || 'Ça, je le demanderai à Ahmet.', demande: i, question: ETAPES_[i].demande, idees: ETAPES_[i].idees };
+    return { ecrit: [], redit: rep?.d || 'Ça, je le demanderai à Ahmet.', ...poser(i) };
   }
   if (SAIS_PAS_.test(t) && t.split(' ').length < 9)
     return { ecrit: [[i, ATELIER.plus_tard]], redit: ATELIER.sais_pas, ...poser(suivante(i + 1)) };
   // deux mots, ou un bouton : on les garde, et on demande une fois d'en dire un peu plus
   const texte = [ATE.tours ? ATE.T[i] : '', sesMots(q)].filter(Boolean).join(' ');
-  if (i < 3 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [[i, texte]], redit: '', demande: i, question: ETAPES_[i].encore, idees: [] };
+  if (i < 3 && !ATE.tours && t.split(' ').length < 4) return { ecrit: [[i, texte]], redit: '', demande: i, question: etapeDe(i).encore, idees: [] };
   return { ecrit: [[i, texte]], redit: ATELIER.note[(i + ATE.H.length) % ATELIER.note.length], ...poser([0, 1, 2, 3].find((j) => j !== i && !ATE.fait[j] && !ATE.T[j]) ?? 4) };
 }
 
@@ -943,7 +1029,7 @@ async function demanderAtelier(q, relire_ = false) {
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), plus: ATE.plus.map(sansMail), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
+      body: JSON.stringify({ q: sansMail(q).slice(0, 600), avant: ATE.H, projet: { cas: ATE.cas, etape: ATE.i, textes: ATE.T.map((t) => t && sansMail(t)), plus: ATE.plus.map(sansMail), tours: ATE.tours, total: ATE.total, question: ATE.question, relire: relire_ } }),
       signal: c.signal,
     });
     if ([404, 405, 501, 503].includes(r.status)) IA_ = false;
@@ -1045,6 +1131,7 @@ function contenuResume(h, lire) {
     `<div class="defile" tabindex="0">${h(ATELIER.titre, c)}<p class="note" role="status"${ATE.note ? '' : ' hidden'}>${fr_(ATE.note || '')}</p>` +
     ETAPES_.map((e, i) => ligne(i, e.nom, e.css, texteDuResume(i))).join('') +
     PLUS_.map((e, i) => (ATE.plus[i] ? ligne(4 + i, e.nom, c, ATE.plus[i]) : '')).join('') +
+    (ATE.J.length && !ATE.rate ? `<p class="exact">${ATELIER.exact}</p>` : '') + // il sait ce qui part. Par sa messagerie, il n'y a que le résumé
     `</div>${lire('Lire la suite', `style="--c:${c}" `)}<form id="projet" class="envoi" style="--encre:${c};--c:${c}" novalidate>` +
     (ATE.rate
       ? `<p class="note" role="alert">${fr_(ATELIER.rate)}</p>`
@@ -1059,9 +1146,9 @@ const plusDits = () => PLUS_.map((e, i) => [e.nom, ATE.plus[i]]).filter(([, t]) 
   /* le même, assez court pour accompagner un rendez-vous : voir rdv.js */
   enBref = () => {
     const P_ = ETAPES_.map((e, i) => [e.nom, ATE.T[i]]).filter(([, t]) => t && t !== ATELIER.plus_tard),
-      fin_ = plusDits().map(([a, t]) => `${a}, ${t}`),
+      fin_ = plusDits().map(([a, t]) => `${a}, ${minuscule(t)}`),
       n = Math.floor((580 - fin_.join('\n').length) / Math.max(1, P_.length)) - 14;
-    return [...P_.map(([a, t]) => `${a}, ${t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t}`), ...fin_].join('\n');
+    return [...P_.map(([a, t]) => `${a}, ${minuscule(t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t)}`), ...fin_].join('\n');
   };
 /* la carte est affichée : le curseur attend dans le champ, sauf sur un téléphone, où le clavier la cacherait */
 function montrerResume() {
@@ -1076,6 +1163,7 @@ async function corriger_(q) {
   const x = await corrections(q);
   if (moi !== ATE.moi || L.id !== 'resume') return;
   if (!x) return demander(q, 'ia');
+  garderMots(ATELIER.apres, q);
   for (const [i, t] of x) noter_(i, t);
   Object.assign(ATE, { note: ATELIER.garde, neufs: x.map(([i]) => i) });
   R_.mots = enBref();
@@ -1109,7 +1197,7 @@ async function transmettre(mail) {
     const r = await fetch('/api/projet', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)), plus: ATE.plus }),
+        body: JSON.stringify({ mail, projet: ATE.T.map((t, i) => t || texteDuResume(i)), plus: ATE.plus, reponses: ATE.J.slice(-40) }),
         signal: c.signal,
       }),
       j = await r.json();

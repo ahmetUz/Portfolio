@@ -165,12 +165,12 @@ function viserVerre() {
     vv = window.visualViewport,
     bas = vv ? vv.height + vv.offsetTop : H_;
   // les suggestions, sous la barre, en lignes centrées. Sous une réponse, une seule ligne : celles qui y tiennent.
-  // Si ce sont les réponses à sa question (voir rapides, dans contenu.js), on les voit toutes : la barre monte d'autant
+  // Si ce sont les réponses à sa question (voir toutVoir(), dans atelier.js), on les voit toutes : en bas de l'écran, la barre monte d'autant
   const S = VB.g.slice(1).filter((s) => s.e),
     L_ = [],
     mx = Math.min(W_ - (p ? 24 : 40), 760),
     clav = bas < H_ - 120,
-    toutes = m === 'bas' && !!VB.suite?.toutes,
+    toutes = !!VB.suite?.toutes,
     une = m === 'bas' && !toutes,
     ec = p ? 9 : 11; // entre deux lignes
   let l = null;

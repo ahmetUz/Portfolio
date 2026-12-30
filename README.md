@@ -69,12 +69,19 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 ### Changer les questions sur le projet d'un visiteur
 
-Quand on lui parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape : la situation, le problème, l'impact, le résultat. Tout est dans `ATELIER`, dans `src/contenu.js`.
+Quand on ouvre « Votre problème », le géant demande ce qui nous amène. Si on lui a déjà raconté quelque chose dans le chat, il demande seulement s'il peut continuer.
 
-- Une question se comprend du premier coup, et n'en pose qu'une. On demande au visiteur ce qu'il sait par cœur, jamais ce qu'il faut construire.
-- `etapes` : le nom, l'outil, la couleur, la question, son exemple et ses boutons. Avec l'IA, ces questions servent à commencer ; les suivantes, elle les pose avec les mots du visiteur, en suivant `serveur/atelier.mjs`.
+- Un projet à lancer, un outil à améliorer : il se met en quatre. Un petit par étape : la situation, le problème, l'impact, le résultat.
+- Un renfort dans l'équipe : deux questions, puis le calendrier s'ouvre. Les réponses sont déjà dans le message du rendez-vous.
+
+Tout est dans `ATELIER`, dans `src/contenu.js` :
+
+- Une question se comprend du premier coup, et n'en pose qu'une. On demande au visiteur ce qu'il sait par cœur : de quel projet il s'agit, jamais comment le construire.
+- `ouvre` : la première question et ses trois boutons. `renfort` : les questions de celui qui cherche quelqu'un.
+- `etapes` : le nom, l'outil, la couleur, la question, son exemple et ses boutons. `outil` : la même étape, quand il vient améliorer quelque chose qui existe déjà. Avec l'IA, ces questions servent à commencer ; les suivantes, elle les pose avec les mots du visiteur, en suivant `serveur/atelier.mjs`.
 - `rapides` : les deux questions de la fin, le délai et le budget, avec leurs boutons. C'est là qu'on change les fourchettes.
-- Pour essayer sans IA : ouvrir la page sur son ordinateur. Pour les essais du mail : `api/projet.mjs`.
+- Le mail : d'abord le résumé, étape par étape, où l'IA a remis au propre ce que le visiteur a écrit. Puis ses réponses exactes, avec la question à laquelle il répondait. Il est écrit dans `api/projet.mjs`.
+- Pour essayer sans IA : ouvrir la page sur son ordinateur.
 
 ### Comment le géant réagit
 

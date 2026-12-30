@@ -318,16 +318,27 @@ const PARCOURS = [
 const METHODE = 'Il écoute d’abord. Une première version arrive vite, puis vous l’améliorez ensemble.';
 
 /* L'ATELIER : quand un visiteur parle d'un problème ou d'un projet, le géant se met en quatre. Un petit par étape, chacun avec son outil et sa couleur.
-   La situation, le problème, l'impact, le résultat. On ne demande jamais au visiteur ce qu'il faut construire : ça, c'est le travail d'Ahmet.
-   On lui demande ce qu'il sait par coeur : ce qu'il fait, ce qui lui complique la vie, ce que ça lui fait perdre, et ce que ça changerait si c'était réglé. Voir src/atelier.js.
-   Une question se comprend du premier coup, et n'en pose qu'une. Son exemple montre quoi répondre : les quatre racontent la même histoire, celle d'un artisan et de ses devis.
+   La situation, le problème, l'impact, le résultat. On demande de quel projet il s'agit, jamais comment le construire : ça, c'est le travail d'Ahmet.
+   On demande ce que le visiteur sait par coeur : son projet, ce qui coince aujourd'hui, ce que ça lui fait perdre, et ce que ça changerait si c'était réglé. Voir src/atelier.js.
+   Une question se comprend du premier coup, et n'en pose qu'une. Son exemple montre quoi répondre.
    Avec l'IA, c'est elle qui pose les questions, avec les mots du visiteur. Celles d'ici servent à commencer, et quand l'IA ne répond pas.
    nom : écrit sous le petit, et dans le résumé ; ou : où on en est, quand on reprend
    demande : la question de l'étape ; encore : pour en savoir un peu plus ; idees : des réponses à toucher, pour se lancer. Courtes : sur un téléphone, il n'y a qu'une ligne
+   outil : les mêmes, quand il vient améliorer un outil qui existe déjà. Ce qui n'y est pas ne change pas
    attend : ce qu'il dit pendant que le petit travaille ; fo : son outil (voir src/etabli.js)
    enc et enb : ses deux couleurs ; css : la même, pour le texte. Jamais de vert */
 const ATELIER = {
-  // d'abord, il demande. Rien ne commence sans un oui
+  /* on ouvre « Votre problème » sans rien raconter : il demande ce qui nous amène.
+     quoi : projet et outil, il se met en quatre ; renfort, deux questions, et le calendrier s'ouvre */
+  ouvre: {
+    demande: 'Je vous pose quelques questions, puis je transmets à Ahmet. Qu’est-ce qui vous amène\u00a0?',
+    choix: [
+      { t: 'Un projet à lancer', quoi: 'projet' },
+      { t: 'Un outil à améliorer', quoi: 'outil' },
+      { t: 'Un renfort dans l’équipe', quoi: 'renfort' },
+    ],
+  },
+  // on lui a déjà raconté quelque chose : il demande seulement s'il peut continuer. Rien ne commence sans un oui
   invite: 'Je vous pose quelques questions pour bien comprendre, puis je transmets à Ahmet. On s’y met\u00a0?',
   oui_non: ['Oui, on y va', 'Pas maintenant'],
   champ_oui: 'Oui, ou racontez déjà', // dans la barre
@@ -338,24 +349,35 @@ const ATELIER = {
   etapes: [
     {
       nom: 'Situation',
-      ou: 'à votre métier',
+      ou: 'à votre projet',
       fo: 18, // un marteau
-      demande: 'Pour commencer, vous faites quoi dans la vie\u00a0? Par exemple, « je suis artisan, je fais mes devis à la main ».',
-      encore: 'Et une journée de travail, ça ressemble à quoi\u00a0?',
+      demande: 'C’est quoi, votre projet\u00a0? Par exemple, « un outil pour gérer nos réservations ».',
+      encore: 'Et ce serait pour qui, vos clients ou votre équipe\u00a0?',
       attend: 'Je m’y mets.',
-      idees: ['Je suis artisan', 'J’ai un commerce', 'Je gère une équipe'],
+      idees: ['Une appli', 'Un site', 'Un outil interne'],
+      outil: {
+        ou: 'à votre outil',
+        demande: 'C’est quel outil\u00a0? Par exemple, « notre logiciel de commandes ».',
+        encore: 'Et au quotidien, qui s’en sert\u00a0?',
+        idees: ['Notre site', 'Notre appli', 'Un outil interne'],
+      },
       enc: [0.72, 0.01, 0.22],
       enb: [0.97, 0.36, 0.3],
       css: '#b0104f',
     },
     {
       nom: 'Problème',
-      ou: 'à ce qui vous complique la vie',
+      ou: 'à ce qui coince aujourd’hui',
       fo: 16, // une loupe
-      demande: 'Et au quotidien, qu’est-ce qui vous complique la vie\u00a0? Par exemple, « je recopie mes devis tous les soirs ».',
-      encore: 'Vous me racontez la dernière fois que ça vous a embêté\u00a0?',
+      demande: 'Et aujourd’hui, vous faites comment\u00a0? Par exemple, « on note tout dans un tableau Excel ».',
+      encore: 'Et c’est quoi, le plus pénible\u00a0?',
       attend: 'Je regarde de près.',
-      idees: ['Trop de papiers', 'Mon site a vieilli', 'Je recopie tout'],
+      idees: ['Sur Excel', 'Par mail', 'Rien n’existe'],
+      outil: {
+        demande: 'Et qu’est-ce qui coince avec\u00a0? Par exemple, « il rame, et on ressaisit tout à la main ».',
+        encore: 'Et ça bloque à quel moment\u00a0?',
+        idees: ['Il est lent', 'Il a vieilli', 'Il y a des bugs'],
+      },
       enc: [0.012, 0.03, 0.42],
       enb: [0.3, 0.42, 0.95],
       css: '#1c2fb8',
@@ -364,7 +386,7 @@ const ATELIER = {
       nom: 'Impact',
       ou: 'à ce que ça vous fait perdre',
       fo: 19, // une balance
-      demande: 'Et ça vous fait perdre quoi\u00a0? Par exemple, « une heure tous les soirs ».',
+      demande: 'Et ça vous fait perdre quoi\u00a0? Par exemple, « une journée par semaine ».',
       encore: 'À peu près combien, par semaine\u00a0?',
       attend: 'Je pèse chaque mot.',
       idees: ['Du temps', 'De l’argent', 'Des clients'],
@@ -376,10 +398,11 @@ const ATELIER = {
       nom: 'Résultat',
       ou: 'à ce que ça changerait',
       fo: 17, // une longue-vue
-      demande: 'Et si c’était réglé demain, ça changerait quoi pour vous\u00a0? Par exemple, « je dînerais avec mes enfants ».',
+      demande: 'Et si c’était prêt demain, ça changerait quoi\u00a0? Par exemple, « l’équipe s’occupe des clients, pas des tableaux ».',
       encore: 'Et la première chose qui changerait, ce serait quoi\u00a0?',
       attend: 'Je regarde plus loin.',
-      idees: ['Des soirées libres', 'Plus de commandes', 'Moins de stress'],
+      idees: ['Moins d’erreurs', 'On va plus vite', 'Plus de clients'],
+      outil: { demande: 'Et si c’était réglé demain, ça changerait quoi\u00a0? Par exemple, « l’équipe s’occupe des clients, pas des tableaux ».' },
       enc: [0.86, 0.17, 0.01],
       enb: [0.97, 0.5, 0.05],
       css: '#b44300',
@@ -398,10 +421,20 @@ const ATELIER = {
       nom: 'Budget',
       demande: 'Et côté budget, vous pensez à combien\u00a0? Même à la louche.',
       si: 'Le prix dépend du projet, et il se discute avec Ahmet. Votre idée l’aide à viser juste.',
-      choix: ['Moins de 1\u00a0000\u00a0€', '1\u00a0000 à 5\u00a0000\u00a0€', 'Plus de 5\u00a0000\u00a0€', 'Je ne sais pas'],
+      choix: ['Moins de 2\u00a0000\u00a0€', '2\u00a0000 à 10\u00a0000\u00a0€', 'Plus de 10\u00a0000\u00a0€', 'Je ne sais pas'],
     },
   ],
-  champ_rapide: 'Ou avec vos mots', // dans la barre, pendant ces deux questions
+  champ_rapide: 'Ou avec vos mots', // dans la barre, quand toutes les réponses sont dessous
+  /* il cherche quelqu'un pour son équipe : deux questions, puis le calendrier s'ouvre, et ses réponses partent avec le rendez-vous.
+     nom : devant sa réponse, dans le message */
+  renfort: {
+    objet: 'Un renfort dans l’équipe.',
+    questions: [
+      { nom: 'Mission', demande: 'Pour travailler sur quoi\u00a0? Par exemple, « reprendre notre appli mobile, en Flutter ».', choix: ['Une appli', 'Un site', 'Un outil interne'] },
+      { nom: 'Début', demande: 'Et à partir de quand\u00a0?', choix: ['Dès que possible', 'D’ici 3 mois', 'Rien ne presse'] },
+    ],
+    rdv: 'Le mieux, c’est d’en parler avec Ahmet. Choisissez un moment, je joins vos réponses.',
+  },
   champ: ['Avec vos mots, même si c’est flou', 'Avec vos mots'], // dans la barre vide ; à droite, sur un petit téléphone
   note: ['C’est noté.', 'Je vois.', 'D’accord.', 'Bien reçu.'], // quand l'IA n'est pas là pour reformuler
   garde: 'Pas de souci, je garde vos mots.', // quand on le corrige
@@ -425,6 +458,11 @@ const ATELIER = {
   rate: 'Je n’arrive pas à joindre Ahmet d’ici. Envoyez-lui depuis votre messagerie, tout est déjà écrit.',
   messagerie: 'Ouvrir ma messagerie',
   objet: 'Mon projet, en quatre points',
+  // l'IA remet au propre ce qu'il raconte. Ses phrases à lui partent aussi, avec la question à laquelle il répondait
+  exact: 'Vos réponses partent aussi, mot pour mot.', // sur la carte
+  mot_pour_mot: 'Ses réponses, mot pour mot', // dans le mail
+  avant: 'Au départ', // ce qu'il a raconté avant la première question
+  apres: 'En relisant', // et ce qu'il a changé à la fin
   bonjour: 'Bonjour Ahmet,\n\nVoici mon projet.',
   copier: 'Rien ne s’ouvre\u00a0? Copier le texte',
   copie: 'C’est copié. Collez-le dans un mail à ' + MAIL + '.',
