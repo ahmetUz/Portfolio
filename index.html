@@ -1452,7 +1452,10 @@ function resteAComprendre(r, q) {
           ? String(r.arg)
           : '';
   // une négation dans la règle elle-même change tout : « il connaît pas Docker »
-  if (/ (pas|aucune?|jamais|sauf|sans) /.test(tout) && !/^(vert|perso|non)$/.test(r.id)) return true;
+  // seule exception, un outil de sa liste : « il connaît pas Docker ? », si, il le connaît
+  const si = r.id === 'techno' && (saitFaire(r.arg) || outilDe(r.arg));
+  if (si) u = u.replace(/ (ne |n )?(connait|connaissez|sait|utilise|maitrise) (pas|jamais) /, ' ');
+  else if (/ (pas|aucune?|jamais|sauf|sans) /.test(tout) && !/^(vert|perso|non)$/.test(r.id)) return true;
   return u
     .split(' ')
     .filter(Boolean)
