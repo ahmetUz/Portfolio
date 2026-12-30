@@ -74,14 +74,19 @@ function projetVu(vu) {
 }
 /* ces sujets-là parlent de ce qu'on lit : devant UniCSE, « quels outils ? », ce sont ceux d'UniCSE. Dès qu'on dit « ses » ou « Ahmet », ce sont les siens.
    Rend vrai si la réponse toute faite du site tomberait à côté */
-const DE_LA_CARTE = new Set('outils projets combien tarif date lieu habite qui code methode motif age reponse42'.split(' '));
+const DE_LA_CARTE = new Set('outils projets combien tarif date lieu habite qui code methode motif age reponse42'.split(' ')),
+  D_ELLE = /^(et )?(quand|(quel |le |un )?(poste|stage|metier|diplome))\W*$/; // devant le calendrier, « quand » et « un stage » parlent du rendez-vous
 function parleDeCeQuOnLit(r, q, vu) {
   const t = plat(q);
-  if (!vu || !DE_LA_CARTE.has(r.id) || /\b(ses|son|sa|ahmet|tous|toutes|tu|toi|ton|ta|tes|vous|votre)\b/.test(t)) return false;
+  if (!vu) return false;
+  if (vu.ou !== 'contact' && D_ELLE.test(t)) return true;
+  if (!DE_LA_CARTE.has(r.id) || /\b(ses|son|sa|ahmet|tous|toutes|tu|toi|ton|ta|tes|vous|votre)\b/.test(t)) return false;
   if (r.id === 'projets') return !/projet|realisation|travaux|portfolio|creation/.test(t);
   if (r.id === 'reponse42') return vu.ou.startsWith('parcours'); // devant son parcours, 42 est son école
   return true;
 }
+/* « ses études », devant son parcours : la réponse écrite rouvrirait la carte qu'il est en train de lire */
+const dejaLa = (rep, vu) => !!vu?.ici && !!rep.ouvre && rep.ouvre !== 'rdv' && rep.ouvre === vu.retour?.[1];
 /* « quels outils ? », devant un projet : la réponse est écrite, inutile d'attendre l'IA */
 function outilsVus(r, q, vu) {
   const p = r.id === 'outils' && parleDeCeQuOnLit(r, q, vu) && PROJETS[projetVu(vu)];

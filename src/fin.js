@@ -93,6 +93,7 @@ window.lui = {
   passer,
   lireInvite,
   sousLesYeux,
+  parleDeCeQuOnLit,
   ECHANGES,
   chauffer,
   HD,

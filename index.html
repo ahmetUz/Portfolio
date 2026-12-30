@@ -11254,7 +11254,7 @@ function demander(txt, sur = false, de) {
     ecrit = outilsVus(r, q, vu),
     dessus = parleDeCeQuOnLit(r, q, vu),
     rep = ecrit || (REP[dessus ? 'inconnu' : r.id] || REP.inconnu)(r.arg, q);
-  const ia = IA_ && !ecrit && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q) && !dessus)) ? demanderIA(q, r, vu) : null;
+  const ia = IA_ && !ecrit && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q) && !dessus && !dejaLa(rep, vu))) ? demanderIA(q, r, vu) : null;
   suiteOui = ia ? null : rep.oui || null;
   VB.envoi = true;
   VB.sug = false;
@@ -11266,7 +11266,7 @@ function demander(txt, sur = false, de) {
         VB.envoi = false;
         retenir(r.arg?.mail ? 'Voici mon mail' : q, rep, vu); // son adresse ne part jamais vers l'IA
         proposer(suitesDe(r.id, r.arg, rep.act));
-        return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
+        return repondre({ hum: HUMEUR_DE[r.id], ...avecRetour(rep, vu), de });
       }
       gober(de);
       if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
@@ -11274,12 +11274,12 @@ function demander(txt, sur = false, de) {
         while (L.occ && moi === demande) await souffler(40);
         if (moi !== demande) return; // on est passé à autre chose entre-temps
         VB.envoi = false;
-        x = x && avecRetour(x, vu);
-        suiteOui = (x || rep).oui || null;
-        retenir(q, x || rep, vu);
-        const [k, a] = x?.cle || [r.id, r.arg];
-        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, (x || rep).act));
-        repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
+        const dit = avecRetour(x || rep, vu),
+          [k, a] = x?.cle || [r.id, r.arg];
+        suiteOui = dit.oui || null;
+        retenir(q, dit, vu);
+        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, dit.act));
+        repondre({ hum: HUMEUR_DE[k], ...dit, bu: true });
       });
     };
   avale ? apres(0.16, suite) : suite();
@@ -11577,14 +11577,19 @@ function projetVu(vu) {
 }
 /* ces sujets-là parlent de ce qu'on lit : devant UniCSE, « quels outils ? », ce sont ceux d'UniCSE. Dès qu'on dit « ses » ou « Ahmet », ce sont les siens.
    Rend vrai si la réponse toute faite du site tomberait à côté */
-const DE_LA_CARTE = new Set('outils projets combien tarif date lieu habite qui code methode motif age reponse42'.split(' '));
+const DE_LA_CARTE = new Set('outils projets combien tarif date lieu habite qui code methode motif age reponse42'.split(' ')),
+  D_ELLE = /^(et )?(quand|(quel |le |un )?(poste|stage|metier|diplome))\W*$/; // devant le calendrier, « quand » et « un stage » parlent du rendez-vous
 function parleDeCeQuOnLit(r, q, vu) {
   const t = plat(q);
-  if (!vu || !DE_LA_CARTE.has(r.id) || /\b(ses|son|sa|ahmet|tous|toutes|tu|toi|ton|ta|tes|vous|votre)\b/.test(t)) return false;
+  if (!vu) return false;
+  if (vu.ou !== 'contact' && D_ELLE.test(t)) return true;
+  if (!DE_LA_CARTE.has(r.id) || /\b(ses|son|sa|ahmet|tous|toutes|tu|toi|ton|ta|tes|vous|votre)\b/.test(t)) return false;
   if (r.id === 'projets') return !/projet|realisation|travaux|portfolio|creation/.test(t);
   if (r.id === 'reponse42') return vu.ou.startsWith('parcours'); // devant son parcours, 42 est son école
   return true;
 }
+/* « ses études », devant son parcours : la réponse écrite rouvrirait la carte qu'il est en train de lire */
+const dejaLa = (rep, vu) => !!vu?.ici && !!rep.ouvre && rep.ouvre !== 'rdv' && rep.ouvre === vu.retour?.[1];
 /* « quels outils ? », devant un projet : la réponse est écrite, inutile d'attendre l'IA */
 function outilsVus(r, q, vu) {
   const p = r.id === 'outils' && parleDeCeQuOnLit(r, q, vu) && PROJETS[projetVu(vu)];
@@ -16831,6 +16836,7 @@ window.lui = {
   passer,
   lireInvite,
   sousLesYeux,
+  parleDeCeQuOnLit,
   ECHANGES,
   chauffer,
   HD,

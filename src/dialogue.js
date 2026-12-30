@@ -1243,7 +1243,7 @@ function demander(txt, sur = false, de) {
     ecrit = outilsVus(r, q, vu),
     dessus = parleDeCeQuOnLit(r, q, vu),
     rep = ecrit || (REP[dessus ? 'inconnu' : r.id] || REP.inconnu)(r.arg, q);
-  const ia = IA_ && !ecrit && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q) && !dessus)) ? demanderIA(q, r, vu) : null;
+  const ia = IA_ && !ecrit && (sur === 'ia' || !(sur ? r.id !== 'inconnu' : evident(r, q) && !dessus && !dejaLa(rep, vu))) ? demanderIA(q, r, vu) : null;
   suiteOui = ia ? null : rep.oui || null;
   VB.envoi = true;
   VB.sug = false;
@@ -1255,7 +1255,7 @@ function demander(txt, sur = false, de) {
         VB.envoi = false;
         retenir(r.arg?.mail ? 'Voici mon mail' : q, rep, vu); // son adresse ne part jamais vers l'IA
         proposer(suitesDe(r.id, r.arg, rep.act));
-        return repondre({ hum: HUMEUR_DE[r.id], ...rep, de });
+        return repondre({ hum: HUMEUR_DE[r.id], ...avecRetour(rep, vu), de });
       }
       gober(de);
       if (L.genre !== 'fiche') dire('Laissez-moi chercher…');
@@ -1263,12 +1263,12 @@ function demander(txt, sur = false, de) {
         while (L.occ && moi === demande) await souffler(40);
         if (moi !== demande) return; // on est passé à autre chose entre-temps
         VB.envoi = false;
-        x = x && avecRetour(x, vu);
-        suiteOui = (x || rep).oui || null;
-        retenir(q, x || rep, vu);
-        const [k, a] = x?.cle || [r.id, r.arg];
-        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, (x || rep).act));
-        repondre({ hum: HUMEUR_DE[(x?.cle || [r.id])[0]], ...(x || rep), bu: true });
+        const dit = avecRetour(x || rep, vu),
+          [k, a] = x?.cle || [r.id, r.arg];
+        suiteOui = dit.oui || null;
+        retenir(q, dit, vu);
+        proposer(x?.suites?.length ? x.suites : suitesDe(k, a, dit.act));
+        repondre({ hum: HUMEUR_DE[k], ...dit, bu: true });
       });
     };
   avale ? apres(0.16, suite) : suite();
