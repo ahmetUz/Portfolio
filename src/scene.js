@@ -422,7 +422,7 @@ function maisons() {
     g.h = g.pl ? mond(...pxp(...g.pl), -1, CT) : [LA.at[0] + 1.2, 9, -1];
     g.rh = g.q ? (p ? 0.4 : 0.46) : g === noire ? (p ? 0.56 : 0.72) : 0.35;
   }
-  // la goutte noire flotte au-dessus de son socle, là où viendra la prochaine sculpture
+  // la dernière étape, « Votre problème » : là où est l'étoile. Voir montree(), dans sculptures.js
   noire.h = [VOY.sxn, 0.33 * VOY.ss + noire.rh + 0.14, -1];
 }
 function vol(g, d, e) {
@@ -940,7 +940,7 @@ function fermer(suite) {
       E.invite = 1;
       apres(1.2, () => {
         if (!L.id && scene === 'atelier')
-          direEnBas('On continue\u00a0? La goutte noire, tout au bout, attend votre problème.', 'On continue\u00a0?');
+          direEnBas('On continue\u00a0? L’étoile, tout au bout, attend votre problème.', 'On continue\u00a0?');
       });
     } else devise();
   });
@@ -1728,10 +1728,10 @@ function entendu() {
 }
 /* ---- son allure ----
    Il prend son temps, sans à-coup. C'est ici qu'on le presse ou qu'on le ralentit partout d'un coup */
-const ALLURE = { v: 1, pose: 0.82, b: null }; // v : combien de secondes passent pour lui en une seconde ; pose : pendant qu'il fait quelque chose ; b : le dernier bouton touché
+const ALLURE = { v: 1, pose: 0.82, carte: 0.86, b: null }; // v : combien de secondes passent pour lui en une seconde ; pose : pendant qu'il fait quelque chose ; carte : la même chose chez les projets, et pour une carte, comme le parcours ou le contact ; b : le dernier bouton touché
 const occupe = () => scene === 'remonte' || (scene === 'atelier' && (L.occ || VB.envoi || ATE.rite || (ATE.on && !ATE.pret) || (vue === 'projets' && !L.id && (VOY.attend > 0 || VOY.route))));
 function allure(s) {
-  const c = !calme && (L.occ || ATE.rite || ATE.on || VOY.attend > 0 || scene === 'remonte') ? ALLURE.pose : 1;
+  const c = !calme && (L.occ || ATE.rite || ATE.on || VOY.attend > 0 || scene === 'remonte') ? (L.genre === 'fiche' || vue === 'projets' ? ALLURE.carte : ALLURE.pose) : 1;
   ALLURE.v += (c - ALLURE.v) * (1 - Math.exp(-s * 9));
   return ALLURE.v;
 }
@@ -1812,7 +1812,7 @@ let surv = null,
   frappe = 0,
   acc = 0;
 function pas(dt, eauAussi = true) {
-  vivreVague(dt); // voir passer.js
+  vivreEclat(dt); // voir passer.js
   T += dt;
   vuP += dt;
   avance(dt);
@@ -2151,7 +2151,7 @@ function dessine() {
       bru: PS.n ? LUM.bru.map((v, i) => mix(v, [0.078, 0.052, 0.04][i], PS.n)) : LUM.bru,
       lpo,
       ldi,
-      soi: LUM.soi,
+      soi: LUM.soi + ECLAT.s,
       ecl: LUM.ecl,
       meca: LUM.meca,
       lamp: LUM.lamp,
@@ -2166,7 +2166,7 @@ function dessine() {
       TS: ECR.t || V.tk,
       pt: LUM.pt,
     },
-    so = LUM.soi * (1 - 0.86 * LUM.ecl);
+    so = (LUM.soi + ECLAT.s) * (1 - 0.86 * LUM.ecl);
   mesurerPetits();
   const f = forme_(),
     lx = Math.sin(la) * (l + 2.1),
@@ -2213,7 +2213,7 @@ function dessine() {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // les plus lointaines d'abord : elles se perdent dans la brume, et celles qu'on dépasse s'effacent tout près de nous
       const E_ = (AV.length || ETAB.G.length ? GT.concat(AV, ETAB.G) : GT).filter(
-        (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && g.P[2] < C.z - 0.9 && g.P[2] > -58,
+        (g) => g.r > 0.01 && g.m !== 'absent' && g.m !== 'dedans' && !(g === noire && g.m === 'libre' && etoileAuBout()) && g.P[2] < C.z - 0.9 && g.P[2] > -58,
       );
       for (const g of E_.sort((a, b) => a.P[2] - b.P[2])) {
           const d = C.z - g.P[2],

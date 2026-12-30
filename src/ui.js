@@ -363,7 +363,7 @@ function mesurerSites() {
     SITES.style.setProperty('--h', SITES.h + 'px');
   }
   for (const g of FEN) g.pl = [p ? W_ / 2 : x0 + l / 2, y0 + SITES.h / 2];
-  // la dernière étape : la goutte noire, au milieu
+  // la dernière étape : l'étoile, au milieu
   noire.pl = p ? [W_ * 0.5, H_ * 0.36] : [W_ * 0.46, H_ * (bas ? 0.42 : 0.46)];
   return y0 + SITES.h + SITES.t;
 }
@@ -394,7 +394,7 @@ function suivreBoule(g) {
       g.R = R;
       g.b.style.setProperty('--r', R + 'px');
     }
-    if (g.R2 !== (g.R2 = Math.round(r + 6))) g.b.style.setProperty('--n', g.R2 + 'px');
+    if (g.R2 !== (g.R2 = Math.round(r + (g.noir ? 15 : 6)))) g.b.style.setProperty('--n', g.R2 + 'px'); // l'étoile dépasse un peu
   }
   if (!g.s) return;
   const f = scene === 'atelier' && o > 0.02 && g.m !== 'absent' && q[2] > 1,

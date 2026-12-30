@@ -27,7 +27,7 @@ La commande assemble `src/` dans `index.html` et recopie les textes pour l’IA 
 
 La fenêtre, la carte, la version texte et l’IA du chat se mettent à jour toutes seules. Ce que le chat doit savoir sans que la carte le montre (le poste, l'accès, un détail) va dans `aussi`.
 
-Les projets se suivent dans le tunnel, dans l'ordre de la liste, et la goutte noire (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`. Reculer encore devant le premier projet ramène au géant ; avancer depuis lui ramène aux projets.
+Les projets se suivent dans le tunnel, dans l'ordre de la liste, et l'étoile (« Votre problème ») ferme toujours la marche. On fait défiler, à la molette, au doigt ou avec les flèches : la tête du géant glisse sur l'eau jusqu'au projet suivant, et sa goutte s'ouvre en fenêtre. « Projets » commence toujours par le premier de la liste ; tant qu'il n'y est pas arrivé, un geste le fait aller plus vite, mais ne le saute pas. Un clic ouvre la carte. Il n'y a pas de limite au nombre de projets : tout est dans `src/traversee.js`. Reculer encore devant le premier projet ramène au géant ; avancer depuis lui ramène aux projets.
 
 ### Ajouter une étape au parcours
 
@@ -71,7 +71,7 @@ Dans `src/contenu.js`, `SUR_LUI` contient son âge (à changer à chaque anniver
 
 Il obéit au dernier ordre : une nouvelle demande arrête la précédente, et il repart de la forme qu'il a. Il ne reprend sa pose que si on le lui demande (« Fermer » sur une carte, la flèche du haut, ou un toucher à côté). Une réaction qui dure commence donc par `occuper()`, et tout ce qu'elle programme avec `anim` ou `apres` s'arrête avec `couper()` : voir `src/scene.js`.
 
-Il bouge sans à-coup. Tout ce qui s'ouvre met environ une seconde et demie : les durées se règlent sur `GOUTTE`, et `ALLURE.pose` presse ou ralentit tout d'un coup, dans le même fichier. Un clic à côté pendant qu'il bouge ne change rien. Les deux longues scènes, la plongée et le voyage vers le premier Tetris, ont un bouton « Passer » : l'eau monte, couvre la page, et redescend sur la suite. Voir `src/passer.js`.
+Il bouge sans à-coup. Tout ce qui s'ouvre met environ une seconde et demie : les durées se règlent sur `GOUTTE`, et `ALLURE.pose` presse ou ralentit tout d'un coup, dans le même fichier. Un clic à côté pendant qu'il bouge ne change rien. Les deux longues scènes, la plongée et le voyage vers le premier Tetris, ont un bouton « Passer » : on file vers la lumière au bout du tunnel, elle éblouit, et on ressort devant lui. Voir `src/passer.js`.
 
 « Retour » ramène à l'écran d'avant, un par un, jusqu'à la chambre, comme la flèche du navigateur : une carte, une réponse du chat, les projets. Tout est dans `src/retour.js`. Le nom en haut, lui, ramène au repos, puis à la chambre.
 

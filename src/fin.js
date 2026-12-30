@@ -89,7 +89,7 @@ window.lui = {
   ATE,
   commencer,
   CLONE,
-  VAGUE,
+  ECLAT,
   passer,
   lireInvite,
   chauffer,

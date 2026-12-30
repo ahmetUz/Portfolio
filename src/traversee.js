@@ -1,7 +1,7 @@
 /* ================= LA TRAVERSÉE : les projets, l'un derrière l'autre dans le tunnel =================
    Chaque projet est une goutte posée au-dessus de l'eau, à PAS mètres de la précédente. On fait défiler : sa tête glisse
    sur l'eau jusqu'à la suivante, la vue le suit, et la goutte où il s'arrête s'ouvre en fenêtre (voir ui.js). Un clic, et il l'avale : c'est sa carte.
-   Tout au bout attend la goutte noire : « Votre problème ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
+   Tout au bout attend l'étoile : « Votre problème ». Et à l'entrée, c'est lui, debout : on recule encore devant le premier projet,
    et on le retrouve ; on avance depuis là, et on revient au premier projet.
    Lui et la caméra restent à leur place : c'est le tunnel qui défile, avec l'eau et les gouttes. avz, dans gl.js : les mètres parcourus */
 const PAS = 8, // deux fois l'écart entre deux anneaux : à l'arrêt, le décor retombe toujours à la même place
@@ -99,8 +99,8 @@ function voyager(dt) {
   if (VOY.entre > 0) VOY.entre = (!VOY.route && etape().o > 0.9 ? Math.min(VOY.entre, 0.3) : VOY.entre) - dt;
   if (VOY.attend > 0) VOY.attend -= dt;
   else {
-    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 3.9 * e, m * 1.1, dt);
-    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.45 * e, m, dt);
+    [VOY.l, VOY.vl] = tirer_(VOY.l, VOY.vl, but, au ? 9 : 4.05 * e, m * 1.1, dt);
+    [VOY.p, VOY.v] = tirer_(VOY.p, VOY.v, but, au ? 9 : 2.55 * e, m, dt);
   }
   const z = VOY.z0 + PAS * VOY.p;
   defileLieu(z - avz);

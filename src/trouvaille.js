@@ -1,6 +1,6 @@
 /* ================= LA TROUVAILLE : le premier Tetris rejoint les projets =================
    Tant qu'on ne l'a pas trouvé, rien ne le montre. La première fois qu'on arrive devant l'écran géant (voir passe.js), il devient un projet
-   comme les autres, juste avant la goutte noire : une goutte, une fenêtre, une carte, une sculpture. Le navigateur s'en souvient.
+   comme les autres, juste avant l'étoile du bout : une goutte, une fenêtre, une carte, une sculpture. Le navigateur s'en souvient.
    Devant sa fenêtre et dans sa carte, un raccourci, « Jouer » : le portail s'ouvre tout de suite, et en quittant on revient ici.
    Ses textes et ses couleurs : TROUVE, dans src/contenu.js */
 const TETRIS = gde('tetris');

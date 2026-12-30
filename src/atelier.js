@@ -108,11 +108,13 @@ function commencer(mots = '', rep) {
   inviterProjet(vide ? '' : mots, /\b(projet|idee|appli|site|creer|lancer)/.test(t) ? 'Un projet' : 'Un problème', rep);
 }
 /* il quitte ce qu'il montrait, ou les projets, sort de l'eau, et se tient debout devant nous. Puis f().
-   Au bout du tunnel, il y a la goutte noire, « Votre problème » : il l'avale en se relevant */
+   Au bout du tunnel, il y a l'étoile, « Votre problème » : elle plonge, ses quatre couleurs jaillissent, et il en avale une goutte en se relevant */
 function seDresser(f, occupe_ = () => {}) {
   const tunnel = vue === 'projets',
     couche = E.f !== 'corps',
-    noir = !calme && noire.m === 'libre' && !noire.cache && tunnel && !L.id && etape() === noire;
+    noir = !calme && noire.m === 'libre' && !noire.cache && tunnel && !L.id && etape() === noire,
+    etoile = noir && etoileAuBout(),
+    goutte = etoile ? gde('resume') : noire;
   entendu();
   couper();
   oublier();
@@ -135,17 +137,26 @@ function seDresser(f, occupe_ = () => {}) {
   }
   occupe_();
   if (!noir) return void apres(calme || !couche ? 0 : 0.5, f);
-  Object.assign(noire, { r: noire.rh * 0.9, cache: false });
-  E.oc = 1.5;
-  cibleR = () => noire.P;
-  vol(noire, 0.62, () => {
-    cibleR = null;
+  if (etoile) {
+    const { P: p, s } = SCU[noire.j],
+      haut = [p[0], p[1] + 1.45 * s, p[2]];
+    Object.assign(goutte, quatreCouleurs(), { P: haut, V: [0, 0, 0], e: [0, 0], rh: 0.56 });
+    jaillir(haut, ETAB.E.g, s);
     noire.m = 'absent';
+  }
+  Object.assign(goutte, { r: goutte.rh * 0.9, cache: false });
+  E.oc = 1.5;
+  cibleR = () => goutte.P;
+  vol(goutte, 0.62, () => {
+    cibleR = null;
+    goutte.m = 'absent';
     E.oc = 0.6;
     E.agit = 1;
     E.saut.w -= 4;
     sGoutte(300, 0.2);
+    if (etoile) boire(goutte);
     f();
+    if (etoile && ATE.invite) ATE.teint = true; // il garde les quatre couleurs pendant qu'il pose sa question
   });
 }
 /* ---- on ne l'impose pas ----

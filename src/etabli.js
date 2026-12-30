@@ -150,7 +150,7 @@ function preparerOutils() {
   })().catch((e) => console.error(e))); // au pire, les petits travaillent à mains nues
 }
 /* La première fois qu'une carte dessine quelque chose, elle s'arrête pour le préparer : un téléphone se figeait au milieu du clonage, quand le premier outil sort de l'eau.
-   Chaque outil passe donc une fois à l'image avant, grand comme un point : dans la chambre si on y est encore, sinon pendant qu'on lit sa question (voir inviterProjet, dans atelier.js).
+   Chaque outil passe donc une fois à l'image avant, grand comme un point : dans la chambre si on y est encore, sinon pendant qu'on lit sa question (voir inviterProjet, dans atelier.js), ou au premier moment calme.
    L'image suivante l'efface aussitôt */
 let chauds = false;
 function chauffer() {
@@ -544,6 +544,7 @@ function vivreEtabli(dt) {
     la = ATE.on && L.id === 'atelier',
     f = (k) => 1 - Math.exp(-k * dt);
   if (ATE.on && !la) fermerAtelier(); // on est passé à autre chose
+  if (!chauds && repos > 1.2 && scene === 'atelier' && !occupe()) chauffer();
   vivreEtoile(dt);
   vivreBoule(dt);
   // la lampe vient au-dessus de celui qui travaille

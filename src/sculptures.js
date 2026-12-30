@@ -2,7 +2,7 @@
    Dans le tunnel, chacune attend sous sa goutte, les pieds dans l'eau, l'une derrière l'autre jusqu'à la lumière.
    Quand on ouvre une carte, celle du projet replonge et ressort à côté.
    fo, dans src/contenu.js, dit laquelle : 11 un cadeau, 12 des panneaux, 13 une commode, 14 un parapluie.
-   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). La goutte noire, elle, attend sur un socle vide.
+   De 1 à 10, ce sont les formes qu'il prend lui-même (maison, oiseau, arbre...). Au bout, « Votre problème » est une étoile : voir montree().
    Chacune mesure environ 2,3 de haut, socle compris, et tient dans un cylindre de 0,95 de rayon.
    On peut les toucher : voir amuser(), plus bas */
 /* sous Windows, tout se mesure au même endroit, comme pour lui : voir « Windows » dans shaders.js */
@@ -251,6 +251,14 @@ function sculpter(dt) {
     const { g, v } = S,
       u = g.j - VOY.p,
       carte = VOY.carte === g.id;
+    if (g.noir && !calme && etoileAuBout()) {
+      // la souris arrive dessus, et elle saute ; sinon, elle fait un tour toute seule de temps en temps
+      const sur = g === surv;
+      if (sur && !S.touchee) bondir(S, 0.8);
+      S.touchee = sur;
+      S.seule = S.jeu.but || Math.abs(u) > 0.3 || vue !== 'projets' ? 0 : (S.seule || 0) + dt;
+      if (S.seule > 4.5) bondir(S, 0.62);
+    }
     let but;
     if (S.c !== carte) {
       // elle replonge d'abord, puis change de place
@@ -294,6 +302,10 @@ function sculpter(dt) {
     }
   }
 }
+/* au bout des projets, « Votre problème » est l'étoile de l'atelier : ce que devient un projet. Elle a les quatre couleurs des étapes (voir etabli.js).
+   Tant que son programme n'est pas prêt, c'est une goutte noire au-dessus d'un socle vide */
+const etoileAuBout = () => chauds && !!P[progOutil(20)],
+  montree = (S) => (S.g.noir && etoileAuBout() ? ETAB.E.g : S.g);
 /* les plus lointaines d'abord ; devant : celles qui sont entre lui et nous. Lui se dessine entre les deux */
 const visiblesScu = () =>
   [...SCU, ...ETAB.O, ETAB.E, ETAB.B]
@@ -315,7 +327,7 @@ function dessinerSculptures(U0, UE, mir, h, devant) {
       hi = [x + r, y + (2.42 * Math.max(1, J.z.v) + J.y.v + 0.5 * J.w.v) * s, z + r],
       cad = boite(lo, hi, mir);
     if (hi[1] < 0 || cad[2] <= cad[0] || cad[3] <= cad[1]) continue;
-    const { g } = S;
+    const g = montree(S);
     if (!P[progScu(g)]) continue; // elle se prépare encore
     uni(progScu(g), U0, {
       mir,
@@ -392,7 +404,7 @@ function sculptureSous(q) {
 const jouable = () => (enVoyage() || (L.genre === 'fiche' && !L.occ && $('texte').hidden && scene === 'atelier') ? sculptureSous(ptr) : null);
 function amuser(S) {
   const lui = S === MODELE,
-    g = lui ? L.R.g : S.g,
+    g = lui ? L.R.g : montree(S),
     ou = () => (lui ? E.fc : S.P),
     s = () => (lui ? E.fs.v : S.s);
   repos = 0;
@@ -446,7 +458,7 @@ function jaillir([x, y, z], g, s) {
 function vivreSculpture(S, dt) {
   const J = S.jeu,
     { t, y, z, w } = J;
-  S.sur += ((SURVOL.scu === S ? 1 : 0) - S.sur) * (1 - Math.exp(-dt * 10));
+  S.sur += ((SURVOL.scu === S || (S.g.noir && S.g === surv) ? 1 : 0) - S.sur) * (1 - Math.exp(-dt * 10));
   if (!J.but && !J.reste && w.v < 0.001 && !y.w && !y.v && Math.abs(z.v - 1) < 0.001) return;
   J.reste = Math.max(0, J.reste - dt);
   J.av += 3.5 * w.v * dt;
